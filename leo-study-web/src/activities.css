@@ -1,0 +1,419 @@
+/* Study and play use the same four launch colors, in menu order. */
+.app-shell[data-theme="midnight"] :is(.study-hub, .games-section, .scenario-section, .study-session-page, .study-practice-shell, .study-guide-shell) {
+  --panel-soft: #212121;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-hub, .games-section, .games-mode-layout, .onevone-lobby-layout, .onevone-lobby-main) {
+  gap: 16px !important;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.app-shell[data-theme="midnight"] .content-area :is(.study-actions-grid, .games-hub-grid, .onevone-entry-grid) > button:is(.card, .onevone-create-button, .onevone-invite-cta) {
+  --text-primary: #131313;
+  --muted: #262323;
+  --text-secondary: #262323;
+  --text: #131313;
+  color: var(--text) !important;
+  background: var(--tile, var(--honey)) url('/contours.svg') center / cover !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  text-align: left;
+  min-width: 0;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid, .onevone-entry-grid) > button:nth-child(2) {
+  --tile: var(--iris);
+}
+
+.app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid, .onevone-entry-grid) > button:nth-child(3) {
+  --tile: var(--lime);
+}
+
+.app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid) > button:nth-child(4) {
+  --tile: #ff977f;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-action-card, .games-hub-game-card) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  justify-content: stretch;
+  padding: clamp(16px, 1.4vw, 22px) !important;
+  gap: 22px !important;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-action-icon, .game-mode-title .button-icon) {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  background: #111;
+  border: 0;
+  border-radius: 50%;
+  color: var(--tile, var(--honey));
+}
+
+.app-shell[data-theme="midnight"] .study-action-icon .button-icon {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+
+.app-shell[data-theme="midnight"] .game-mode-title {
+  display: grid;
+  gap: 22px;
+}
+
+.app-shell[data-theme="midnight"] .games-hub-game-card {
+  gap: 5px !important;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-action-card h3, .game-mode-title) {
+  font-size: clamp(1rem, 1.32vw, 1.24rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.app-shell[data-theme="midnight"] :is(.study-action-card, .games-hub-game-card) .muted {
+  font-size: 0.825rem;
+  line-height: 1.5;
+  font-weight: 550;
+  color: var(--muted) !important;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell[data-theme="midnight"]:not(.reduced-effects) :is(.study-actions-grid, .games-hub-grid, .onevone-entry-grid) > button:hover:enabled {
+    transform: translateY(-3px);
+    background-color: color-mix(in srgb, var(--tile, var(--honey)) 87%, white) !important;
+  }
+}
+
+/* Recommendations and performance */
+.app-shell[data-theme="midnight"] :is(.study-focus-block, .study-momentum-card, .game-start-stats-card, .onevone-entry-card) {
+  padding: clamp(14px, 1.5vw, 24px);
+  gap: 16px;
+}
+
+.app-shell[data-theme="midnight"] .study-focus-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app-shell[data-theme="midnight"] .study-focus-rank {
+  background: #342846;
+  color: #d6b6ff;
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-momentum-item, .game-insight-card, .study-practice-quick-stat) {
+  background: #202020;
+  padding: 14px;
+  border: none;
+  gap: 5px;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-momentum-item strong, .game-insight-value, .study-practice-quick-stat strong) {
+  color: #d6f38f;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell[data-theme="midnight"] :is(.game-trend-card, .study-momentum-chart) {
+  --accent: #bd91fa;
+  background: #0e0e0e;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.app-shell[data-theme="midnight"] .study-momentum-head .segmented {
+  grid-template-columns: repeat(3, minmax(50px, 1fr));
+}
+
+.app-shell[data-theme="midnight"] .study-momentum-chart {
+  height: clamp(144px, 18vw, 228px);
+}
+
+.app-shell[data-theme="midnight"] .game-trend-chart {
+  height: clamp(132px, 15vw, 180px);
+}
+
+.app-shell[data-theme="midnight"] :is(.game-trend-chart, .study-momentum-chart) .session-trend-line {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.app-shell[data-theme="midnight"] .game-category-row:nth-child(2) .game-category-fill {
+  background: #bb8cf6 !important;
+}
+
+.app-shell[data-theme="midnight"] .game-category-row:nth-child(3) .game-category-fill {
+  background: #d6f38f !important;
+}
+
+/* The library remains in code order on every display. */
+.app-shell[data-theme="midnight"] .content-area > section > .list:has(.section-row) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.app-shell[data-theme="midnight"] .section-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding: 18px;
+}
+
+.app-shell[data-theme="midnight"] .section-row h3 {
+  color: #ca9efa;
+  font-size: 1.1rem;
+}
+
+.app-shell[data-theme="midnight"] .section-row p:not(.section-row-meta) {
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.app-shell[data-theme="midnight"] .section-row .section-row-meta {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Practice, study guides and sessions */
+.app-shell[data-theme="midnight"] :is(.study-guide-kicker, .study-guide-badge, .study-practice-question-count) {
+  color: #d5b1ff;
+  background: #342846;
+  border-color: transparent;
+}
+
+.app-shell[data-theme="midnight"] :is(.study-guide-scope-btn, .study-guide-top-chapter-btn, .study-guide-chapter-card, .study-guide-chapter-topic-chip, .study-practice-length-button, .study-practice-format-box, .study-practice-progress-card) {
+  border-color: var(--border);
+  background: #1e1e1e;
+  color: var(--text);
+}
+
+.app-shell[data-theme="midnight"] :is(.study-guide-scope-btn, .study-practice-length-button):is(:hover, .active) {
+  border-color: #bc8cf5;
+  background: #322842;
+  box-shadow: none;
+}
+
+.app-shell[data-theme="midnight"] .study-session-top-rich {
+  background: #202020;
+  border-color: var(--border);
+  border-radius: 12px;
+}
+
+.app-shell[data-theme="midnight"] .study-session-face-front {
+  background: #b98af5;
+  color: #131313;
+}
+
+.app-shell[data-theme="midnight"] .study-session-face-back {
+  color: #d6f38f;
+  line-height: 1.48;
+  overflow: auto;
+}
+
+.app-shell[data-theme="midnight"] .scenario-card {
+  padding: clamp(16px, 2vw, 32px);
+  gap: 15px;
+}
+
+.app-shell[data-theme="midnight"] .scenario-card h3 {
+  font-weight: 600;
+  max-width: 74ch;
+  font-size: clamp(1.03rem, 1.35vw, 1.24rem);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.app-shell[data-theme="midnight"] .scenario-series-label {
+  color: #c59bff;
+}
+
+.app-shell[data-theme="midnight"] .scenario-actions {
+  align-items: stretch;
+}
+
+.app-shell[data-theme="midnight"] :is(.scenario-answer-btn, .study-test-card .choice, .study-practice-choices .choice) {
+  line-height: 1.45;
+  font-weight: 550;
+}
+
+.app-shell[data-theme="midnight"] .choice-key {
+  background: #313131;
+  color: white;
+  flex-shrink: 0;
+}
+
+/* Feedback must win over neutral button fills, including disabled choices. */
+.app-shell[data-theme="midnight"] :is(.scenario-correct, .choice-correct) {
+  border-color: #b9e874 !important;
+  background: #26341c !important;
+  color: #e8ffc6 !important;
+  opacity: 1;
+}
+
+.app-shell[data-theme="midnight"] :is(.scenario-wrong, .choice-incorrect) {
+  border-color: #ff9388 !important;
+  background: #42221f !important;
+  color: #ffddd6 !important;
+  opacity: 1;
+}
+
+/* Game selection and live play */
+.app-shell[data-theme="midnight"] .games-hub-leaderboards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.app-shell[data-theme="midnight"] .game-start-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+}
+
+.app-shell[data-theme="midnight"] .game-start-cta-card {
+  padding-block: 24px;
+  gap: 12px;
+}
+
+.app-shell[data-theme="midnight"] :is(.match-session-top, .speed-session-top) > span {
+  background: #252525;
+  font-variant-numeric: tabular-nums;
+  border-radius: 10px;
+}
+
+.app-shell[data-theme="midnight"] :is(.match-session-top, .speed-session-top) > span:first-child {
+  color: #d6f38f;
+}
+
+.app-shell[data-theme="midnight"] .match-card:not(.match-selected, .match-done, .match-wrong) {
+  background: #242424;
+  border-color: #404040;
+}
+
+.app-shell[data-theme="midnight"] .onevone-entry-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-shell[data-theme="midnight"] .onevone-entry-grid > button {
+  padding: 16px;
+  gap: 8px;
+  justify-content: stretch;
+}
+
+.app-shell[data-theme="midnight"] .onevone-entry-grid > button small {
+  line-height: 1.45;
+  font-weight: 550;
+  color: #292423;
+}
+
+.app-shell[data-theme="midnight"] .onevone-rail-mode {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-shell[data-theme="midnight"] .onevone-rail-spotlight {
+  border-color: var(--border);
+  background: #202020;
+}
+
+@media (max-width: 1130px) {
+  .app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell[data-theme="midnight"] :is(.study-guide-shell, .study-practice-shell) .study-guide-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-shell[data-theme="midnight"] :is(.study-guide-shell, .study-practice-shell) .study-guide-stat-pill {
+    min-width: 0;
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell[data-theme="midnight"] .study-practice-module-switch {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .app-shell[data-theme="midnight"] .study-practice-module-switch-secondary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell[data-theme="midnight"] .study-practice-module-switch .seg {
+    min-width: 0;
+    min-height: 42px;
+    padding: 6px 4px;
+    font-size: .875rem;
+    white-space: normal;
+  }
+
+  .app-shell[data-theme="midnight"] :is(.study-focus-grid, .scenario-actions, .onevone-entry-grid, .game-leaderboard-filters) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell[data-theme="midnight"] .scenario-actions .choice-hint {
+    grid-column: 1;
+  }
+
+  .app-shell[data-theme="midnight"] :is(.study-actions-grid, .games-hub-grid) {
+    gap: 10px !important;
+  }
+
+  .app-shell[data-theme="midnight"] .onevone-lobby-main {
+    grid-row: 1;
+  }
+
+  .app-shell[data-theme="midnight"] :is(.game-filter-group, .onevone-rail-head, .onevone-lobby-main) {
+    min-width: 0;
+  }
+
+  .app-shell[data-theme="midnight"] :is(.game-filter-group, .scenario-section-switcher, .onevone-rail-head) .segmented {
+    display: grid !important;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .app-shell[data-theme="midnight"] :is(.game-filter-group, .scenario-section-switcher, .onevone-rail-head) .seg {
+    min-width: 0;
+    padding-inline: 4px;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell[data-theme="midnight"] .study-actions-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell[data-theme="midnight"] .study-action-card {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-rows: auto;
+    gap: 12px !important;
+    padding: 14px !important;
+  }
+
+  .app-shell[data-theme="midnight"] .games-hub-game-card {
+    padding: 13px !important;
+  }
+
+  .app-shell[data-theme="midnight"] .game-mode-title {
+    gap: 12px;
+  }
+}

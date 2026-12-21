@@ -32,6 +32,10 @@ import { buildSupportCheckoutUrl } from './lib/stripeSupport'
 import './components/GlobalChatWidget.css'
 import { AccountFrame, Wordmark } from './components/AccountFrame'
 import './academy.css'
+import './activities.css'
+import { ScoreHistory } from './components/ScoreHistory'
+import { StudyTotals } from './components/StudyTotals'
+import './dashboard.css'
 
 type CodeSet = 'penal' | 'hs' | 'vehicle'
 type CodeFilter = CodeSet | 'all'
@@ -10502,8 +10506,13 @@ function App() {
         password: authPassword,
         username: normalizedUsername,
       }),
-    })
+    }).catch(() => null)
 
+    if (!createResponse) {
+      setAuthError('Connection interrupted. Try signing in to check whether your account was created.')
+      setAuthLoading(false)
+      return
+    }
     if (!createResponse.ok) {
       const payload = await createResponse.json().catch(() => null)
       const rawMessage = String(payload?.error || 'Could not create account.')
@@ -10649,6 +10658,12 @@ function App() {
     }
   }
 
+  const showPendingNotice = () => {
+    if (window.localStorage.getItem('pending_dev_notice') !== '1') return
+    window.localStorage.removeItem('pending_dev_notice')
+    if (window.localStorage.getItem(`dev_notice_dismissed_${currentUserId}`) !== '1') setShowDevNotice(true)
+  }
+
   const submitProfile = async () => {
     // Keep onboarding drafts out of the automatic study-state sync until Save.
     const savingSetup = welcomeProfileUser === currentUserId && Boolean(activeClass)
@@ -10766,14 +10781,6 @@ function App() {
     setForceProfileSetup(false)
     clearPendingProfileUsername()
 
-    const pendingDevNotice = window.localStorage.getItem('pending_dev_notice') === '1'
-    window.localStorage.removeItem('pending_dev_notice')
-    if (pendingDevNotice) {
-      const dismissedKey = `dev_notice_dismissed_${currentUserId}`
-      const dismissed = window.localStorage.getItem(dismissedKey) === '1'
-      if (!dismissed) setShowDevNotice(true)
-    }
-
     setProfileAvatar(null)
     if (profileAvatarPreviewUrl) URL.revokeObjectURL(profileAvatarPreviewUrl)
     setProfileAvatarPreviewUrl('')
@@ -10808,6 +10815,7 @@ function App() {
     await refreshHomeLeaderboards({ force: true })
     if (savingSetup) setProfileDetails(previous => ({ ...previous, bio, agency: selectedAgencyName }))
     setWelcomeProfileUser('')
+    showPendingNotice()
     setAuthSuccess('All changes saved')
     setTimeout(() => setAuthSuccess(''), 1600)
     setAuthLoading(false)
@@ -14330,13 +14338,17 @@ function App() {
                 }}
               />
             </label>
-            <label>
+            <label className="setup-photo">
               Profile picture
               <img className="setup-avatar" alt="Profile preview" src={avatarFor(profileAvatarPreviewUrl || profile?.avatarUrl)} onError={handleAvatarImageError} />
+              <span>{profileAvatarPreviewUrl ? 'Change photo' : 'Choose photo'}</span>
               <input
                 type="file"
                 accept="image/*"
-                onChange={(event) => openAvatarCropper(event.target.files?.[0] || null)}
+                onChange={(event) => {
+                  openAvatarCropper(event.target.files?.[0] || null)
+                  event.target.value = ''
+                }}
               />
             </label>
             <label>
@@ -14367,7 +14379,7 @@ function App() {
             {!needsProfileSetup && (
               <button type="button" className="secondary" disabled={authLoading} onClick={() => {
                 setWelcomeProfileUser('')
-                window.localStorage.removeItem('pending_dev_notice')
+                showPendingNotice()
                 setProfileAvatar(null)
                 setProfileAvatarPreviewUrl('')
                 setProfileUsername(profile?.username || '')
@@ -14381,7 +14393,7 @@ function App() {
 
       {authReady && currentUserId && stateHydrated ? (
         <>
-        {appBannerSettings.enabled && appBannerSettings.message ? (
+        {!needsProfileSetup && !showWelcomeProfile && appBannerSettings.enabled && appBannerSettings.message ? (
           <section
             ref={globalBannerRef}
             className={`global-owner-banner global-owner-banner-${appBannerSettings.tone} global-owner-banner-live${
@@ -14718,40 +14730,35 @@ function App() {
         ) : null}
         {!isProfilePage && !isStatsPage && isHomePage && (
           <section className="home-section">
-            <div className="card home-hero">
-              <div className="home-hero-head">
+            <header className="dash-head">
                 <div>
-                  <p className="eyebrow">{activeClass ? formatClassWorkspaceLabel(activeClass) : 'Welcome'}</p>
-                  <h2 className={displayNameClass(activeProfileTier, true)} style={displayNameStyle(profileDetails.nameStyle, activeProfileTier)}>
-                    {activeProfileName}
-                  </h2>
-                  <p className="muted">{activeClass ? `This workspace shows only ${formatClassWorkspaceLabel(activeClass)}: class leaderboards, class chat, and classmates.` : 'Pick your focus and keep building momentum.'}</p>
-                  <p className="home-quote-line">“{homeDailyQuote}”</p>
-                  <div className={profileDetails.stats.studyDayStreak >= 7 ? 'day-streak-chip day-streak-chip-fire' : 'day-streak-chip'}>
-                    <span className="day-streak-label">Study Streak</span>
-                    <strong>{profileDetails.stats.studyDayStreak} day{profileDetails.stats.studyDayStreak === 1 ? '' : 's'}</strong>
-                    {profileDetails.stats.studyDayStreak >= 7 ? <span className="day-streak-fire" aria-hidden>🔥</span> : null}
-                  </div>
+                  <h1>Hello, <strong className={displayNameClass(activeProfileTier, true)} style={displayNameStyle(profileDetails.nameStyle, activeProfileTier)}>{activeProfileName}</strong></h1>
+                  <p>{activeClass ? formatClassWorkspaceLabel(activeClass) : 'Study dashboard'}</p>
                 </div>
-                <div className="home-hero-actions">
+                <div className="dash-tools">
                   <button
-                    className={`secondary home-whats-new-btn ${homeWhatsNewOpen ? 'active' : ''}`}
+                    className={`home-whats-new-btn ${homeWhatsNewOpen ? 'active' : ''}`}
                     onClick={() => setHomeWhatsNewOpen(true)}
-                    aria-label="Open what's new for version 0.62"
+                    title="What's new · v0.62" aria-label="Open what's new for version 0.62"
                   >
                     <AppIcon name="updates" className="button-icon" />
-                    What's New · v0.62
+                    <span>What's new</span>
                   </button>
                   <button
                     className={`icon-menu-button home-leaderboard-gear ${homeLeaderboardSettingsOpen ? 'active' : ''}`}
                     onClick={() => setHomeLeaderboardSettingsOpen((value) => !value)}
-                    aria-label="Customize home leaderboards"
+                    title="Customize home leaderboards" aria-label="Customize home leaderboards"
                     aria-expanded={homeLeaderboardSettingsOpen}
                   >
                     <AppIcon name="settings" className="button-icon" />
                   </button>
+                  <button type="button" aria-label="Profile settings" onClick={() => openSettingsTab('profile')}>
+                    <img src={avatarFor(profile?.avatarUrl)} alt="" onError={handleAvatarImageError} />
+                  </button>
                 </div>
-              </div>
+              </header>
+            <div className="dash-body">
+              <div className="dash-overview">
               {priorityTmas2Countdown ? (
                 <button className="home-tmas-cta" type="button" onClick={openPriorityTmas2PracticeTestPage}>
                   <div className="home-tmas-cta-copy">
@@ -14806,64 +14813,53 @@ function App() {
                   </span>
                 </button>
               ) : null}
-              <button
-                className="home-blaster-cta home-bot-cta"
-                type="button"
-                onClick={() => handleHomeAction('games-duel-bot', { forceAllTime: true })}
-              >
-                <span className="home-blaster-cta-icon">
-                  <AppIcon name="duel" />
-                </span>
-                <span className="home-blaster-cta-copy">
-                  <span className="home-blaster-cta-kicker">Private Practice</span>
-                  <strong>Try 1v1 vs a Bot</strong>
-                  <span>Launch Quiz, Matching, or Code Blaster practice with adaptive bot pressure and no waiting room.</span>
-                  <span className="home-bot-cta-pills" aria-hidden>
-                    <span>Adaptive</span>
-                    <span>Quiz</span>
-                    <span>Blaster</span>
-                  </span>
-                </span>
-                <span className="home-blaster-cta-action">Practice</span>
-              </button>
-              <div className="home-actions">
+              <StudyTotals
+                time={formatStudyTime(profileDetails.stats.studySeconds)}
+                streak={profileDetails.stats.studyDayStreak}
+                cards={profileDetails.stats.flashcardsReviewed}
+                onStats={() => goToPath('/stats')}
+                onStudy={() => goToPath('/study', { tab: 'study' })}
+                onFlashcards={openStudyFlashcardsPage}
+              />
+              <ScoreHistory points={effectiveScoreTimeline} onPlay={() => goToPath('/games', { tab: 'games' })} />
+              <div className="dash-actions">
                 <button className="primary" onClick={() => { setActiveTab('study'); navigate('/study') }}>
                   <AppIcon name="flashcards" className="button-icon" />
-                  Go Study
+                  Study
                 </button>
                 <button className="secondary" onClick={() => { setActiveTab('games'); navigate('/games') }}>
                   <AppIcon name="games" className="button-icon" />
-                  Play Games
+                  Games
                 </button>
                 <button className="secondary" onClick={() => { setActiveTab('scenarios'); navigate('/scenarios') }}>
                   <AppIcon name="scenarios" className="button-icon" />
-                  Run Scenarios
+                  Scenarios
                 </button>
                 <button className="secondary" onClick={() => navigate('/support')}>
                   <AppIcon name="support" className="button-icon" />
-                  Support Creator
+                  Support
                 </button>
               </div>
             </div>
-
-            <div className="home-guidance-grid">
+            <aside className="dash-rail" aria-label="Study plan">
               <article className="card home-guidance-card">
                 <div className="home-guidance-head">
-                  <p className="eyebrow">Progress Signal</p>
-                  <strong>Next streak goal: {nextStreakMilestone} days</strong>
+                  <p className="eyebrow">Progress</p>
+                  <strong>{nextStreakMilestone}-day streak goal</strong>
                 </div>
                 <p className="muted">
                   {profileDetails.stats.studyDayStreak >= nextStreakMilestone
                     ? 'You hit the current streak target. Keep the momentum alive.'
                     : `${Math.max(1, nextStreakMilestone - profileDetails.stats.studyDayStreak)} more day${Math.max(1, nextStreakMilestone - profileDetails.stats.studyDayStreak) === 1 ? '' : 's'} to the next streak milestone.`}
                 </p>
+                <progress aria-label="Study streak" value={profileDetails.stats.studyDayStreak} max={nextStreakMilestone} />
                 <div className="home-guidance-metric-row">
                   <span>Tracked codes</span>
                   <strong>{algorithmInsights.trackedCodes}</strong>
                 </div>
                 <div className="home-guidance-metric-row">
                   <span>Average accuracy</span>
-                  <strong>{Math.round(algorithmInsights.averageAccuracy * 100)}%</strong>
+                  <strong>{algorithmInsights.trackedCodes ? Math.round(algorithmInsights.averageAccuracy * 100) + '%' : '—'}</strong>
                 </div>
               </article>
 
@@ -14900,14 +14896,17 @@ function App() {
                     </button>
                   </>
                 ) : (
-                  <p className="muted">Complete a matching or speed run to unlock your chase target.</p>
+                  <>
+                  <p className="muted">Play Matching or Speed Test to see how close you are to first place.</p>
+                  <button className="primary" onClick={() => navigateToTab('games')}>Choose game</button>
+                </>
                 )}
               </article>
 
               <article className="card home-guidance-card">
                 <div className="home-guidance-head">
-                  <p className="eyebrow">What to do next</p>
-                  <strong>Personalized action plan</strong>
+                  <p className="eyebrow">Next up</p>
+                  <strong>Recommended practice</strong>
                 </div>
                 {homePersonalizedPlan.length === 0 ? (
                   <p className="muted">Start one study session to generate personalized guidance.</p>
@@ -14935,8 +14934,23 @@ function App() {
                   </div>
                 )}
               </article>
+              <article className="card home-guidance-card dash-bot">
+                <div className="home-guidance-head">
+                  <p className="eyebrow">Private practice</p>
+                  <strong>1v1 vs a bot</strong>
+                </div>
+                <p className="muted">Play Quiz, Matching, or Code Blaster without waiting for an opponent.</p>
+                <button className="primary" onClick={() => handleHomeAction('games-duel-bot', { forceAllTime: true })}>
+                  <AppIcon name="duel" className="button-icon" /> Practice
+                </button>
+              </article>
+              <blockquote>“{homeDailyQuote}”</blockquote>
+            </aside>
+              <div className="dash-boards">
+            <div className="dash-boards-title">
+              <h2>Class leaderboards</h2>
+              <button type="button" onClick={() => navigateToTab('leaderboards')}>View all <AppIcon name="leaderboards" className="button-icon" /></button>
             </div>
-
             <div className="home-leaderboard-grid">
               {homeVisibleLeaderboardCards.length === 0 ? (
                 <div className="card leaderboard-card home-leaderboard-empty-card">
@@ -15304,6 +15318,8 @@ function App() {
                 )}
               </div>
               ) : null}
+            </div>
+              </div>
             </div>
           </section>
         )}
@@ -19136,42 +19152,6 @@ function App() {
         </div>
       ) : null}
 
-      {avatarCropOpen ? (
-        <div className="profile-modal-overlay" onClick={cancelAvatarCrop}>
-          <div className="card avatar-crop-card" onClick={(event) => event.stopPropagation()}>
-            <h3>Crop Profile Picture</h3>
-            <div className="avatar-crop-frame">
-              <img
-                src={avatarCropSourceUrl}
-                alt="Crop preview"
-                className="avatar-crop-image"
-                style={{
-                  transform: `translate(calc(-50% + ${avatarCropX}px), calc(-50% + ${avatarCropY}px)) scale(${avatarCropZoom})`,
-                }}
-              />
-            </div>
-            <div className="avatar-crop-controls">
-              <label>
-                Zoom: {avatarCropZoom.toFixed(2)}x
-                <input type="range" min={1} max={3} step={0.01} value={avatarCropZoom} onChange={(event) => setAvatarCropZoom(Number(event.target.value))} />
-              </label>
-              <label>
-                Horizontal
-                <input type="range" min={-140} max={140} step={1} value={avatarCropX} onChange={(event) => setAvatarCropX(Number(event.target.value))} />
-              </label>
-              <label>
-                Vertical
-                <input type="range" min={-140} max={140} step={1} value={avatarCropY} onChange={(event) => setAvatarCropY(Number(event.target.value))} />
-              </label>
-            </div>
-            <div className="actions-row">
-              <button className="secondary cancel-button" onClick={cancelAvatarCrop}>Cancel</button>
-              <button className="primary" onClick={applyAvatarCrop}>Use This Crop</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {showMatchSetupModal ? (
         <div className="profile-modal-overlay game-setup-overlay" onClick={() => setShowMatchSetupModal(false)}>
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
@@ -19238,7 +19218,7 @@ function App() {
           </div>
         </div>
         ) : null}
-        {!isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileQuickLinks.length > 0 ? (
+        {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileQuickLinks.length > 0 ? (
           <div className="mobile-quick-strip" aria-label="Mobile quick shortcuts">
             <div className="mobile-quick-strip-track">
               {mobileQuickLinks.map((link) => (
@@ -19373,6 +19353,42 @@ function App() {
           </div>
         ) : null}
         </>
+      ) : null}
+
+      {avatarCropOpen ? (
+        <div className="profile-modal-overlay" onClick={cancelAvatarCrop}>
+          <div className="card avatar-crop-card" onClick={(event) => event.stopPropagation()}>
+            <h3>Crop Profile Picture</h3>
+            <div className="avatar-crop-frame">
+              <img
+                src={avatarCropSourceUrl}
+                alt="Crop preview"
+                className="avatar-crop-image"
+                style={{
+                  transform: `translate(calc(-50% + ${avatarCropX}px), calc(-50% + ${avatarCropY}px)) scale(${avatarCropZoom})`,
+                }}
+              />
+            </div>
+            <div className="avatar-crop-controls">
+              <label>
+                Zoom: {avatarCropZoom.toFixed(2)}x
+                <input type="range" min={1} max={3} step={0.01} value={avatarCropZoom} onChange={(event) => setAvatarCropZoom(Number(event.target.value))} />
+              </label>
+              <label>
+                Horizontal
+                <input type="range" min={-140} max={140} step={1} value={avatarCropX} onChange={(event) => setAvatarCropX(Number(event.target.value))} />
+              </label>
+              <label>
+                Vertical
+                <input type="range" min={-140} max={140} step={1} value={avatarCropY} onChange={(event) => setAvatarCropY(Number(event.target.value))} />
+              </label>
+            </div>
+            <div className="actions-row">
+              <button className="secondary cancel-button" onClick={cancelAvatarCrop}>Cancel</button>
+              <button className="primary" onClick={applyAvatarCrop}>Use This Crop</button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {authReady && currentUserId && stateHydrated && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (

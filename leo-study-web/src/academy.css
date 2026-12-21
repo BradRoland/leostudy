@@ -234,3 +234,23 @@ body, button, input, select, textarea { font-family: Manrope, sans-serif; }
 
 
 .account-form button:is(.primary,.secondary) { width: 100%; justify-self: stretch; }
+.account-form .setup-photo {
+  position: relative;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 66px auto;
+  grid-template-rows: 1fr 1fr;
+  align-items: end;
+  column-gap: 15px;
+  background: #161616;
+  border: 1px dashed #474747;
+  border-radius: 12px;
+  padding: 12px;
+}
+.setup-photo .setup-avatar { grid-column: 1; grid-row: 1/3; width: 64px; height: 64px; margin: 0; }
+.setup-photo span { grid-row: 2; align-self: start; font-weight: 700; color: #d0adff; }
+.setup-photo input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.setup-photo:focus-within { outline: 2px solid #c59afa; }
+@media (max-width: 800px) {
+  .account-welcome::before { inset: -23% -14% -47%; }
+}

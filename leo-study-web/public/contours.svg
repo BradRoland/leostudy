@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" fill="none" stroke="#221331" stroke-opacity=".065" stroke-width=".65">
+  <defs>
+    <path id="ridge" d="M-90 176C-30 104 43 202 91 118S179 135 223 47 309 0 354 26"/>
+    <g id="set">
+      <use href="#ridge" transform="translate(0 0)"/>
+      <use href="#ridge" transform="translate(2 5)"/>
+      <use href="#ridge" transform="translate(4 10)"/>
+      <use href="#ridge" transform="translate(6 15)"/>
+      <use href="#ridge" transform="translate(8 20)"/>
+      <use href="#ridge" transform="translate(10 25)"/>
+      <use href="#ridge" transform="translate(12 30)"/>
+      <use href="#ridge" transform="translate(14 35)"/>
+      <use href="#ridge" transform="translate(16 40)"/>
+      <use href="#ridge" transform="translate(18 45)"/>
+    </g>
+  </defs>
+  <use href="#set" transform="translate(-40 -100)"/>
+  <use href="#set" transform="translate(-20 -50)"/>
+  <use href="#set"/>
+  <use href="#set" transform="translate(20 50)"/>
+  <use href="#set" transform="translate(40 100)"/>
+  <use href="#set" transform="translate(60 150)"/>
+</svg>
