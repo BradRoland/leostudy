@@ -11772,9 +11772,8 @@ function App() {
   }, [isHomePage])
 
   useEffect(() => {
-    if (!mobileNavMenuOpen) return
     setMobileNavMenuOpen(false)
-  }, [currentPath, mobileNavMenuOpen])
+  }, [currentPath])
 
   useEffect(() => {
     if (!leaderboardSelectedBoard) return
@@ -13846,8 +13845,7 @@ function App() {
       {!authReady ? (
         <div className="onboarding-overlay">
           <div className="onboarding-card">
-            <p className="eyebrow">Welcome to</p>
-            <h1>LEO Study</h1>
+            <Wordmark />
             <p className="muted">{authRedirectPending ? 'Finishing secure sign-in...' : 'Checking session...'}</p>
           </div>
         </div>
@@ -13856,8 +13854,7 @@ function App() {
       {authReady && currentUserId && !stateHydrated ? (
         <div className="onboarding-overlay">
           <div className="onboarding-card">
-            <p className="eyebrow">Welcome back</p>
-            <h1>LEO Study</h1>
+            <Wordmark />
             <p className="muted">Loading your progress...</p>
             {authError ? <p className="bad">{authError}</p> : null}
           </div>
@@ -14310,8 +14307,7 @@ function App() {
       {authReady && !currentUserId && isAuthCallbackPage ? (
         <div className="onboarding-overlay">
           <div className="onboarding-card">
-            <p className="eyebrow">Sign-in issue</p>
-            <h1>LEO Study</h1>
+            <Wordmark />
             <p className="muted">We could not finish that Google sign-in. Please try again.</p>
             {authError ? <p className="bad">{authError}</p> : null}
             <button type="button" className="primary" onClick={() => goToPath('/signin', { replace: true })}>
@@ -14326,7 +14322,6 @@ function App() {
       {(needsProfileSetup || showWelcomeProfile) && !isClassesJoinPage && !isInvitePage && !isClassesRequestPage ? (
         <AccountFrame stage="profile">
           <div className="onboarding-card">
-
             <h1>Set up your profile</h1>
             <label>
               Username
@@ -14440,6 +14435,12 @@ function App() {
               onRefreshMemberships={refreshClassWorkspace}
               embedded
             />
+            {isClassesJoinPage && (
+              <div className="join-options">
+                <Link to="/classes/request">Request a class</Link>
+                <button type="button" onClick={signOut}>Sign out</button>
+              </div>
+            )}
           </AccountFrame>
         ) : null}
         {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
@@ -14739,7 +14740,7 @@ function App() {
                   <button
                     className={`home-whats-new-btn ${homeWhatsNewOpen ? 'active' : ''}`}
                     onClick={() => setHomeWhatsNewOpen(true)}
-                    title="What's new · v0.62" aria-label="Open what's new for version 0.62"
+                    title="What's new" aria-label="Open what's new"
                   >
                     <AppIcon name="updates" className="button-icon" />
                     <span>What's new</span>
@@ -15582,7 +15583,6 @@ function App() {
         {!isProfilePage && !isStatsPage && isSupportPage && profile ? (
           <section className="support-section">
             <div className="card support-intro">
-              <p className="eyebrow">Support LEO Study</p>
               <h2>Choose a Supporter Tier</h2>
               <p className="muted">Support helps us keep building features, question banks, and new training tools.</p>
               <p className="muted">Current tier: {tierLabel[activeProfileTier]}</p>
@@ -18859,13 +18859,22 @@ function App() {
             <div className="home-whats-new-head">
               <div className="home-whats-new-title-wrap">
                 <p className="eyebrow">Release Notes</p>
-                <h3>What’s New · v0.62</h3>
+                <h3>What’s new</h3>
               </div>
               <button className="secondary" onClick={() => setHomeWhatsNewOpen(false)}>
                 Close
               </button>
             </div>
             <div className="home-whats-new-list">
+              <article className="home-whats-new-card release-current">
+                <h4>Your study dashboard</h4>
+                <ul>
+                  <li>Open your stats, flashcards, or study hub from the three totals on Home.</li>
+                  <li>Explore saved scores and the average of up to five scores at a time. Drag across the chart or use the arrow keys.</li>
+                  <li>New classmates can add a profile picture after joining their class.</li>
+                </ul>
+              </article>
+              <h4 className="release-previous">Earlier updates · v0.62</h4>
               {releaseNotesV062.map((group) => (
                 <article key={`v062-note-${group.title}`} className="home-whats-new-card">
                   <div className={`home-whats-new-visual home-whats-new-visual-${group.visual}`} aria-hidden>
@@ -19261,6 +19270,8 @@ function App() {
                 ? 'mobile-bottom-tab active'
                 : 'mobile-bottom-tab'
             }
+            aria-expanded={mobileNavMenuOpen}
+            aria-controls={mobileNavMenuOpen ? 'mobile-menu' : undefined}
             onClick={() => setMobileNavMenuOpen((value) => !value)}
           >
             <AppIcon name="settings" className="mobile-bottom-icon" />
@@ -19268,9 +19279,9 @@ function App() {
           </button>
         </nav>
         ) : null}
-        {!isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileNavMenuOpen ? (
+        {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileNavMenuOpen ? (
           <div className="mobile-nav-backdrop" onClick={() => setMobileNavMenuOpen(false)}>
-            <div className="mobile-nav-sheet card" onClick={(event) => event.stopPropagation()}>
+            <div id="mobile-menu" className="mobile-nav-sheet card" onClick={(event) => event.stopPropagation()}>
               <div className="mobile-nav-sheet-head">
                 <h3>Quick Access</h3>
                 <button className="secondary" onClick={() => setMobileNavMenuOpen(false)}>Close</button>

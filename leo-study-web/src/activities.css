@@ -417,3 +417,32 @@
     gap: 12px;
   }
 }
+
+/* Match setup keeps the selected option distinct from hover. */
+.app-shell[data-theme="midnight"] :is(.onevone-bot-lab,.onevone-bot-builder-panel,.onevone-bot-duel-panel:not(.onevone-bot-catchup-active),.onevone-bot-overlay .onevone-blaster-topbar) {
+  background: #191919;
+  border-color: var(--border);
+  box-shadow: none;
+}
+.app-shell[data-theme="midnight"] .onevone-bot-difficulty {
+  background: #222;
+  border-color: #363636;
+  box-shadow: none;
+}
+.app-shell[data-theme="midnight"] .onevone-bot-difficulty:not(.active):hover { border-color: #b789f3; }
+.app-shell[data-theme="midnight"] .onevone-bot-difficulty.active {
+  background: #38294a;
+  border-color: #c597ff;
+  color: #ecdfff;
+}
+.app-shell[data-theme="midnight"] .onevone-bot-difficulty.active strong { color: #e7ccff; }
+.app-shell[data-theme="midnight"] .onevone-bot-score-row > :first-child strong { color: var(--lime); }
+.app-shell[data-theme="midnight"] .onevone-bot-score-row > :last-child strong { color: var(--iris); }
+.app-shell[data-theme="midnight"] .onevone-bot-overlay .onevone-blaster-shell:not(:has(.onevone-blaster-arena)) {
+  background: #090909;
+  border-color: #303030;
+}
+@media (max-width: 760px) {
+  .app-shell[data-theme="midnight"] .onevone-bot-difficulty-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-shell[data-theme="midnight"] .onevone-bot-difficulty { min-width: 0; }
+}

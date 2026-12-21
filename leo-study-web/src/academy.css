@@ -254,3 +254,29 @@ body, button, input, select, textarea { font-family: Manrope, sans-serif; }
 @media (max-width: 800px) {
   .account-welcome::before { inset: -23% -14% -47%; }
 }
+.account-form:has(.join-options) { align-content: center; gap: 18px; }
+.join-options { display: flex; align-items: center; justify-content: center; gap: 24px; font-size: .84rem; }
+.join-options button { background: transparent; color: var(--muted); border: none; padding: 9px 0; }
+.join-options a { color: #c8a4fb; }
+.app-shell .account-screen .account-form .password-eye { color: #cbcbce; }
+.onboarding-overlay:has(.leo-brand) { background: var(--bg-main); text-align: center; }
+.onboarding-overlay .onboarding-card:has(.leo-brand) { justify-items: center; box-shadow: none !important; border: 0 !important; background: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-effects) .onboarding-overlay .leo-brand svg { animation: breathe 1.2s ease-in-out infinite alternate; }
+}
+@keyframes breathe { to { opacity: .55; transform: scale(.94); } }
+.account-form .class-request-card .settings-inline-head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  background: transparent;
+  gap: 10px;
+}
+.account-form .class-request-card .settings-inline-head p { text-align: left; margin-top: 4px; }
+.account-form .department-entry-row { grid-template-columns: minmax(0,1fr) auto; }
+.account-form .class-request-card .settings-grid { grid-template-columns: minmax(0,1fr); }
+.account-form .class-request-card .request-step-list { gap: 6px; }
+.account-form .class-request-card .request-step-list span { font-size: .78rem; }
+.account-screen .account-form .class-request-card .department-entry-row button.secondary { width: auto; min-width: 0; }
+@media (max-width: 420px) {
+  .account-form .department-entry-row { grid-template-columns: minmax(0,1fr); }
+}
