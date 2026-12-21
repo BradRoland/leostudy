@@ -30,6 +30,8 @@ import {
 import { formatAcademyClassLabel, normalizeInviteCode } from './lib/classWorkspace'
 import { buildSupportCheckoutUrl } from './lib/stripeSupport'
 import './components/GlobalChatWidget.css'
+import { AccountFrame, Wordmark } from './components/AccountFrame'
+import './academy.css'
 
 type CodeSet = 'penal' | 'hs' | 'vehicle'
 type CodeFilter = CodeSet | 'all'
@@ -1832,20 +1834,20 @@ const nameColorPalette = ['#ffd76e', '#f0f4ff', '#ff6f78', '#44de8e', '#65b7ff',
 const appThemePresets: AppThemePreset[] = [
   {
     id: 'midnight',
-    name: 'Midnight Blue',
-    swatch: 'linear-gradient(120deg, #152441, #0b1328)',
+    name: 'Midnight',
+    swatch: '#151515',
     vars: {
-      bg: '#091224',
-      panel: 'rgba(31, 47, 79, 0.76)',
-      panelStrong: 'rgba(22, 36, 66, 0.94)',
-      border: 'rgba(125, 153, 211, 0.28)',
-      text: '#eef4ff',
-      muted: '#aebddf',
-      accent: '#4f8dff',
+      bg: '#060606',
+      panel: '#151515',
+      panelStrong: '#191919',
+      border: '#303030',
+      text: '#fafafa',
+      muted: '#b4b4ba',
+      accent: '#ffca61',
       good: '#2fd18d',
       bad: '#ff6b7f',
-      bodyRadial: '#13284c',
-      bodyBase: '#060d1d',
+      bodyRadial: '#161616',
+      bodyBase: '#060606',
     },
   },
   {
@@ -4927,6 +4929,9 @@ function App() {
   const [ownerBugReportsLoading, setOwnerBugReportsLoading] = useState(false)
   const [ownerBugReportsError, setOwnerBugReportsError] = useState('')
   const [ownerBugReportsSuccess, setOwnerBugReportsSuccess] = useState('')
+  const [welcomeProfileUser, setWelcomeProfileUser] = useState('')
+  const [setupBio, setSetupBio] = useState<string | null>(null)
+  const [setupDepartment, setSetupDepartment] = useState<string | null>(null)
   const [forceProfileSetup, setForceProfileSetup] = useState(false)
   const [profileDetails, setProfileDetails] = useState<ProfileDetails>({
     bio: '',
@@ -7173,6 +7178,7 @@ function App() {
       setCurrentUserMetadata({})
       setProfile(null)
       setProfileHydrated(false)
+      setWelcomeProfileUser('')
       setForceProfileSetup(false)
       lastPersistedAppStateRef.current = {
         performance: null,
@@ -10287,6 +10293,7 @@ function App() {
     window.localStorage.removeItem(pendingProfileSetupKey)
     setProfileUsername(readPendingProfileUsername(normalizedEmail))
     setForceProfileSetup(false)
+    setWelcomeProfileUser('')
     setProfile(null)
     setProfileHydrated(false)
     setStateHydrated(false)
@@ -10643,6 +10650,10 @@ function App() {
   }
 
   const submitProfile = async () => {
+    // Keep onboarding drafts out of the automatic study-state sync until Save.
+    const savingSetup = welcomeProfileUser === currentUserId && Boolean(activeClass)
+    const bio = savingSetup ? setupBio ?? profileDetails.bio : profileDetails.bio
+    const agency = savingSetup ? setupDepartment ?? (activeClass?.departmentName || profileDetails.agency) : profileDetails.agency
     if (!supabase || !currentUserId) return
     setAuthLoading(true)
     setAuthError('')
@@ -10691,19 +10702,19 @@ function App() {
     }
 
     const selectedClassDepartment = activeClassId
-      ? classAgencyOptions.find((department) => department.name.toLowerCase() === profileDetails.agency.trim().toLowerCase()) || null
+      ? classAgencyOptions.find((department) => department.name.toLowerCase() === agency.trim().toLowerCase()) || null
       : null
     const selectedAgencyName = activeClassId
-      ? selectedClassDepartment?.name || ''
+      ? selectedClassDepartment?.name || activeClass?.departmentName || profileDetails.agency
       : normalizeAgency(profileDetails.agency, agencyOptions)
 
-    if (activeClassId && !selectedClassDepartment) {
+    if (activeClassId && !selectedClassDepartment && !(savingSetup && !activeClass?.departmentId && !classAgencyOptions.length)) {
       setAuthError('Choose an agency from your class list.')
       setAuthLoading(false)
       return
     }
 
-    if (activeClassId && selectedClassDepartment) {
+    if (activeClassId && selectedClassDepartment && (!savingSetup || activeClass?.departmentId !== selectedClassDepartment.id)) {
       try {
         await updateOwnClassDepartment(activeClassId, selectedClassDepartment.id)
         await refreshClassWorkspace()
@@ -10722,7 +10733,7 @@ function App() {
           username: normalizedUsername,
           avatar_path: avatarPath,
           supporter_tier: profile?.supporterTier || 'free',
-          bio: profileDetails.bio,
+          bio,
           agency: selectedAgencyName,
           updated_at: new Date().toISOString(),
         },
@@ -10776,6 +10787,7 @@ function App() {
           best_streak: bestStreak,
           profile_details: {
             ...profileDetails,
+            bio,
             agency: selectedAgencyName,
             algorithmSnapshot: buildAlgorithmSnapshot(sections, performance),
           },
@@ -10794,6 +10806,8 @@ function App() {
     lastAppStateUpdateRef.current = Math.max(lastAppStateUpdateRef.current, nextUpdatedAt)
     await refreshLeaderboard({ force: true })
     await refreshHomeLeaderboards({ force: true })
+    if (savingSetup) setProfileDetails(previous => ({ ...previous, bio, agency: selectedAgencyName }))
+    setWelcomeProfileUser('')
     setAuthSuccess('All changes saved')
     setTimeout(() => setAuthSuccess(''), 1600)
     setAuthLoading(false)
@@ -11249,6 +11263,7 @@ function App() {
     isSupportPage ||
     isProfilePage ||
     isStatsPage
+  const showWelcomeProfile = Boolean(currentUserId && welcomeProfileUser === currentUserId && activeClass && stateHydrated && profileHydrated && profile)
   const needsProfileSetup = Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
 
   const goToPath = useCallback(
@@ -12456,7 +12471,7 @@ function App() {
         text: '#18233d',
         muted: `color-mix(in srgb, ${selectedTheme.vars.accent} 24%, #5f7193)`,
         textMuted: `color-mix(in srgb, ${selectedTheme.vars.accent} 18%, #7f91b3)`,
-        accent: selectedTheme.vars.accent,
+        accent: selectedTheme.id === 'midnight' ? '#674196' : selectedTheme.vars.accent,
         good: selectedTheme.vars.good,
         bad: selectedTheme.vars.bad,
         gold: selectedTheme.vars.accent,
@@ -13777,6 +13792,7 @@ function App() {
 
   return (
     <div
+      data-theme={isUiLightMode ? "light" : selectedTheme.id}
       className={`app-shell ${isHomePage ? 'home-page' : ''} ${isUiLightMode ? 'ui-light-mode theme-light theme-glass' : ''} ${!isUiLightMode && selectedTheme.id === 'golden' ? 'theme-gold' : ''} ${reduceVisualEffects ? 'reduced-effects' : ''}`}
       style={{ ['--global-banner-offset' as string]: `${globalBannerOffset}px` } as CSSProperties}
     >
@@ -13854,7 +13870,7 @@ function App() {
       ) : null}
 
       {authReady && !currentUserId && isSignInPage ? (
-        <div className="onboarding-overlay">
+        <AccountFrame stage="signin">
           <form
             className="onboarding-card"
             onSubmit={(event) => {
@@ -13862,15 +13878,26 @@ function App() {
               void submitSignIn()
             }}
           >
-            <p className="eyebrow">Welcome to</p>
-            <h1>LEO Study</h1>
+            <div className="account-title"><h1>Sign in</h1><p>Sign in to your LEO Study workspace.</p></div>
+            <button type="button" className="secondary" onClick={submitGoogle} disabled={authLoading}>
+              <span className="google-mark" aria-hidden>
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.71-.06-1.4-.18-2.06H12z" />
+                  <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.3-2.56c-.9.61-2.06.97-3.33.97-2.56 0-4.73-1.73-5.5-4.05l-3.4 2.63C4.75 19.82 8.12 22 12 22z" />
+                  <path fill="#4A90E2" d="M6.5 13.92c-.2-.6-.32-1.24-.32-1.92s.12-1.32.32-1.92l-3.4-2.63A9.99 9.99 0 0 0 2 12c0 1.62.39 3.15 1.1 4.55l3.4-2.63z" />
+                  <path fill="#FBBC05" d="M12 6.03c1.47 0 2.8.5 3.85 1.48l2.89-2.9C16.96 2.95 14.7 2 12 2 8.12 2 4.75 4.18 3.1 7.45l3.4 2.63c.77-2.32 2.94-4.05 5.5-4.05z" />
+                </svg>
+              </span>
+              Continue with Google
+            </button>
+            <span className="account-divider">or</span>
             <label>
               Email
               <input
                 value={authEmail}
                 onChange={(event) => setAuthEmail(event.target.value)}
                 onKeyDown={handleSignInEnterKey}
-                autoComplete="email"
+                type="email" placeholder="you@example.com" autoComplete="email"
               />
             </label>
             <label>
@@ -13881,7 +13908,7 @@ function App() {
                   value={authPassword}
                   onChange={(event) => setAuthPassword(event.target.value)}
                   onKeyDown={handleSignInEnterKey}
-                  autoComplete="current-password"
+                  placeholder="Enter your password" autoComplete="current-password"
                 />
                 <button type="button" className="password-eye" onClick={() => setShowSignInPassword((value) => !value)} aria-label="Toggle password visibility">
                   {showSignInPassword ? (
@@ -13901,8 +13928,29 @@ function App() {
               </div>
             </label>
             <button type="submit" className="primary" disabled={authLoading}>
-              Sign In
+              {authLoading ? 'Signing in…' : 'Sign in'}
             </button>
+
+            <p className="muted tiny">New to LEO Study? <Link to="/signup">Create an account</Link></p>
+            <div className="auth-class-actions">
+              <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
+            </div>
+            {authError ? <p role="alert" className="bad">{authError}</p> : null}
+            {authSuccess ? <p className="good">{authSuccess}</p> : null}
+          </form>
+        </AccountFrame>
+      ) : null}
+
+      {authReady && !currentUserId && isSignUpPage ? (
+        <AccountFrame stage="account">
+          <form
+            className="onboarding-card"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void submitSignUp()
+            }}
+          >
+            <div className="account-title"><h1>Create your account</h1><p>Use Google or enter your details below.</p></div>
             <button type="button" className="secondary" onClick={submitGoogle} disabled={authLoading}>
               <span className="google-mark" aria-hidden>
                 <svg viewBox="0 0 24 24" width="16" height="16">
@@ -13914,35 +13962,15 @@ function App() {
               </span>
               Continue with Google
             </button>
-            <p className="muted tiny">Need an account? <Link to="/signup">Create one</Link></p>
-            <div className="auth-class-actions">
-              <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
-            </div>
-            {authError ? <p className="bad">{authError}</p> : null}
-            {authSuccess ? <p className="good">{authSuccess}</p> : null}
-          </form>
-        </div>
-      ) : null}
-
-      {authReady && !currentUserId && isSignUpPage ? (
-        <div className="onboarding-overlay">
-          <form
-            className="onboarding-card"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void submitSignUp()
-            }}
-          >
-            <p className="eyebrow">Create account</p>
-            <h1>LEO Study</h1>
+            <span className="account-divider">or</span>
             <label>
               Email
-              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" />
+              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" />
             </label>
             <label>
               Username
               <input
-                value={profileUsername}
+                placeholder="Your username" value={profileUsername}
                 onChange={(event) => {
                   setProfileUsername(event.target.value)
                   if (authError.toLowerCase().includes('username')) setAuthError('')
@@ -13957,7 +13985,7 @@ function App() {
                   type={showSignUpPassword ? 'text' : 'password'}
                   value={authPassword}
                   onChange={(event) => setAuthPassword(event.target.value)}
-                  autoComplete="new-password"
+                  placeholder="Enter your password" autoComplete="new-password"
                 />
                 <button type="button" className="password-eye" onClick={() => setShowSignUpPassword((value) => !value)} aria-label="Toggle password visibility">
                   {showSignUpPassword ? (
@@ -13983,7 +14011,7 @@ function App() {
                   type={showSignUpPasswordConfirm ? 'text' : 'password'}
                   value={authPasswordConfirm}
                   onChange={(event) => setAuthPasswordConfirm(event.target.value)}
-                  autoComplete="new-password"
+                  placeholder="Enter your password" autoComplete="new-password"
                 />
                 <button
                   type="button"
@@ -14007,7 +14035,7 @@ function App() {
                 </button>
               </div>
             </label>
-            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p className="bad">Passwords do not match.</p> : null}
+            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p role="alert" className="bad">Passwords do not match.</p> : null}
             <button
               type="submit"
               className="primary"
@@ -14018,31 +14046,21 @@ function App() {
                 authPassword !== authPasswordConfirm
               }
             >
-              Create Account
+              {authLoading ? 'Creating account…' : 'Create account'}
             </button>
-            <button type="button" className="secondary" onClick={submitGoogle} disabled={authLoading}>
-              <span className="google-mark" aria-hidden>
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.71-.06-1.4-.18-2.06H12z" />
-                  <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.3-2.56c-.9.61-2.06.97-3.33.97-2.56 0-4.73-1.73-5.5-4.05l-3.4 2.63C4.75 19.82 8.12 22 12 22z" />
-                  <path fill="#4A90E2" d="M6.5 13.92c-.2-.6-.32-1.24-.32-1.92s.12-1.32.32-1.92l-3.4-2.63A9.99 9.99 0 0 0 2 12c0 1.62.39 3.15 1.1 4.55l3.4-2.63z" />
-                  <path fill="#FBBC05" d="M12 6.03c1.47 0 2.8.5 3.85 1.48l2.89-2.9C16.96 2.95 14.7 2 12 2 8.12 2 4.75 4.18 3.1 7.45l3.4 2.63c.77-2.32 2.94-4.05 5.5-4.05z" />
-                </svg>
-              </span>
-              Continue with Google
-            </button>
+
             <p className="muted tiny">Already have an account? <Link to="/signin">Sign in</Link></p>
             <div className="auth-class-actions">
               <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
             </div>
-            {authError ? <p className="bad">{authError}</p> : null}
+            {authError ? <p role="alert" className="bad">{authError}</p> : null}
             {authSuccess ? <p className="good">{authSuccess}</p> : null}
           </form>
-        </div>
+        </AccountFrame>
       ) : null}
 
       {authReady && !currentUserId && isClassRequestSignUpPage ? (
-        <div className="onboarding-overlay">
+        <AccountFrame stage="request">
           <form
             className="onboarding-card"
             onSubmit={(event) => {
@@ -14078,12 +14096,12 @@ function App() {
             )}
             <label>
               Email
-              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" />
+              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" />
             </label>
             <label>
               Username
               <input
-                value={profileUsername}
+                placeholder="Your username" value={profileUsername}
                 onChange={(event) => {
                   setProfileUsername(event.target.value)
                   if (authError.toLowerCase().includes('username')) setAuthError('')
@@ -14098,7 +14116,7 @@ function App() {
                   type={showSignUpPassword ? 'text' : 'password'}
                   value={authPassword}
                   onChange={(event) => setAuthPassword(event.target.value)}
-                  autoComplete="new-password"
+                  placeholder="Enter your password" autoComplete="new-password"
                 />
                 <button type="button" className="password-eye" onClick={() => setShowSignUpPassword((value) => !value)} aria-label="Toggle password visibility">
                   {showSignUpPassword ? (
@@ -14124,7 +14142,7 @@ function App() {
                   type={showSignUpPasswordConfirm ? 'text' : 'password'}
                   value={authPasswordConfirm}
                   onChange={(event) => setAuthPasswordConfirm(event.target.value)}
-                  autoComplete="new-password"
+                  placeholder="Enter your password" autoComplete="new-password"
                 />
                 <button
                   type="button"
@@ -14148,7 +14166,7 @@ function App() {
                 </button>
               </div>
             </label>
-            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p className="bad">Passwords do not match.</p> : null}
+            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p role="alert" className="bad">Passwords do not match.</p> : null}
             <button
               type="submit"
               className="primary"
@@ -14174,14 +14192,14 @@ function App() {
             >
               Sign In and Send Request
             </button>
-            {authError ? <p className="bad">{authError}</p> : null}
+            {authError ? <p role="alert" className="bad">{authError}</p> : null}
             {authSuccess ? <p className="good">{authSuccess}</p> : null}
           </form>
-        </div>
+        </AccountFrame>
       ) : null}
 
       {authReady && !currentUserId && (isClassesRequestPage || isInvitePage) ? (
-        <div className="class-join-onboarding-overlay">
+        <AccountFrame stage={isInvitePage ? 'invite' : isClassesRequestPage ? 'request' : 'class'}>
           <ClassWorkspacePages
             mode={isInvitePage ? 'invite' : 'request'}
             currentPath={currentPath}
@@ -14194,7 +14212,7 @@ function App() {
             onRefreshMemberships={refreshClassWorkspace}
             embedded
           />
-        </div>
+        </AccountFrame>
       ) : null}
 
       {authReady && authClassRequestOpen ? (
@@ -14297,10 +14315,10 @@ function App() {
       {authReady && !currentUserId && !isSignInPage && !isSignUpPage && !isClassRequestSignUpPage && !isClassesRequestPage && !isInvitePage && !isAuthCallbackPage ? <Navigate to="/signup" replace /> : null}
       {authReady && currentUserId && (isSignInPage || isSignUpPage || isClassRequestSignUpPage) ? <Navigate to="/home" replace /> : null}
       {authReady && currentUserId && !isKnownAuthedPage ? <Navigate to="/home" replace /> : null}
-      {needsProfileSetup ? (
-        <div className="onboarding-overlay">
+      {(needsProfileSetup || showWelcomeProfile) && !isClassesJoinPage && !isInvitePage && !isClassesRequestPage ? (
+        <AccountFrame stage="profile">
           <div className="onboarding-card">
-            <p className="eyebrow">One more step</p>
+
             <h1>Set up your profile</h1>
             <label>
               Username
@@ -14314,6 +14332,7 @@ function App() {
             </label>
             <label>
               Profile picture
+              <img className="setup-avatar" alt="Profile preview" src={avatarFor(profileAvatarPreviewUrl || profile?.avatarUrl)} onError={handleAvatarImageError} />
               <input
                 type="file"
                 accept="image/*"
@@ -14321,12 +14340,13 @@ function App() {
               />
             </label>
             <label>
-              Agency (Optional)
+              {activeClassId ? 'Department' : 'Agency (optional)'}
               <select
-                value={profileDetails.agency}
-                onChange={(event) => setProfileDetails((previous) => ({ ...previous, agency: event.target.value }))}
+                disabled={profileAgencySelectDisabled} value={profileAgencySelectDisabled ? '' : showWelcomeProfile ? setupDepartment ?? (activeClass?.departmentName || profileDetails.agency) : profileDetails.agency}
+                onChange={(event) => showWelcomeProfile ? setSetupDepartment(event.target.value) : setProfileDetails((previous) => ({ ...previous, agency: event.target.value }))}
               >
-                {agencyOptions.map((agency) => (
+                {profileAgencySelectDisabled && <option value="">No departments listed</option>}
+                {profileAgencyOptions.map((agency) => (
                   <option key={agency} value={agency}>
                     {agency}
                   </option>
@@ -14337,16 +14357,26 @@ function App() {
               About Me (Optional)
               <textarea
                 rows={3}
-                value={profileDetails.bio}
-                onChange={(event) => setProfileDetails((previous) => ({ ...previous, bio: event.target.value }))}
+                value={showWelcomeProfile ? setupBio ?? profileDetails.bio : profileDetails.bio}
+                onChange={(event) => showWelcomeProfile ? setSetupBio(event.target.value) : setProfileDetails((previous) => ({ ...previous, bio: event.target.value }))}
               />
             </label>
-            <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
+            <button className="primary" onClick={submitProfile} disabled={authLoading || classAgencyOptionsLoading || profileUsername.trim().length < 1}>
               Save Profile
             </button>
+            {!needsProfileSetup && (
+              <button type="button" className="secondary" disabled={authLoading} onClick={() => {
+                setWelcomeProfileUser('')
+                window.localStorage.removeItem('pending_dev_notice')
+                setProfileAvatar(null)
+                setProfileAvatarPreviewUrl('')
+                setProfileUsername(profile?.username || '')
+                setAuthError('')
+              }}>Skip for now</button>
+            )}
             {authError ? <p className="bad">{authError}</p> : null}
           </div>
-        </div>
+        </AccountFrame>
       ) : null}
 
       {authReady && currentUserId && stateHydrated ? (
@@ -14379,7 +14409,7 @@ function App() {
           </section>
         ) : null}
         {isClassesJoinPage || isClassesRequestPage || isInvitePage ? (
-          <div className="class-join-onboarding-overlay">
+          <AccountFrame stage={isInvitePage ? 'invite' : isClassesRequestPage ? 'request' : 'class'}>
             <ClassWorkspacePages
               mode={isInvitePage ? 'invite' : isClassesRequestPage ? 'request' : 'join'}
               currentPath={currentPath}
@@ -14389,15 +14419,21 @@ function App() {
               currentUserId={currentUserId}
               onClassRequestNeedsAuth={continueClassRequestAfterAuth}
               onInviteNeedsAuth={continueInviteAfterAuth}
+              onClassJoined={!activeClass ? () => {
+                setSetupBio(null)
+                setSetupDepartment(null)
+                setWelcomeProfileUser(currentUserId)
+              } : undefined}
               onClassRequestSubmitted={() => { void finishClassRequestPendingApproval() }}
               onRefreshMemberships={refreshClassWorkspace}
               embedded
             />
-          </div>
+          </AccountFrame>
         ) : null}
-        {!isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
+        {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <div className="workspace-layout">
           <aside className="left-taskbar">
+            <Wordmark />
             <div className="taskbar-section">
               <button className={isHomePage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('home')}>
                 <AppIcon name="home" className="taskbar-icon" />
@@ -19214,7 +19250,7 @@ function App() {
             </div>
           </div>
         ) : null}
-        {!isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
+        {!showWelcomeProfile && !needsProfileSetup && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
           <button className={isStudyPage ? 'mobile-bottom-tab active' : 'mobile-bottom-tab'} onClick={() => navigateToTab('study')}>
             <AppIcon name="study" className="mobile-bottom-icon" />
@@ -19339,7 +19375,7 @@ function App() {
         </>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
+      {authReady && currentUserId && stateHydrated && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <GlobalChatWidget
           currentUserId={currentUserId}
           currentUsername={profileDisplayName || 'You'}

@@ -41,6 +41,7 @@ type Props = {
   memberships: ClassMembership[]
   activeClass: ClassMembership | null
   isOwner: boolean
+  onClassJoined?: () => void
   onRefreshMemberships: () => Promise<void>
   currentUserId?: string
   onClassRequestNeedsAuth?: (payload: {
@@ -101,6 +102,7 @@ export function ClassWorkspacePages({
   memberships,
   activeClass,
   isOwner,
+  onClassJoined,
   onRefreshMemberships,
   currentUserId = '',
   onClassRequestNeedsAuth,
@@ -296,6 +298,7 @@ export function ClassWorkspacePages({
     setSuccess('')
     try {
       await acceptInvite(normalized, joinDepartmentId || undefined)
+      onClassJoined?.()
       await onRefreshMemberships()
       window.localStorage.removeItem('pending_class_selection')
       window.localStorage.removeItem('pending_class_invite_code')
@@ -319,6 +322,7 @@ export function ClassWorkspacePages({
         setSuccess('Join request sent. The class admin will review it.')
       } else {
         await joinClassDirectly(selectedClass.id, joinDepartmentId || null)
+        onClassJoined?.()
         await onRefreshMemberships()
         window.localStorage.removeItem('pending_class_selection')
         setSuccess('Class joined.')
@@ -459,8 +463,7 @@ export function ClassWorkspacePages({
     return (
       <main className={`${pageClassName} class-join-flow`}>
         <section className="class-join-card">
-          <p className="eyebrow">Join a class</p>
-          <h1>Choose Class 181 or Class 182</h1>
+          <h1>Choose your class</h1>
           <p className="muted">
             {selectedClassRequiresApproval ? 'Choose your class and department. The class admin will approve your request.' : 'Pick your class and department to start with a fresh, class-only leaderboard.'}
           </p>
