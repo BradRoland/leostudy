@@ -313,6 +313,18 @@ npm run pm2:webhook:logs
 
 The included `ecosystem.config.cjs` runs the standalone webhook with PM2.
 
+## Private class messages
+
+Members can select **Message** on a classmate's profile or open **Messages** from the account menu. The floating conversation shares the class chat position when class chat is closed. Narrow screens show one feed at a time.
+
+The disposable local simulator keeps conversations in memory and clears them on restart. The real-account read-only preview disables the messaging client. Neither preview needs a schema migration.
+
+For a future deployment, use one Node process with built-in SQLite support (Node 22.13+ or Node 24) and mount a dedicated private, writable volume outside the served web directory. Set the server-only variable `LEO_MESSAGES_PATH=/data/messages.sqlite` to a new file on that volume. Leave it unset to disable the service. Allow unbuffered event streams through the reverse proxy for `/api/messages/events`. Static hosting alone cannot serve the mailbox.
+
+The server verifies the signed-in user and checks the active class roster, profiles and account restrictions using existing Supabase reads. It stores message text, timestamps, sender and recipient IDs, retries and read state in the separate SQLite file. Streams only signal a change. Clients retrieve the inbox and history through authenticated requests. Plan access, backups and retention for this volume separately from Supabase. The file contains readable messages and must stay private.
+
+Run `node --test backend/private-messages.test.mjs` with synthetic accounts to check delivery, membership, pagination, retries and persistence.
+
 ## Stripe Support Tiers
 
 The app uses optional tip-style tiers:

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Fira+Code:wght@400;700&family=Inter:wght@400;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;600;700&family=Orbitron:wght@400;600;700&family=Pacifico&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;600;700&display=swap');
+@import './components/NameFonts.css';
 
 :root {
   color-scheme: dark;
@@ -5516,7 +5516,7 @@ textarea {
 
 .profile-modal-card.profile-modal-theme-dynamic h3:not(.leader-profile-name),
 .profile-modal-card.profile-modal-theme-dynamic p,
-.profile-modal-card.profile-modal-theme-dynamic span,
+.profile-modal-card.profile-modal-theme-dynamic span:not(.profile-presence-pill):not(.member-level),
 .profile-modal-card.profile-modal-theme-dynamic strong {
   color: var(--leader-text, #f0f4ff) !important;
   -webkit-text-fill-color: var(--leader-text, #f0f4ff) !important;
@@ -5527,82 +5527,6 @@ textarea {
   color: var(--leader-muted, #b3bedf) !important;
 }
 
-.profile-modal-card.profile-modal-theme-dynamic-gold {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background:
-    linear-gradient(155deg, rgba(84, 57, 15, 0.96), rgba(132, 94, 24, 0.94) 46%, rgba(93, 64, 18, 0.94)) !important;
-  border-color: rgba(245, 211, 125, 0.56) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 237, 189, 0.56),
-    inset 0 -1px 0 rgba(99, 67, 18, 0.4),
-    0 14px 34px rgba(52, 34, 8, 0.42);
-}
-
-.profile-modal-card.profile-modal-theme-dynamic-gold::before {
-  content: '';
-  position: absolute;
-  inset: -130% -30%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    112deg,
-    transparent 34%,
-    rgba(255, 236, 182, 0.06) 44%,
-    rgba(255, 249, 225, 0.3) 52%,
-    rgba(255, 222, 140, 0.08) 60%,
-    transparent 70%
-  );
-  transform: translateX(-48%) rotate(9deg);
-  animation: profile-gold-shimmer 9.4s ease-in-out infinite;
-}
-
-.profile-modal-card.profile-modal-theme-dynamic-gold::after {
-  content: '';
-  position: absolute;
-  inset: -22% -10%;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(52% 42% at 28% 32%, rgba(255, 248, 224, 0.26), transparent 70%),
-    radial-gradient(46% 34% at 72% 68%, rgba(255, 214, 132, 0.18), transparent 72%);
-  filter: blur(1px);
-  animation: profile-gold-pearlescent 11.5s ease-in-out infinite alternate;
-}
-
-@keyframes profile-gold-shimmer {
-  0% {
-    transform: translateX(-48%) rotate(9deg);
-  }
-  58% {
-    transform: translateX(56%) rotate(9deg);
-  }
-  100% {
-    transform: translateX(56%) rotate(9deg);
-  }
-}
-
-@keyframes profile-gold-pearlescent {
-  0% {
-    transform: translateX(-2%) translateY(-1%) rotate(-1.6deg) scale(1.02);
-    opacity: 0.72;
-  }
-  100% {
-    transform: translateX(2%) translateY(1%) rotate(1.2deg) scale(1.05);
-    opacity: 1;
-  }
-}
-
-.profile-modal-card.profile-modal-theme-dynamic-gold .leader-theme-pill {
-  border-color: rgba(248, 213, 129, 0.72);
-  background: rgba(255, 232, 175, 0.14);
-}
-
-.profile-modal-card.profile-modal-theme-dynamic-gold > * {
-  position: relative;
-  z-index: 1;
-}
 
 .leader-theme-pill {
   justify-self: end;
@@ -12889,9 +12813,7 @@ body {
   border-color: color-mix(in srgb, var(--accent) 48%, var(--card-border)) !important;
 }
 
-.app-shell.ui-light-mode input,
-.app-shell.ui-light-mode select,
-.app-shell.ui-light-mode textarea {
+.app-shell.ui-light-mode :is(input,select,textarea):not(:where(.preferences *,.chat-pair *)) {
   background: #ffffff !important;
   border-color: var(--card-border) !important;
   color: var(--text-primary) !important;
@@ -15798,10 +15720,9 @@ textarea:focus-visible,
 
   .onevone-spotlight-row,
   .onevone-rail-row {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 10px !important;
-    align-items: stretch !important;
+    min-width: 0;
+    gap: 6px;
+    align-items: center;
   }
 
   .onevone-waiting-chat-list {

@@ -16,6 +16,8 @@
   --s-accent: #a4adff;
   --s-mint: #5de4d3;
   --s-primary: #4959d9;
+  --s-action: #c6cdff;
+  --s-on-action: #11172c;
   --s-error: #ff8f9c;
   --s-width: 1180px;
   --s-edge: clamp(20px, 4.5vw, 78px);
@@ -32,37 +34,23 @@ body { -webkit-font-smoothing: antialiased; }
   --s-hover: color-mix(in srgb, var(--s-accent) 9%, transparent);
   --s-tint: color-mix(in srgb, var(--s-accent) 17%, transparent);
   --s-frame: color-mix(in srgb, var(--s-ink) 15%, transparent);
-  --s-action: #c6cdff;
-  --s-on-action: #11172c;
+  color-scheme: dark;
   --s-dock: 0px;
   padding: 0;
   background: var(--s-bg);
   color: var(--s-ink);
   min-height: 100dvh;
 }
-.app-shell.ui-light-mode[data-theme] {
-  color-scheme: light;
-  --s-bg: #f2f5fb;
-  --s-panel: #fff;
-  --s-raised: #e9eef8;
-  --s-ink: #161f36;
-  --s-muted: #556079;
-  --s-line: #23366023;
-  --s-accent: #4652bd;
-  --s-mint: #087f78;
-  --s-error: #b42447;
-  --s-action: #424fc2;
-  --s-on-action: #fff;
-}
-.app-shell[data-theme]:not([data-theme="midnight"],[data-theme="light"]) {
-  --s-bg: var(--bg);
-  --s-panel: var(--panel);
-  --s-raised: var(--panel-strong);
-  --s-ink: var(--text);
-  --s-muted: var(--muted);
-  --s-line: var(--border);
-  --s-accent: color-mix(in srgb,var(--accent) 60%,var(--text));
-  --s-mint: color-mix(in srgb,var(--good) 70%,var(--text));
+.app-shell.ui-light-mode[data-theme] { color-scheme: light; }
+.app-shell .tier-name-custom { --name-ink: var(--name-on-dark); }
+.app-shell.ui-light-mode .tier-name-custom { --name-ink: var(--name-on-light); }
+.app-shell :is(.profile-print,.member-print) .tier-name-custom { --name-ink: var(--name-on-dark); }
+.app-shell.ui-light-mode .leaderboard-list .leader-row:nth-child(2) .leader-rank { color: var(--s-ink) !important; }
+.app-shell.ui-light-mode .leaderboard-list .leader-row:nth-child(3) .leader-rank { color: var(--s-accent) !important; }
+.app-shell[data-theme] :is(.onevone-streak-chip,.onevone-inline-streak,.leader-win-streak-inline) {
+  background: var(--s-hover) !important;
+  border-color: var(--s-line) !important;
+  color: var(--s-accent) !important;
 }
 .app-shell ::selection { color: var(--s-on-action); background: var(--s-action); }
 .app-shell :is(button, a, textarea, input, select, summary):focus-visible {
@@ -94,7 +82,7 @@ body { -webkit-font-smoothing: antialiased; }
   border: 1px solid transparent;
   color: white;
 }
-.app-shell[data-theme] .primary:not(:disabled):hover { background: #5b6bec; }
+.app-shell[data-theme] .primary:not(:disabled):hover { background: color-mix(in srgb, var(--s-primary) 87%, black); }
 .app-shell[data-theme] .secondary {
   background: var(--s-raised);
   border: 1px solid var(--s-line);

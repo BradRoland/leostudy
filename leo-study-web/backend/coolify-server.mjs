@@ -23,6 +23,7 @@ const contentTypes = new Map([
   ['.svg', 'image/svg+xml'],
   ['.txt', 'text/plain; charset=utf-8'],
   ['.webp', 'image/webp'],
+  ['.woff2', 'font/woff2'],
 ])
 
 if (!stripeWebhookSecret || !process.env.STRIPE_SECRET_KEY || !process.env.SUPABASE_SERVICE_ROLE_KEY || !(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL)) {
@@ -38,6 +39,18 @@ try {
   console.error(error.message)
   console.error('Check that SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY point to the same Supabase backend used by the website.')
   process.exit(1)
+}
+
+// Optional private volume. Never store the message file in the public web root.
+let privateMessages = null
+if (process.env.LEO_MESSAGES_PATH) {
+  const filename = process.env.LEO_MESSAGES_PATH
+  const relative = path.relative(distRoot, filename)
+  if (!path.isAbsolute(filename) || (!relative.startsWith('..' + path.sep) && !path.isAbsolute(relative))) {
+    throw Error('LEO_MESSAGES_PATH must be an absolute path outside dist.')
+  }
+  const { createPrivateMessages, academyMessageDirectory } = await import('./private-messages.mjs')
+  privateMessages = createPrivateMessages({ filename, ...academyMessageDirectory(supabase) })
 }
 
 function readRawBody(req) {
@@ -490,6 +503,15 @@ const server = http.createServer(async (req, res) => {
 
     if (req.url === '/api/classes/departments') {
       await handleAddClassDepartment(req, res)
+      return
+    }
+
+    if (req.url?.startsWith('/api/messages/')) {
+      if (!privateMessages) {
+        sendJson(res, 503, { disabled: true, error: 'Private messages are unavailable on this server.' })
+        return
+      }
+      await privateMessages.handle(req, res)
       return
     }
 

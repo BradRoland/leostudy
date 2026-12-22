@@ -39,3 +39,15 @@ export function remainingInviteSeconds(expiresAt: string, now: number) {
   const end = Date.parse(expiresAt)
   return Number.isFinite(end) ? Math.max(0, Math.ceil((end - now) / 1000)) : null
 }
+
+// The room code is ordinary message text. Show the lobby shortcut only for
+// the complete invitation format. Opening the shortcut never joins a match.
+export function roomMessage(game: string, code: string) {
+  return 'Join my private ' + game + ' room with code ' + code + '.'
+}
+
+export function sharedRoom(text: string) {
+  const match = /^Join my private (.+) room with code ([0-9]{6})\.$/.exec(text)
+  if (!match || !Object.values(duelGameTypeLabels).some(name => name === match[1])) return null
+  return { game: match[1], code: match[2] }
+}

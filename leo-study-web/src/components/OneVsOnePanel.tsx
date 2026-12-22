@@ -1,5 +1,8 @@
 import { useConfirmation } from '../hooks/useConfirmation'
+import { StudioIcon } from './StudioIcon'
+import type { Contact } from '../lib/privateMessages'
 import { StudioOverlay } from './StudioOverlay'
+import { readableName } from './CustomizationThemes'
 import { type CSSProperties, type MouseEvent, type ReactNode, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type RealtimeChannel } from '@supabase/supabase-js'
 import { loadLocalContentBundle, type ContentBankItem } from '../content'
@@ -246,8 +249,10 @@ type ReadyRpcState = {
   room_id?: string
 }
 
-type DuelStatsMode = 'all' | Exclude<DuelGameType, 'connect4'>
-const duelStatsModes: DuelStatsMode[] = ['all', 'matching', 'quiz', 'blaster']
+type DuelStatsMode = 'all' | DuelGameType
+const duelRecordModes: DuelGameType[] = ['matching', 'quiz', 'blaster', 'connect4']
+const duelStatsModes: DuelStatsMode[] = ['all', ...duelRecordModes]
+const duelStatsLabels = { ...duelGameTypeLabels, all: 'All', blaster: 'Blaster' }
 
 type DuelBotDifficulty = 'adaptive' | 'random' | 'easy' | 'medium' | 'hard' | 'very-hard'
 type DuelBotResolvedDifficulty = Exclude<DuelBotDifficulty, 'adaptive' | 'random'>
@@ -367,7 +372,11 @@ type DuelLeaderboardCacheSnapshot = {
   my_stats: DuelStatsLeaderboardEntry | null
 }
 
-type DuelProfileSnapshot = {
+function modeRecord(row?: DuelStatsRow) {
+  return { wins: row?.wins || 0, losses: row?.losses || 0, matches: row?.matches_played || 0 }
+}
+
+type DuelProfileSnapshot = Record<DuelGameType, ReturnType<typeof modeRecord>> & {
   user_id: string
   username: string
   avatarUrl: string
@@ -388,21 +397,6 @@ type DuelProfileSnapshot = {
     matches: number
     currentStreak: number
     bestStreak: number
-  }
-  matching: {
-    wins: number
-    losses: number
-    matches: number
-  }
-  quiz: {
-    wins: number
-    losses: number
-    matches: number
-  }
-  blaster: {
-    wins: number
-    losses: number
-    matches: number
   }
 }
 
@@ -566,7 +560,7 @@ function displayNameStyle(nameStyle: NameStyle | undefined, tier: SupporterTier)
   const glowRadius = 4 + style.glowIntensity / 2.4
   const glowColor = hexToRgba(style.color, glowAlpha)
   return {
-    color: style.color,
+    ...readableName(style.color),
     fontFamily: style.fontFamily,
     fontWeight: style.fontWeight,
     fontStyle: style.fontStyle,
@@ -582,7 +576,7 @@ function tierNameClass(tier: SupporterTier) {
 }
 
 function displayNameClass(tier: SupporterTier, hasStyle: boolean) {
-  if (tier === 'tier10' && hasStyle) return 'tier-name'
+  if (tier === 'tier10' && hasStyle) return 'tier-name-custom'
   return tierNameClass(tier)
 }
 
@@ -808,7 +802,7 @@ function getDuelBlasterDisruptionMeta(key: DuelBlasterDisruptionKey) {
   return { label: 'Code 3 Shockwave', icon: '🚨', durationMs: 720 }
 }
 
-function PrivateRoomCode({ code }: { code: string }) {
+function PrivateRoomCode({ code, onShare }: { code: string; onShare?: (code: string) => void }) {
   const [status, setStatus] = useState('')
   const copy = async () => {
     try {
@@ -824,6 +818,9 @@ function PrivateRoomCode({ code }: { code: string }) {
       <span>Private room code</span>
       <strong>{code}</strong>
       <button type="button" className="secondary" onClick={() => void copy()}>Copy</button>
+      {onShare && <button type="button" className="secondary duel-share-code" onClick={() => onShare(code)}>
+        <StudioIcon name="mail" />Share code
+      </button>}
       {status && <small role="status">{status}</small>}
     </div>
   )
@@ -923,6 +920,15 @@ function formatDuelRoomRuleLabel(room: Pick<LobbyRoomItem, 'game_type' | 'rounds
   return room.game_type === 'blaster' ? formatBlasterRuleLabel(room.settings) : `${room.rounds} rounds`
 }
 
+const roomClock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+
+function RoomOpened({ value }: { value: string }) {
+  const created = Date.parse(value)
+  return Number.isFinite(created)
+    ? <time dateTime={value} className="duel-open-time">Opened {roomClock.format(created)}</time>
+    : null
+}
+
 function formatActivityTime(value: number) {
   if (!Number.isFinite(value)) return '--'
   return new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -995,9 +1001,10 @@ function emptyDuelProfileSnapshot(userId: string): DuelProfileSnapshot {
     bio: '',
     currentActivity: null,
     all: { wins: 0, losses: 0, matches: 0, currentStreak: 0, bestStreak: 0 },
-    matching: { wins: 0, losses: 0, matches: 0 },
-    quiz: { wins: 0, losses: 0, matches: 0 },
-    blaster: { wins: 0, losses: 0, matches: 0 },
+    matching: modeRecord(),
+    quiz: modeRecord(),
+    blaster: modeRecord(),
+    connect4: modeRecord(),
   }
 }
 
@@ -1834,6 +1841,19 @@ function mapDuelResultSnapshot(row: Record<string, unknown>): DuelRoomResultRow 
   }
 }
 
+function duelAnswerShortcut(event: KeyboardEvent, choiceCount: number) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return null
+  if (document.querySelector('dialog[open], [aria-modal="true"]')) return null
+  if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return null
+  if (!/^[1-4]$/.test(event.key)) return null
+  // A live duel owns these keys. Keep held keys and underlying quiz
+  // shortcuts from answering additional questions.
+  event.preventDefault()
+  event.stopPropagation()
+  const index = Number(event.key) - 1
+  return !event.repeat && index < choiceCount ? index : null
+}
+
 export function OneVsOnePanel(props: {
   currentUserId: string
   currentUsername: string
@@ -1844,7 +1864,13 @@ export function OneVsOnePanel(props: {
   invitePreset?: 'rope-blaster' | 'bot-practice' | null
   onInvitePresetHandled?: () => void
   onStudyActivity?: () => void
+  onMessage?: (peer: Contact) => void
+  onShareCode?: (game: string, code: string) => void
+  onOpenProfile?: (userId: string) => void
   onActiveMatchChange?: (active: boolean) => void
+  sharedCode?: string
+  onSharedCodeHandled?: (value: string) => void
+  onRoomChange?: (active: boolean) => void
   connect4Enabled?: boolean
   onDuelPerformanceReward?: (result: {
     roomId: string
@@ -1869,6 +1895,9 @@ export function OneVsOnePanel(props: {
     onInvitePresetHandled,
     onStudyActivity,
     onActiveMatchChange,
+    onRoomChange,
+    sharedCode,
+    onSharedCodeHandled,
     connect4Enabled = true,
     onDuelPerformanceReward,
     sessionXpReward,
@@ -1911,9 +1940,24 @@ export function OneVsOnePanel(props: {
   const [botSkillSnapshot, setBotSkillSnapshot] = useState<DuelBotSkillSnapshot>(() => parseDuelBotSkillSnapshot(null, null))
 
   const [publicRooms, setPublicRooms] = useState<LobbyRoomItem[]>([])
+  const [publicRoomsBusy, setPublicRoomsBusy] = useState(false)
+  const [publicRoomsChecked, setPublicRoomsChecked] = useState(false)
+  const [publicRoomsError, setPublicRoomsError] = useState('')
+  const [syncIssue, setSyncIssue] = useState('')
+  const [joiningTarget, setJoiningTarget] = useState('')
+  const [readyPending, setReadyPending] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [movePending, setMovePending] = useState(false)
+  const roomListRequestRef = useRef<{ controller: AbortController; queued: boolean } | null>(null)
+  const lobbyChannelRef = useRef<RealtimeChannel | null>(null)
+  const lobbyRefreshRef = useRef<(() => void) | null>(null)
+  const chatRequestRef = useRef(0)
+  const inviteListRequestRef = useRef(0)
   const [joinCodeInput, setJoinCodeInput] = useState('')
   const [joinCodeError, setJoinCodeError] = useState('')
   const [roomId, setRoomId] = useState<string | null>(null)
+  const [inviteRoomId, setInviteRoomId] = useState<string | null>(null)
+  const [closedInvite, setClosedInvite] = useState('')
   const [showCreateRoomModal, setShowCreateRoomModal] = useState(false)
   const [showChangeModeModal, setShowChangeModeModal] = useState(false)
   const [lobbyEditGameType, setLobbyEditGameType] = useState<DuelGameType>('quiz')
@@ -1954,7 +1998,7 @@ export function OneVsOnePanel(props: {
 
   const [roundStartedAt, setRoundStartedAt] = useState<number>(0)
   const [hudNow, setHudNow] = useState<number>(() => Date.now())
-  const [, setSubmittingRound] = useState(false)
+  const [recoveringRound, setRecoveringRound] = useState(false)
   const [quizChoice, setQuizChoice] = useState<number | null>(null)
   const [quizLocked, setQuizLocked] = useState(false)
 
@@ -1983,10 +2027,17 @@ export function OneVsOnePanel(props: {
   const activeRoomIdRef = useRef<string | null>(roomId)
   const liveRoomRef = useRef<DuelRoomRow | null>(null)
   const livePlayersRef = useRef<DuelRoomPlayerRow[]>([])
-  const refreshInFlightRef = useRef(false)
-  const refreshQueuedRef = useRef(false)
+  const roomSyncRef = useRef<{ controller: AbortController; queued: boolean } | null>(null)
+  const snapshotRpcAvailableRef = useRef(true)
+  const invalidateRoomSync = useCallback(() => {
+    roomSyncRef.current?.controller.abort()
+    roomSyncRef.current = null
+  }, [])
   const roundSubmitQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const roundSubmitEpochRef = useRef(0)
+  const recoverPlayerRef = useRef<string | null>(null)
   const roomRealtimeChannelRef = useRef<RealtimeChannel | null>(null)
+  const blasterFinishRef = useRef<{ roomId: string; retryAfter: number } | null>(null)
   const ropeBlasterSocketRef = useRef<WebSocket | null>(null)
   const ropeBlasterPingTimerRef = useRef<number | null>(null)
   const ropeBlasterReconnectTimerRef = useRef<number | null>(null)
@@ -2027,7 +2078,17 @@ export function OneVsOnePanel(props: {
 
   useEffect(() => {
     activeRoomIdRef.current = roomId
-  }, [roomId])
+    roundSubmitEpochRef.current += 1
+    recoverPlayerRef.current = null
+    setRecoveringRound(false)
+    roundSubmitQueueRef.current = Promise.resolve()
+    const chatRequests = chatRequestRef
+    return () => {
+      activeRoomIdRef.current = null
+      invalidateRoomSync()
+      ++chatRequests.current
+    }
+  }, [roomId, invalidateRoomSync])
 
   useEffect(() => {
     liveRoomRef.current = room
@@ -2141,16 +2202,37 @@ export function OneVsOnePanel(props: {
     setMyDuelStats(cached.my_stats)
   }, [activeDuelClassId, currentUserId, duelStatsMode, isSignedIn])
 
+  const roomOccupied = Boolean(roomId || botMatch || connect4BotMatch || loading || inviteSendingUserId || botStarting)
+  useEffect(() => {
+    onRoomChange?.(roomOccupied)
+  }, [onRoomChange, roomOccupied])
+  useEffect(() => () => onRoomChange?.(false), [onRoomChange])
+
+  const browsingRooms = !roomId && !botMatch && !connect4BotMatch && !showBotSetupModal
   const loadPublicRooms = useCallback(async () => {
-    if (readOnlyPreview) return
-    if (!supabase || !isSignedIn) return
-    const { data, error: rpcError } = await supabase.rpc('list_public_1v1_rooms')
-    if (rpcError) {
-      setError(rpcError.message || 'Could not load public rooms.')
+    if (readOnlyPreview || !supabase || !isSignedIn || !activeDuelClassId || !browsingRooms || document.hidden || activeRoomIdRef.current) return
+    // A slow response must still reach the screen, even when events and
+    // fallback ticks arrive faster than the server can answer.
+    if (roomListRequestRef.current) {
+      roomListRequestRef.current.queued = true
       return
     }
+    const request = { controller: new AbortController(), queued: false }
+    roomListRequestRef.current = request
+    setPublicRoomsBusy(true)
+    const timeout = window.setTimeout(() => request.controller.abort(), 9000)
+    const { data, error: rpcError } = await supabase.rpc('list_public_1v1_rooms')
+      .abortSignal(request.controller.signal)
+    window.clearTimeout(timeout)
+    if (request !== roomListRequestRef.current) return
+    roomListRequestRef.current = null
+    setPublicRoomsBusy(false)
+    setPublicRoomsChecked(true)
+    setPublicRoomsError(rpcError ? 'Could not refresh rooms. Trying again shortly.' : '')
+    if (rpcError) return
+    if (request.queued) void loadPublicRooms()
     const mapped = (Array.isArray(data) ? data : []).map((row) => {
-      const players = (row as Record<string, unknown>).players as Array<Record<string, unknown>> || []
+      const players = asSnapshotRecords((row as Record<string, unknown>).players)
       return {
         id: String((row as Record<string, unknown>).id || ''),
         game_type: String((row as Record<string, unknown>).game_type || 'quiz') as DuelGameType,
@@ -2183,7 +2265,7 @@ export function OneVsOnePanel(props: {
       }
     })
     setPublicRoomHostNames(hostMap)
-  }, [connect4Enabled, isSignedIn])
+  }, [activeDuelClassId, browsingRooms, connect4Enabled, isSignedIn])
 
   const loadOnlineInviteUsers = useCallback(async () => {
     if (readOnlyPreview) return
@@ -2194,11 +2276,13 @@ export function OneVsOnePanel(props: {
       setError('Join a class before inviting classmates.')
       return
     }
+    const request = ++inviteListRequestRef.current
     setOnlineInviteLoading(true)
     const { data, error: rpcError } = await supabase.rpc('list_online_class_users', {
       p_class_id: activeDuelClassId,
       p_minutes_interval: 5,
     })
+    if (request !== inviteListRequestRef.current) return
     if (rpcError) {
       setOnlineInviteLoading(false)
       setError(rpcError.message || 'Could not load online users.')
@@ -2222,6 +2306,7 @@ export function OneVsOnePanel(props: {
       }
     }).filter((row) => row.user_id && row.user_id !== currentUserId)
 
+    setOnlineInviteUsers(baseUsers)
     const userIds = baseUsers.map((user) => user.user_id)
     if (userIds.length === 0) {
       setOnlineInviteUsers([])
@@ -2254,6 +2339,7 @@ export function OneVsOnePanel(props: {
       return accumulator
     }, {})
 
+    if (request !== inviteListRequestRef.current) return
     setOnlineInviteUsers(baseUsers.map((user) => ({
       ...user,
       level: detailsMap[user.user_id]?.level || user.level,
@@ -2281,6 +2367,7 @@ export function OneVsOnePanel(props: {
       .eq('class_id', activeDuelClassId)
       .order('wins', { ascending: false })
       .limit(200)
+    if (duelLeaderboardRequestRef.current !== requestId) return
     if (statsError) {
       const errorCode = String((statsError as unknown as { code?: string }).code || '')
       if (errorCode === '42P01') {
@@ -2500,6 +2587,7 @@ export function OneVsOnePanel(props: {
       const matching = allStatsByKey.get(`${userId}:matching`)
       const quiz = allStatsByKey.get(`${userId}:quiz`)
       const blaster = allStatsByKey.get(`${userId}:blaster`)
+      const connect4 = allStatsByKey.get(`${userId}:connect4`)
       const profile = profileMap[userId]
       const details = detailsMap[userId]
       const fallbackProfile = nextProfileSnapshotByUserId[userId] || emptyDuelProfileSnapshot(userId)
@@ -2522,21 +2610,10 @@ export function OneVsOnePanel(props: {
           currentStreak: all?.current_win_streak || 0,
           bestStreak: all?.best_win_streak || 0,
         },
-        matching: {
-          wins: matching?.wins || 0,
-          losses: matching?.losses || 0,
-          matches: matching?.matches_played || 0,
-        },
-        quiz: {
-          wins: quiz?.wins || 0,
-          losses: quiz?.losses || 0,
-          matches: quiz?.matches_played || 0,
-        },
-        blaster: {
-          wins: blaster?.wins || 0,
-          losses: blaster?.losses || 0,
-          matches: blaster?.matches_played || 0,
-        },
+        matching: modeRecord(matching),
+        quiz: modeRecord(quiz),
+        blaster: modeRecord(blaster),
+        connect4: modeRecord(connect4),
       }
     })
     duelProfileCacheRef.current = nextProfileSnapshotByUserId
@@ -2575,13 +2652,15 @@ export function OneVsOnePanel(props: {
   }, [currentUserId, isSignedIn])
 
   const loadWaitingChatMessages = useCallback(async (targetRoomId: string) => {
-    if (!supabase || !isSignedIn) return
+    if (readOnlyPreview || !supabase || !isSignedIn) return
+    const request = ++chatRequestRef.current
     const cleanRoomId = targetRoomId.trim()
     if (!cleanRoomId) return
     const { data, error: rpcError } = await supabase.rpc('list_1v1_waiting_chat_messages', {
       p_room_id: cleanRoomId,
       p_limit: 80,
     })
+    if (request !== chatRequestRef.current || activeRoomIdRef.current !== cleanRoomId || liveRoomRef.current?.status !== 'waiting') return
     if (rpcError) {
       const errorCode = String((rpcError as unknown as { code?: string }).code || '')
       if (errorCode === '42P01' || errorCode === '42883') {
@@ -2593,11 +2672,12 @@ export function OneVsOnePanel(props: {
     const parsed = (Array.isArray(data) ? data : [])
       .map((row) => parseWaitingRoomMessage(row))
       .filter((row): row is WaitingRoomMessage => row !== null)
-    setWaitingChatMessages(parsed)
+    setWaitingChatMessages(previous => previous.length === parsed.length && previous.every((row, index) => row.id === parsed[index].id)
+      ? previous : parsed)
   }, [isSignedIn])
 
   const sendWaitingChatMessage = useCallback(async () => {
-    if (!supabase || !room || room.status !== 'waiting') return
+    if (readOnlyPreview || !supabase || !room || room.status !== 'waiting') return
     const nextMessage = waitingChatInput.trim()
     if (!nextMessage || waitingChatSending) return
     setWaitingChatSending(true)
@@ -2605,13 +2685,15 @@ export function OneVsOnePanel(props: {
       p_room_id: room.id,
       p_message: nextMessage,
     })
+    if (activeRoomIdRef.current !== room.id) return
     setWaitingChatSending(false)
     if (rpcError) {
       setError(rpcError.message || 'Could not send waiting-room message.')
       return
     }
 
-    setWaitingChatInput('')
+    ++chatRequestRef.current
+    setWaitingChatInput(value => value.trim() === nextMessage ? '' : value)
     const inserted = parseWaitingRoomMessage(Array.isArray(data) ? data[0] : data)
     if (!inserted) return
     setWaitingChatMessages((previous) => {
@@ -2724,7 +2806,7 @@ export function OneVsOnePanel(props: {
     })
   }, [isSignedIn])
 
-  const applyRoomSnapshot = useCallback(async (params: {
+  const applyRoomSnapshot = useCallback((params: {
     roomRow: Record<string, unknown>
     playerRows: unknown
     resultRows: unknown
@@ -2734,7 +2816,7 @@ export function OneVsOnePanel(props: {
     const snapshotRoomId = String(params.roomRow.id || '').trim()
     const expectedRoomId = String(params.expectedRoomId || activeRoomIdRef.current || '').trim()
     if (!snapshotRoomId || (expectedRoomId && snapshotRoomId !== expectedRoomId)) return null
-    if (activeRoomIdRef.current && snapshotRoomId !== activeRoomIdRef.current) return null
+    if (snapshotRoomId !== activeRoomIdRef.current) return null
 
     const playerRecordRows = asSnapshotRecords(params.playerRows)
     const resultRecordRows = asSnapshotRecords(params.resultRows)
@@ -2744,13 +2826,28 @@ export function OneVsOnePanel(props: {
       forceCompleted: Boolean(params.preferCompleted) || completedByResults,
       winnerUserId: getWinnerUserIdFromResults(resultRecordRows),
     })
+    const latest = liveRoomRef.current
+    // A delayed read can predate a just-acknowledged move or ready action.
+    if (latest?.id === mappedRoom.id) {
+      if (latest.status === 'completed' && mappedRoom.status !== 'completed') return null
+      if (latest.status === 'in_progress' && mappedRoom.status === 'waiting') return null
+      if (latest.game_type === 'connect4' && latest.status === 'in_progress' && mappedRoom.status === 'in_progress'
+        && latest.current_round > mappedRoom.current_round) return null
+    }
     const mappedPlayers = playerRecordRows.map(mapDuelPlayerSnapshot)
     const mappedResults = mappedRoom.status === 'completed'
       ? resultRecordRows.map(mapDuelResultSnapshot)
       : []
 
+    const recoverPlayerId = recoverPlayerRef.current
+    if (recoverPlayerId) {
+      recoverPlayerRef.current = null
+      setRecoveringRound(false)
+      initializedRoundKeyRef.current = ''
+    }
     setRoom(mappedRoom)
     setPlayers((previous) => mappedPlayers.map((player) => {
+      if (player.user_id === recoverPlayerId) return player
       const current = previous.find((item) => item.user_id === player.user_id)
       if (!current || mappedRoom.status !== 'in_progress') return player
       return {
@@ -2768,80 +2865,97 @@ export function OneVsOnePanel(props: {
     }))
     setResults(mappedResults)
 
-    const userIds = [
-      ...mappedPlayers.map((player) => player.user_id),
-      ...mappedResults.map((result) => result.user_id),
-    ]
-    await loadRoomPlayerProfiles(userIds)
+    setSyncIssue('')
     return mappedRoom
-  }, [loadRoomPlayerProfiles])
+  }, [])
+
+  // Cosmetics and names should never hold up the next move.
+  const roster = [...new Set([...players, ...results].map(row => row.user_id))].sort().join(',')
+  useEffect(() => {
+    if (!roomId || !roster || readOnlyPreview) return
+    void loadRoomPlayerProfiles(roster.split(','))
+  }, [loadRoomPlayerProfiles, roomId, roster])
 
   const refreshRoomSnapshot = useCallback(async () => {
-    if (!supabase || !roomId || !isSignedIn) return
-    const requestedRoomId = roomId
-    const client = supabase
-    if (refreshInFlightRef.current) {
-      refreshQueuedRef.current = true
+    if (readOnlyPreview || !supabase || !roomId || !isSignedIn || activeRoomIdRef.current !== roomId) return
+    if (roomSyncRef.current) {
+      // A transaction may notify rooms, players and results separately.
+      roomSyncRef.current.queued = true
       return
     }
-    refreshInFlightRef.current = true
-
+    const sync = { controller: new AbortController(), queued: false }
+    roomSyncRef.current = sync
+    const current = () => roomSyncRef.current === sync && activeRoomIdRef.current === roomId
+    const signal = sync.controller.signal
+    const timeout = window.setTimeout(() => sync.controller.abort(), 7500)
+    const closeUnavailableRoom = () => {
+      roomSyncRef.current = null
+      activeRoomIdRef.current = null
+      setRoomId(null)
+      setRoom(null)
+      setPlayers([])
+      setResults([])
+      setSyncIssue('')
+      setNotice('')
+      setError('That room is no longer available. Create a room or choose another one.')
+    }
     try {
-      const loadViaRpc = async () => {
-        const { data: roomData, error: rpcError } = await client.rpc('get_1v1_room_details', { p_room_id: requestedRoomId })
-        const rpcResult = asSnapshotRecord(Array.isArray(roomData) ? roomData[0] : roomData)
-        const rpcRoom = asSnapshotRecord(rpcResult?.room)
-        if (rpcError || !rpcResult || !rpcRoom) return false
-        if (activeRoomIdRef.current !== requestedRoomId) return true
-        await applyRoomSnapshot({
-          roomRow: rpcRoom,
-          playerRows: rpcResult.players,
-          resultRows: rpcResult.results,
-          expectedRoomId: requestedRoomId,
-        })
-        return true
+      // One consistent read avoids mixing a new round with an old player list.
+      // The compact RPC omits finish timestamps. Recover them on the final
+      // participant read for tiebreaks and Blaster overtime.
+      const finalRead = liveRoomRef.current?.id === roomId && liveRoomRef.current.status === 'completed'
+        && livePlayersRef.current.some(player => player.user_id === currentUserId)
+      if (snapshotRpcAvailableRef.current && !finalRead) {
+        const { data, error } = await supabase.rpc('get_1v1_room_details', { p_room_id: roomId }).abortSignal(signal)
+        if (!current()) return
+        const snapshot = asSnapshotRecord(Array.isArray(data) ? data[0] : data)
+        const roomRow = asSnapshotRecord(snapshot?.room)
+        if (snapshot && roomRow && !error) {
+          if (activeDuelClassId && roomRow.class_id && roomRow.class_id !== activeDuelClassId) {
+            closeUnavailableRoom()
+            return
+          }
+          applyRoomSnapshot({ roomRow, playerRows: snapshot.players, resultRows: snapshot.results })
+          return
+        }
+        if (!error || /room is private|room not found/i.test(error.message)) {
+          closeUnavailableRoom()
+          return
+        }
+        if (['42883', 'PGRST202'].includes(error.code)) snapshotRpcAvailableRef.current = false
+        if (error && snapshotRpcAvailableRef.current) {
+          setSyncIssue('Connection interrupted. Reconnecting…')
+          return
+        }
       }
 
-      const [{ data: roomRow, error: roomError }, { data: playerRows, error: playersError }, { data: resultRows, error: resultsError }] = await Promise.all([
-        client.from('rooms').select('*').eq('id', requestedRoomId).maybeSingle(),
-        client.from('room_players').select('*').eq('room_id', requestedRoomId).order('slot_no', { ascending: true }),
-        client.from('room_results').select('*').eq('room_id', requestedRoomId).order('placement', { ascending: true }),
+      // Keep compatibility with deployments without the combined room read.
+      const [roomData, playerData, resultData] = await Promise.all([
+        supabase.from('rooms').select('*').eq('id', roomId).abortSignal(signal).maybeSingle(),
+        supabase.from('room_players').select('*').eq('room_id', roomId).order('slot_no', { ascending: true }).abortSignal(signal),
+        supabase.from('room_results').select('*').eq('room_id', roomId).order('placement', { ascending: true }).abortSignal(signal),
       ])
-
-      const directRoom = asSnapshotRecord(roomRow)
-      if (!directRoom || roomError || playersError || resultsError) {
-        const loadedViaRpc = await loadViaRpc()
-        if (loadedViaRpc) return
-        if (activeRoomIdRef.current !== requestedRoomId) return
-
-        setError(roomError?.message || playersError?.message || resultsError?.message || 'Could not load room.')
-        if (!directRoom) {
-          setRoomId(null)
-          setRoom(null)
-          setPlayers([])
-          setResults([])
-        }
+      if (!current()) return
+      if (roomData.error || playerData.error || resultData.error) {
+        setSyncIssue('Connection interrupted. Reconnecting…')
         return
       }
-
-      await applyRoomSnapshot({
-        roomRow: directRoom,
-        playerRows,
-        resultRows,
-        expectedRoomId: requestedRoomId,
-      })
+      const roomRow = asSnapshotRecord(roomData.data)
+      if (!roomRow || (activeDuelClassId && roomRow.class_id && roomRow.class_id !== activeDuelClassId)) {
+        closeUnavailableRoom()
+        return
+      }
+      applyRoomSnapshot({ roomRow, playerRows: playerData.data, resultRows: resultData.data })
+    } catch {
+      if (current()) setSyncIssue('Connection interrupted. Reconnecting…')
     } finally {
-      refreshInFlightRef.current = false
-      if (refreshQueuedRef.current) {
-        refreshQueuedRef.current = false
-        window.setTimeout(() => {
-          if (activeRoomIdRef.current === requestedRoomId) {
-            void refreshRoomSnapshot()
-          }
-        }, 60)
+      window.clearTimeout(timeout)
+      if (current()) {
+        roomSyncRef.current = null
+        if (sync.queued) void refreshRoomSnapshot()
       }
     }
-  }, [applyRoomSnapshot, isSignedIn, roomId])
+  }, [activeDuelClassId, applyRoomSnapshot, currentUserId, isSignedIn, roomId])
 
   const triggerBlasterDisruption = useCallback((effect: DuelBlasterDisruptionKey, cloneText?: string | null) => {
     if (blasterDisruptionTimerRef.current !== null) {
@@ -3105,22 +3219,82 @@ export function OneVsOnePanel(props: {
     })
   }, [])
 
-  useEffect(() => {
-    if (readOnlyPreview || !isSignedIn) return
-    void loadPublicRooms()
-    const timer = window.setInterval(() => {
-      void loadPublicRooms()
-    }, 12000)
-    return () => window.clearInterval(timer)
-  }, [isSignedIn, loadPublicRooms])
+  // Some modes get their class assigned after INSERT. Classmates who
+  // aren't players also don't necessarily receive room row changes.
+  // Use a data-free hint, then read the canonical class-scoped list.
+  const announcePublicRooms = useCallback(() => {
+    const channel = lobbyChannelRef.current
+    if (readOnlyPreview || !channel || channel.state !== 'joined') return
+    void channel.send({ type: 'broadcast', event: 'rooms-changed', payload: {} }).catch(() => {
+      // Discovery still has a visible-tab fallback.
+    })
+  }, [])
 
   useEffect(() => {
-    if (!isSignedIn || !showInviteModal) return
+    const client = supabase
+    if (readOnlyPreview || !isSignedIn || !activeDuelClassId || !client) return
+    // Supabase removes by topic asynchronously. Defer setup one task so
+    // StrictMode's first cleanup cannot remove the real subscription.
+    const timer = window.setTimeout(() => {
+      lobbyChannelRef.current = client.channel('duel-lobby-' + activeDuelClassId)
+        .on('broadcast', { event: 'rooms-changed' }, () => lobbyRefreshRef.current?.())
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rooms', filter: 'class_id=eq.' + activeDuelClassId },
+          ({ new: row }) => { if (row.is_public) lobbyRefreshRef.current?.() })
+        .subscribe()
+    }, 0)
+    return () => {
+      window.clearTimeout(timer)
+      const channel = lobbyChannelRef.current
+      lobbyChannelRef.current = null
+      if (channel) void client.removeChannel(channel)
+    }
+  }, [activeDuelClassId, isSignedIn])
+
+  useEffect(() => {
+    if (readOnlyPreview || !isSignedIn || !browsingRooms || !supabase) return
+    const roomRequests = roomListRequestRef
+    setPublicRoomsChecked(!activeDuelClassId)
+    setPublicRooms([])
+    setPublicRoomsError('')
+    setPublicRoomsBusy(false)
+    if (!activeDuelClassId) return
+    const refresh = () => { void loadPublicRooms() }
+    refresh()
+    const timer = window.setInterval(() => {
+      if (!roomRequests.current) refresh()
+    }, 5000)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    let pending: number | undefined
+    lobbyRefreshRef.current = () => {
+      if (pending !== undefined || document.hidden) return
+      pending = window.setTimeout(() => {
+        pending = undefined
+        refresh()
+      }, 160)
+    }
+    return () => {
+      lobbyRefreshRef.current = null
+      roomRequests.current?.controller.abort()
+      roomRequests.current = null
+      window.clearInterval(timer)
+      window.clearTimeout(pending)
+      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [activeDuelClassId, browsingRooms, isSignedIn, loadPublicRooms])
+
+  useEffect(() => {
+    if (readOnlyPreview || !isSignedIn || !showInviteModal) return
+    const inviteRequests = inviteListRequestRef
     void loadOnlineInviteUsers()
     const timer = window.setInterval(() => {
       void loadOnlineInviteUsers()
     }, 15000)
-    return () => window.clearInterval(timer)
+    return () => {
+      ++inviteRequests.current
+      window.clearInterval(timer)
+    }
   }, [isSignedIn, loadOnlineInviteUsers, showInviteModal])
 
   useEffect(() => {
@@ -3136,10 +3310,11 @@ export function OneVsOnePanel(props: {
 
   useEffect(() => {
     if (connect4Enabled) return
+    if (duelStatsMode === 'connect4') setDuelStatsMode('all')
     if (selectedGameType === 'connect4') setSelectedGameType('quiz')
     if (inviteGameType === 'connect4') setInviteGameType('quiz')
     if (lobbyEditGameType === 'connect4') setLobbyEditGameType('quiz')
-  }, [connect4Enabled, inviteGameType, lobbyEditGameType, selectedGameType])
+  }, [connect4Enabled, duelStatsMode, inviteGameType, lobbyEditGameType, selectedGameType])
 
   useEffect(() => {
     if (selectedGameType !== 'quiz' && selectedCategory === 'scenarios') {
@@ -3161,7 +3336,7 @@ export function OneVsOnePanel(props: {
   }, [currentUserId, room, showChangeModeModal])
 
   useEffect(() => {
-    if (invitePreset !== 'rope-blaster') return
+    if (readOnlyPreview || invitePreset !== 'rope-blaster') return
     if (!isSignedIn) return
     setSelectedGameType('blaster')
     setSelectedCategory('all')
@@ -3180,9 +3355,8 @@ export function OneVsOnePanel(props: {
     setShowInviteModal(true)
     setError('')
     setNotice('')
-    void loadOnlineInviteUsers()
     onInvitePresetHandled?.()
-  }, [invitePreset, isSignedIn, loadOnlineInviteUsers, onInvitePresetHandled])
+  }, [invitePreset, isSignedIn, onInvitePresetHandled])
 
   useEffect(() => {
     if (invitePreset !== 'bot-practice') return
@@ -3197,9 +3371,8 @@ export function OneVsOnePanel(props: {
     setShowBotSetupModal(true)
     setError('')
     setNotice('')
-    void loadBotSkillSnapshot()
     onInvitePresetHandled?.()
-  }, [invitePreset, isSignedIn, loadBotSkillSnapshot, onInvitePresetHandled])
+  }, [invitePreset, isSignedIn, onInvitePresetHandled])
 
   useEffect(() => {
     if (!roomId || !isSignedIn) return
@@ -3207,42 +3380,44 @@ export function OneVsOnePanel(props: {
   }, [isSignedIn, refreshRoomSnapshot, roomId])
 
   useEffect(() => {
-    if (!isSignedIn) return
+    if (!isSignedIn || !browsingRooms) return
     void loadDuelLeaderboards()
     const timer = window.setInterval(() => {
       void loadDuelLeaderboards()
     }, 18000)
     return () => window.clearInterval(timer)
-  }, [isSignedIn, loadDuelLeaderboards])
+  }, [browsingRooms, isSignedIn, loadDuelLeaderboards])
 
   useEffect(() => {
-    if (!roomId || !room || room.status !== 'waiting') {
+    if (!roomId || room?.status !== 'waiting') {
       setWaitingChatMessages([])
       setWaitingChatInput('')
       return
     }
     void loadWaitingChatMessages(roomId)
-  }, [loadWaitingChatMessages, room, roomId])
-
-  useEffect(() => {
-    if (!roomId || !room || room.status !== 'waiting') return
     const timer = window.setInterval(() => {
-      void loadWaitingChatMessages(roomId)
+      if (!document.hidden) void loadWaitingChatMessages(roomId)
     }, 6000)
     return () => window.clearInterval(timer)
-  }, [loadWaitingChatMessages, room, roomId])
+  }, [loadWaitingChatMessages, room?.status, roomId])
 
   useEffect(() => {
     if (waitingChatMessages.length === 0) return
-    waitingChatEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    const list = waitingChatEndRef.current?.parentElement
+    if (list) list.scrollTop = list.scrollHeight
   }, [waitingChatMessages])
 
   useEffect(() => {
     const client = supabase
-    if (!client || !roomId || !isSignedIn) {
-        return
+    if (readOnlyPreview || !client || !roomId || !isSignedIn) return
+    let pending: number | undefined
+    const schedule = () => {
+      if (pending !== undefined) return
+      pending = window.setTimeout(() => {
+        pending = undefined
+        void refreshRoomSnapshot()
+      }, 30)
     }
-    void refreshRoomSnapshot()
 
     const channel = client
       .channel(`room-${roomId}`, {
@@ -3262,21 +3437,9 @@ export function OneVsOnePanel(props: {
       .on('broadcast', { event: 'blaster-powerup-effect' }, ({ payload }) => {
         applyBlasterPowerupEffectBroadcast(payload)
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, () => {
-        void refreshRoomSnapshot()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', filter: `room_id=eq.${roomId}` }, () => {
-        void refreshRoomSnapshot()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_results', filter: `room_id=eq.${roomId}` }, () => {
-        void refreshRoomSnapshot()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        void refreshRoomSnapshot()
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, () => {
-        void refreshRoomSnapshot()
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', filter: `room_id=eq.${roomId}` }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_results', filter: `room_id=eq.${roomId}` }, schedule)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duel_room_messages', filter: `room_id=eq.${roomId}` }, () => {
         void loadWaitingChatMessages(roomId)
       })
@@ -3300,6 +3463,7 @@ export function OneVsOnePanel(props: {
     })
 
     return () => {
+      window.clearTimeout(pending)
       if (roomRealtimeChannelRef.current === channel) {
         roomRealtimeChannelRef.current = null
       }
@@ -3309,25 +3473,26 @@ export function OneVsOnePanel(props: {
 
   useEffect(() => {
     const client = supabase
-    if (!client || !roomId || !isSignedIn) return
-    const timer = window.setInterval(() => {
-      void client
+    if (readOnlyPreview || !client || !roomId || !isSignedIn || (room?.status !== 'waiting' && room?.status !== 'in_progress')) return
+    const timer = window.setInterval(async () => {
+      if (!livePlayersRef.current.some(player => player.user_id === currentUserId)) return
+      await client
         .from('room_players')
         .update({ last_seen: new Date().toISOString() })
         .eq('room_id', roomId)
         .eq('user_id', currentUserId)
     }, 10000)
     return () => window.clearInterval(timer)
-  }, [currentUserId, isSignedIn, roomId])
+  }, [currentUserId, isSignedIn, roomId, room?.status])
 
   useEffect(() => {
-    if (!room || room.status !== 'in_progress') return
+    if (room?.status !== 'in_progress') return
     setHudNow(Date.now())
     const timer = window.setInterval(() => {
       setHudNow(Date.now())
     }, 500)
     return () => window.clearInterval(timer)
-  }, [room])
+  }, [room?.status])
 
   const roundList = useMemo(() => {
     if (!room || !Array.isArray(room.question_set)) return []
@@ -3338,7 +3503,7 @@ export function OneVsOnePanel(props: {
   const opponentPlayer = useMemo(() => players.find((player) => player.user_id !== currentUserId) || null, [players, currentUserId])
   const connect4PlayerOne = useMemo(() => players.find((player) => player.slot_no === 1) || null, [players])
   const connect4PlayerTwo = useMemo(() => players.find((player) => player.slot_no === 2) || null, [players])
-  const isSpectator = useMemo(() => !myPlayer && players.length > 0 && room?.status === 'in_progress', [myPlayer, players, room])
+  const isSpectator = !myPlayer && players.length > 0 && (room?.status === 'in_progress' || room?.status === 'completed')
   const connect4State = useMemo(() => {
     const rawState = room?.settings?.connect4
     return normalizeConnect4State(
@@ -3349,19 +3514,14 @@ export function OneVsOnePanel(props: {
   }, [room?.settings])
   const myConnect4Token: Connect4Player | null = myPlayer?.slot_no === 1 ? 'P1' : myPlayer?.slot_no === 2 ? 'P2' : null
 
-  // Poll for updates when spectating (since realtime may not work due to RLS)
-  useEffect(() => {
-    if (!isSpectator || !roomId) return
-    
-    const pollInterval = window.setInterval(() => {
-      void refreshRoomSnapshot()
-    }, 3000) // Poll every 3 seconds
-    
-    return () => window.clearInterval(pollInterval)
-  }, [isSpectator, roomId, refreshRoomSnapshot])
-
-  // Helper to get player name from usernameByUserId lookup
-  const getPlayerName = (userId: string, fallback: string) => usernameByUserId[userId] || fallback
+  // Join events often arrive a frame before the profile request resolves.
+  // Prefer an already loaded class profile to an internal user ID.
+  const getPlayerName = useCallback((userId: string, fallback: string) => {
+    if (!userId) return fallback
+    const names = [usernameByUserId[userId], userId === currentUserId ? currentUsername : '',
+      duelProfileByUserId[userId]?.username, publicRoomHostNames[userId]]
+    return names.find(name => name && !isFallbackUsername(name, userId)) || fallback
+  }, [usernameByUserId, currentUserId, currentUsername, duelProfileByUserId, publicRoomHostNames])
 
   const currentRoundNumber = useMemo(() => {
     if (!room) return 1
@@ -3477,6 +3637,10 @@ export function OneVsOnePanel(props: {
   )
   const syncingBeforeCountdown = serverStartRemainingMs > countdownSeconds * 1000
   const currentRoomStatus = room?.status
+  const publicParticipant = Boolean(room?.is_public && myPlayer)
+  useEffect(() => {
+    if (publicParticipant && currentRoomStatus !== 'waiting') announcePublicRooms()
+  }, [announcePublicRooms, currentRoomStatus, publicParticipant, roomId])
   const myPlayerFinishedMatch = Boolean(
     room
     && myPlayer
@@ -3517,24 +3681,42 @@ export function OneVsOnePanel(props: {
   }, [room?.game_type, room?.id, room?.status])
 
   useEffect(() => {
-    if (!roomId || !isSignedIn) return
+    if (readOnlyPreview || !roomId || !isSignedIn) return
     const shouldPollRoom = !currentRoomStatus || currentRoomStatus === 'waiting' || currentRoomStatus === 'in_progress'
+      || (currentRoomStatus === 'completed' && Boolean(syncIssue))
     if (!shouldPollRoom) return
 
+    const refresh = () => {
+      if (!document.hidden) void refreshRoomSnapshot()
+    }
+    // Realtime handles ordinary updates. Poll as a safety net when events
+    // are missed, and resync immediately on foregrounding or reconnect.
+    const delay = countdownActive || myPlayerFinishedMatch ? 850
+      : currentRoomStatus === 'in_progress' ? 1500 : 1200
     const timer = window.setInterval(() => {
-      void refreshRoomSnapshot()
-    }, countdownActive || myPlayerFinishedMatch ? 650 : currentRoomStatus === 'in_progress' ? 1500 : 1000)
-
-    return () => window.clearInterval(timer)
-  }, [countdownActive, currentRoomStatus, isSignedIn, myPlayerFinishedMatch, refreshRoomSnapshot, roomId])
+      if (!roomSyncRef.current) refresh()
+    }, delay)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [countdownActive, currentRoomStatus, isSignedIn, myPlayerFinishedMatch, refreshRoomSnapshot, roomId, syncIssue])
 
   const canStartRound = Boolean(
-    room
+    !recoveringRound
+    && room
     && myPlayer
     && room.status === 'in_progress'
     && myPlayer.current_round <= room.rounds
     && !countdownActive,
   )
+  const canViewRound = canStartRound || (isSpectator && !countdownActive)
+  const spectatorCards = useMemo(() => isSpectator && isMatchingRound(currentRound)
+    ? buildMatchingCardsForRound(currentRound, `${room?.id}-${currentRound.round}`)
+    : [], [currentRound, isSpectator, room?.id])
   const roundIsInitialized = Boolean(
     initializedRoundKey
     && initializedRoundKeyRef.current === initializedRoundKey
@@ -3572,36 +3754,23 @@ export function OneVsOnePanel(props: {
   const quizRoundTimeLimitLabel = `${Math.round(quizRoundTimeLimitMs / 1000)}-second`
 
   const submitRound = useCallback(async (params: { round: number; correct: boolean; elapsedMs: number; points?: number }) => {
-    if (!supabase || !roomId) return
+    if (readOnlyPreview || !supabase || !roomId || recoverPlayerRef.current) return
     const client = supabase
-    setSubmittingRound(true)
+    const epoch = roundSubmitEpochRef.current
+    const current = () => activeRoomIdRef.current === roomId && epoch === roundSubmitEpochRef.current
     setError('')
     const submitTask = async () => {
+      if (!current() || liveRoomRef.current?.status !== 'in_progress') return
       const { data: submitState, error: rpcError } = await client.rpc('submit_1v1_round', {
         p_room_id: roomId,
         p_round: params.round,
         p_correct: params.correct,
         p_elapsed_ms: params.elapsedMs,
         p_points: typeof params.points === 'number' ? params.points : null,
-      })
+      }).abortSignal(AbortSignal.timeout(10000))
 
-      if (rpcError) {
-        setError(rpcError.message || 'Could not submit round.')
-        if (room?.status === 'in_progress' && room.game_type === 'quiz') {
-          setQuizLocked(false)
-          setQuizChoice(null)
-        }
-        if (room?.status === 'in_progress' && room.game_type === 'matching') {
-          setMatchingSubmitted(false)
-        }
-        if (room?.status === 'in_progress' && room.game_type === 'blaster') {
-          setBlasterLocked(false)
-          setBlasterChoice(null)
-          setBlasterChoiceRound(null)
-        }
-        void refreshRoomSnapshot()
-        return
-      }
+      if (!current() || liveRoomRef.current?.status !== 'in_progress') return
+      if (rpcError) throw new Error(rpcError.message || 'Could not submit round.')
 
       const payload = submitState && typeof submitState === 'object'
         ? (submitState as Record<string, unknown>)
@@ -3670,46 +3839,28 @@ export function OneVsOnePanel(props: {
         setBlasterChoiceRound(null)
       }
 
-      window.setTimeout(() => {
+      if (!nextPlayers.length || !selfAdvanced || params.round >= (room?.rounds ?? 0)) {
         void refreshRoomSnapshot()
-      }, payload && String(payload.status || '') === 'completed' ? 80 : 250)
-
-      if (room?.status === 'in_progress' && params.round >= room.rounds && String(payload?.status || '') !== 'completed') {
-        const finalRoundRefreshDelaysMs = [900, 1800, 3600]
-        finalRoundRefreshDelaysMs.forEach((delayMs) => {
-          window.setTimeout(() => {
-            void refreshRoomSnapshot()
-          }, delayMs)
-        })
       }
     }
 
     roundSubmitQueueRef.current = roundSubmitQueueRef.current
       .catch(() => undefined)
       .then(submitTask)
-      .catch((error) => {
-        const message = error instanceof Error ? error.message : 'Could not submit round.'
-        setError(message)
-        if (room?.status === 'in_progress' && room.game_type === 'quiz') {
-          setQuizLocked(false)
-          setQuizChoice(null)
-        }
-      if (room?.status === 'in_progress' && room.game_type === 'matching') {
-        setMatchingSubmitted(false)
-      }
-      if (room?.status === 'in_progress' && room.game_type === 'blaster') {
-        setBlasterLocked(false)
-        setBlasterChoice(null)
-        setBlasterChoiceRound(null)
-      }
-      void refreshRoomSnapshot()
-      })
-      .finally(() => {
-        setSubmittingRound(false)
+      .catch(() => {
+        if (!current() || liveRoomRef.current?.status !== 'in_progress') return
+        // The failed write may have reached the server. Drop any later
+        // optimistic answers and resume on the server's confirmed round.
+        roundSubmitEpochRef.current += 1
+        recoverPlayerRef.current = currentUserId
+        setRecoveringRound(true)
+        setError('Answer unconfirmed. Check the current round before continuing.')
+        invalidateRoomSync()
+        void refreshRoomSnapshot()
       })
 
     await roundSubmitQueueRef.current
-  }, [currentUserId, refreshRoomSnapshot, room?.game_type, room?.rounds, room?.status, roomId])
+  }, [currentUserId, invalidateRoomSync, refreshRoomSnapshot, room?.game_type, room?.rounds, room?.status, roomId])
 
   const submitConnect4Move = useCallback(async (column: number) => {
     if (!supabase || !roomId || !room || room.game_type !== 'connect4') return
@@ -3717,13 +3868,16 @@ export function OneVsOnePanel(props: {
       setError('Connect 4 is disabled.')
       return
     }
-    if (!connect4IsMyTurn || isSpectator) return
-
+    if (readOnlyPreview || !connect4IsMyTurn || isSpectator || movePending) return
+    setMovePending(true)
     setError('')
     const { data, error: rpcError } = await supabase.rpc('submit_connect4_move', {
       p_room_id: roomId,
       p_column: column,
-    })
+    }).abortSignal(AbortSignal.timeout(10000))
+    if (activeRoomIdRef.current !== roomId) return
+    setMovePending(false)
+    invalidateRoomSync()
     if (rpcError) {
       setError(rpcError.message || 'Could not drop disc.')
       void refreshRoomSnapshot()
@@ -3740,7 +3894,9 @@ export function OneVsOnePanel(props: {
       const nextStatus = String(payload?.status || '').trim()
       const nextWinnerUserId = typeof payload?.winner_user_id === 'string' ? payload.winner_user_id : ''
       setRoom((previous) => {
-        if (!previous || previous.id !== roomId) return previous
+        if (!previous || previous.id !== roomId || previous.status !== 'in_progress') return previous
+        // The opponent may already have moved while this response was in flight.
+        if (previous.current_round > nextConnect4.moveHistory.length) return previous
         return {
           ...previous,
           status: ['waiting', 'in_progress', 'completed', 'cancelled'].includes(nextStatus)
@@ -3757,7 +3913,7 @@ export function OneVsOnePanel(props: {
     }
     markStudyActivity()
     void refreshRoomSnapshot()
-  }, [connect4Enabled, connect4IsMyTurn, isSpectator, markStudyActivity, refreshRoomSnapshot, room, roomId])
+  }, [connect4Enabled, connect4IsMyTurn, invalidateRoomSync, isSpectator, markStudyActivity, movePending, refreshRoomSnapshot, room, roomId])
 
   const submitConnect4BotMove = useCallback((column: number) => {
     if (!connect4BotMatch || connect4BotMatch.status !== 'in_progress') return
@@ -3813,8 +3969,8 @@ export function OneVsOnePanel(props: {
     }, 420)
   }, [connect4BotMatch, currentUserId, markStudyActivity])
 
-  const triggerAutoForfeit = useCallback(async (roundKey: string, reason: 'question' | 'matching' | 'blaster' = 'question') => {
-    if (!supabase || !roomId || !roundKey || !room || !myPlayer) return
+  const triggerAutoForfeit = useCallback(async (roundKey: string, reason: 'question' | 'matching' = 'question') => {
+    if (readOnlyPreview || !supabase || !roomId || !roundKey || !room || !myPlayer || activeRoomIdRef.current !== roomId) return
     if (room.status !== 'in_progress' || myPlayer.current_round > room.rounds) {
       void refreshRoomSnapshot()
       return
@@ -3825,16 +3981,17 @@ export function OneVsOnePanel(props: {
     setNotice(
       reason === 'matching'
         ? '30-second round limit reached. You forfeited the match.'
-        : reason === 'blaster'
-          ? 'Blaster shot timer reached zero. You forfeited the match.'
         : `${quizRoundTimeLimitLabel} question limit reached. You forfeited the match.`,
     )
 
     const { error: rpcError } = await supabase.rpc('forfeit_1v1_match', { p_room_id: roomId })
+      .abortSignal(AbortSignal.timeout(10000))
+    if (activeRoomIdRef.current !== roomId || autoForfeitRoundKeyRef.current !== roundKey) return
     if (rpcError) {
       const normalized = String(rpcError.message || '').toLowerCase()
       if (!normalized.includes('already') && !normalized.includes('completed') && !normalized.includes('not found')) {
-        setError(rpcError.message || 'Could not auto-forfeit match.')
+        setError('Could not confirm the timeout. Leave the match or reconnect.')
+        setNotice('')
       }
       return
     }
@@ -3843,16 +4000,34 @@ export function OneVsOnePanel(props: {
   }, [myPlayer, quizRoundTimeLimitLabel, refreshRoomSnapshot, room, roomId])
 
   const finishBlasterByTimeout = useCallback(async () => {
-    if (!supabase || !roomId) return
-    const { error: rpcError } = await supabase.rpc('finish_1v1_blaster_timeout', { p_room_id: roomId })
+    if (readOnlyPreview || !supabase || !roomId || activeRoomIdRef.current !== roomId || liveRoomRef.current?.status !== 'in_progress') return
+    const previous = blasterFinishRef.current
+    if (previous?.roomId === roomId && Date.now() < previous.retryAfter) return
+    // The clock, overtime threshold and room updates can all fire together.
+    // One request is enough until the server's deadline or another attempt.
+    const attempt = { roomId, retryAfter: Infinity }
+    blasterFinishRef.current = attempt
+    const { data, error: rpcError } = await supabase.rpc('finish_1v1_blaster_timeout', { p_room_id: roomId })
+      .abortSignal(AbortSignal.timeout(9000))
+    if (activeRoomIdRef.current !== roomId || blasterFinishRef.current !== attempt) return
+    attempt.retryAfter = Date.now() + 1800
     if (rpcError) {
-      const normalized = String(rpcError.message || '').toLowerCase()
-      if (!normalized.includes('countdown') && !normalized.includes('not active') && !normalized.includes('completed')) {
-        setError(rpcError.message || 'Could not finish blaster match.')
+      if (!/countdown|not active|completed/i.test(rpcError.message)) {
+        setError('Could not confirm the final score. Reconnecting…')
       }
       return
     }
-    setNotice('Time expired. Final tug score locked.')
+    const state = asSnapshotRecord(Array.isArray(data) ? data[0] : data)
+    if (state?.status === 'in_progress') {
+      // A fast client clock may expire before the server clock.
+      const remaining = Number(state.remaining_ms)
+      if (remaining > 0) attempt.retryAfter = Date.now() + Math.max(250, remaining)
+      return
+    }
+    if (state?.status === 'completed') {
+      setError('')
+      setNotice('Match complete. Final score confirmed.')
+    }
     void refreshRoomSnapshot()
   }, [refreshRoomSnapshot, roomId])
 
@@ -4583,10 +4758,20 @@ export function OneVsOnePanel(props: {
     setBlasterTugPulse('')
   }, [currentRoomStatus, room?.id])
 
-  const enterFreshRoom = useCallback((nextRoomId: string) => {
+  const enterFreshRoom = useCallback((nextRoomId: string, fromInvite = false) => {
     activeRoomIdRef.current = nextRoomId
-    refreshInFlightRef.current = false
-    refreshQueuedRef.current = false
+    setInviteRoomId(fromInvite ? nextRoomId : null)
+    setClosedInvite('')
+    invalidateRoomSync()
+    setSyncIssue('')
+    setSpectatorCount(0)
+    setReadyPending(false)
+    setMovePending(false)
+    setLeaving(false)
+    setError('')
+    setShowCreateRoomModal(false)
+    setShowChangeModeModal(false)
+    setShowInviteModal(false)
     initializedRoundKeyRef.current = ''
     autoForfeitRoundKeyRef.current = ''
     roundStartedAtRef.current = 0
@@ -4626,21 +4811,21 @@ export function OneVsOnePanel(props: {
     setWaitingChatInput('')
     setWaitingChatSending(false)
     setActivityLog([])
-  }, [])
+  }, [invalidateRoomSync])
 
   useEffect(() => {
-    if (!externalJoinRoomId) return
+    if (!externalJoinRoomId || readOnlyPreview) return
     if (roomId === externalJoinRoomId && room?.id === externalJoinRoomId) {
       onExternalJoinHandled?.()
       return
     }
-    enterFreshRoom(externalJoinRoomId)
+    enterFreshRoom(externalJoinRoomId, true)
     setNotice('Invite accepted. Joined 1v1 room.')
     onExternalJoinHandled?.()
   }, [enterFreshRoom, externalJoinRoomId, onExternalJoinHandled, room?.id, roomId])
 
   const createRoom = async () => {
-    if (!supabase || !isSignedIn) return
+    if (readOnlyPreview || !supabase || !isSignedIn || loading || activeRoomIdRef.current) return
     if (selectedGameType === 'connect4' && !connect4Enabled) {
       setError('Connect 4 is disabled.')
       return
@@ -4669,18 +4854,19 @@ export function OneVsOnePanel(props: {
         p_blaster_overtime_after_seconds: selectedGameType === 'blaster' ? selectedBlasterOvertimeAfterSeconds : duelBlasterDefaultOvertimeAfterSeconds,
       })
     setLoading(false)
+    if (activeRoomIdRef.current) return
     if (rpcError) {
       setError(rpcError.message || 'Could not create room.')
       return
     }
-    const nextRoomId = String(data || '')
+    const nextRoomId = typeof data === 'string' ? data.trim() : ''
     if (!nextRoomId) {
       setError('Room was created but no id was returned.')
       return
     }
     setShowCreateRoomModal(false)
+    if (isPublicRoom) announcePublicRooms()
     enterFreshRoom(nextRoomId)
-    setNotice('Room created. Waiting for opponent.')
   }
 
   const syncLobbySettingsDraftFromRoom = useCallback((sourceRoom: DuelRoomRow) => {
@@ -4718,7 +4904,7 @@ export function OneVsOnePanel(props: {
   }
 
   const saveLobbySettings = async () => {
-    if (!supabase || !room || !roomId) return
+    if (readOnlyPreview || !supabase || !room || !roomId || lobbySettingsSaving || readyPending || leaving) return
     if (room.status !== 'waiting') {
       setError('Game settings can only be changed before the match starts.')
       setShowChangeModeModal(false)
@@ -4778,6 +4964,7 @@ export function OneVsOnePanel(props: {
     } finally {
       setLobbySettingsSaving(false)
     }
+    if (activeRoomIdRef.current !== roomId) return
     if (rpcErrorMessage) {
       setError(rpcErrorMessage || 'Could not update lobby settings.')
       return
@@ -4813,9 +5000,10 @@ export function OneVsOnePanel(props: {
       finished_at: null,
     })))
     setShowChangeModeModal(false)
+    if (room.is_public) announcePublicRooms()
     setNotice('Lobby settings updated. Both players need to ready up again.')
-    await refreshRoomSnapshot()
-    window.setTimeout(() => void refreshRoomSnapshot(), 400)
+    invalidateRoomSync()
+    void refreshRoomSnapshot()
   }
 
   const openInviteModal = (sourceRoom?: DuelRoomRow | null, presetGameType?: DuelGameType) => {
@@ -4834,7 +5022,6 @@ export function OneVsOnePanel(props: {
     setShowInviteModal(true)
     setError('')
     setNotice('')
-    void loadOnlineInviteUsers()
   }
 
   const openBotSetupModal = (presetGameType?: DuelGameType) => {
@@ -4852,7 +5039,6 @@ export function OneVsOnePanel(props: {
     setShowBotSetupModal(true)
     setError('')
     setNotice('')
-    void loadBotSkillSnapshot()
   }
 
   const broadcastInviteCreated = useCallback(async (payload: {
@@ -4862,48 +5048,25 @@ export function OneVsOnePanel(props: {
   }) => {
     if (!supabase) return
 
-    const broadcastChannel = supabase.channel('duel-invite-broadcast')
-
-    try {
-      await new Promise<void>((resolve) => {
-        let settled = false
-        const finish = () => {
-          if (settled) return
-          settled = true
-          resolve()
-        }
-
-        broadcastChannel.subscribe((status) => {
-          if (status === 'SUBSCRIBED' || status === 'TIMED_OUT' || status === 'CHANNEL_ERROR' || status === 'CLOSED') {
-            finish()
-          }
-        })
-
-        window.setTimeout(finish, 500)
-      })
-
-      const result = await broadcastChannel.send({
-        type: 'broadcast',
-        event: 'duel-invite-created',
-        payload: {
-          target_user_id: payload.targetUserId,
-          sender_user_id: currentUserId,
-          invite_id: payload.inviteId || null,
-          room_id: payload.roomId,
-          sent_at: new Date().toISOString(),
-        },
-      })
-
-      if (result !== 'ok') {
-        console.warn('[1v1] invite broadcast fallback send was not acknowledged:', result)
-      }
-    } finally {
-      await supabase.removeChannel(broadcastChannel)
-    }
+    // The global invite banner already owns this subscription. Subscribing
+    // twice to the same topic throws, and removing it breaks incoming invites.
+    const channel = supabase.getChannels().find(item => item.topic === 'realtime:duel-invite-broadcast')
+    if (!channel) return
+    await channel.send({
+      type: 'broadcast',
+      event: 'duel-invite-created',
+      payload: {
+        target_user_id: payload.targetUserId,
+        sender_user_id: currentUserId,
+        invite_id: payload.inviteId || null,
+        room_id: payload.roomId,
+        sent_at: new Date().toISOString(),
+      },
+    })
   }, [currentUserId])
 
   const sendInvite = async (targetUser: OnlineInviteUser) => {
-    if (!supabase || !isSignedIn) return
+    if (readOnlyPreview || !supabase || !isSignedIn || inviteSendingUserId) return
     if (!activeDuelClassId) {
       setError('Join a class before inviting classmates.')
       return
@@ -4953,79 +5116,92 @@ export function OneVsOnePanel(props: {
       return
     }
 
-    await broadcastInviteCreated({
+    if (activeRoomIdRef.current !== roomId) return
+    void broadcastInviteCreated({
       targetUserId: targetUser.user_id,
       inviteId: nextInviteId,
       roomId: nextRoomId,
+    }).catch(() => {
+      // The server has persisted the invite. The recipient also listens for
+      // database changes and polls, so a failed hint must not block entry.
     })
 
     setShowInviteModal(false)
-    enterFreshRoom(nextRoomId)
+    enterFreshRoom(nextRoomId, true)
     setNotice(`Invite sent to ${targetUser.username}. Waiting for response.`)
   }
 
-  const joinByCode = async () => {
-    if (!supabase || !isSignedIn || loading) return
-    const code = joinCodeInput.trim()
-    if (!/^[0-9]{6}$/.test(code)) {
-      setJoinCodeError('Enter a valid 6-digit room code.')
-      return
-    }
-    setLoading(true)
-    setError('')
+  useEffect(() => {
+    if (!sharedCode) return
+    onSharedCodeHandled?.('')
+    if (roomOccupied || !/^\d{6}$/.test(sharedCode)) return
+    setJoinCodeInput(sharedCode)
     setJoinCodeError('')
-    const { data, error: rpcError } = await supabase.rpc('join_1v1_room', { p_join_code: code })
-    setLoading(false)
-    if (rpcError) {
-      setJoinCodeError(rpcError.message || 'Could not join room.')
-      return
-    }
-    setRoomId(String(data || ''))
-    setJoinCodeInput('')
-    setNotice('Joined room.')
-  }
-
-  const joinPublicRoom = async (targetRoomId: string, asSpectator: boolean = false) => {
-    if (!supabase || !isSignedIn) return
-    
-    // For spectators, just enter the room directly without joining as a player
-    if (asSpectator) {
-      setRoomId(targetRoomId)
-      setNotice('Spectating room.')
-      return
-    }
-    
-    // Regular join - try to become a player
-    setLoading(true)
     setError('')
-    const { data, error: rpcError } = await supabase.rpc('join_1v1_room', { p_room_id: targetRoomId })
-    setLoading(false)
-    if (rpcError) {
-      setError(rpcError.message || 'Could not join room.')
+    // Keep the standard Join action and its server-side room checks.
+    window.requestAnimationFrame(() => {
+      const join = document.querySelector<HTMLButtonElement>('.onevone-join-row button')
+      join?.focus({ preventScroll: true })
+      join?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+  }, [sharedCode, onSharedCodeHandled, roomOccupied])
+
+  const joinRoom = async (targetRoomId?: string) => {
+    if (readOnlyPreview || !supabase || !isSignedIn || loading || activeRoomIdRef.current) return
+    const code = joinCodeInput.trim()
+    if (!targetRoomId && !/^\d{6}$/.test(code)) {
+      setJoinCodeError('Enter a 6-digit room code.')
       return
     }
-    setRoomId(String(data || ''))
-    setNotice('Joined room.')
+    setLoading(true)
+    setJoiningTarget(targetRoomId || 'code')
+    setError('')
+    setNotice('')
+    setJoinCodeError('')
+    const { data, error } = await supabase.rpc('join_1v1_room', targetRoomId
+      ? { p_room_id: targetRoomId } : { p_join_code: code })
+    setLoading(false)
+    setJoiningTarget('')
+    if (activeRoomIdRef.current) return
+    if (error || typeof data !== 'string' || !data.trim()) {
+      const message = error?.message || 'Could not join the room. Try again.'
+      if (targetRoomId) {
+        setError(message)
+        void loadPublicRooms()
+      } else {
+        setJoinCodeError(message)
+      }
+      return
+    }
+    if (targetRoomId) announcePublicRooms()
+    enterFreshRoom(data.trim())
+    setJoinCodeInput('')
   }
 
   const setReady = async (ready: boolean) => {
-    if (!supabase || !roomId) return
+    if (readOnlyPreview || !supabase || !roomId || !myPlayer || readyPending || leaving || lobbySettingsSaving) return
     setError('')
     const previousRoomStatus = room?.status
     if (previousRoomStatus === 'completed' || previousRoomStatus === 'cancelled') {
       setNotice('Start a new game from the results screen to play again.')
       return
     }
+    setReadyPending(true)
     const { data, error: rpcError } = await supabase.rpc('set_1v1_ready', { p_room_id: roomId, p_ready: ready })
+      .abortSignal(AbortSignal.timeout(10000))
+    if (activeRoomIdRef.current !== roomId) return
+    setReadyPending(false)
+    invalidateRoomSync()
     if (rpcError) {
-      setError(rpcError.message || 'Could not update ready status.')
+      setError('Could not confirm your ready status. Check the lobby before retrying.')
+      void refreshRoomSnapshot()
       return
     }
 
     const state = parseReadyRpcState(data)
     const nextRoomId = state.room_id || roomId
     const switchingRooms = Boolean(nextRoomId && nextRoomId !== roomId)
-    if (state.status === 'in_progress' && roomId) {
+    if (state.status === 'in_progress' && roomId && liveRoomRef.current?.status === 'waiting') {
       const nextStartedAt = state.started_at || new Date(Date.now() + 2000).toISOString()
       setRoom((previous) => previous && previous.id === roomId
         ? {
@@ -5042,19 +5218,14 @@ export function OneVsOnePanel(props: {
       })))
     }
     if (switchingRooms && nextRoomId) {
-      initializedRoundKeyRef.current = ''
-      roundStartedAtRef.current = 0
-      autoForfeitRoundKeyRef.current = ''
-      setRoomId(nextRoomId)
-      setRoom(null)
-      setPlayers([])
-      setResults([])
+      enterFreshRoom(nextRoomId)
+      return
     }
-    if (!switchingRooms) {
-      void refreshRoomSnapshot()
-      window.setTimeout(() => void refreshRoomSnapshot(), 250)
-      window.setTimeout(() => void refreshRoomSnapshot(), 900)
+    if (state.status !== 'in_progress' && liveRoomRef.current?.status === 'waiting') {
+      setPlayers(previous => previous.map(player => player.user_id === currentUserId
+        ? { ...player, is_ready: ready } : player))
     }
+    void refreshRoomSnapshot()
 
     if ((previousRoomStatus === 'waiting' || state.status === 'waiting') && ready && state.player_count === 2 && state.ready_count === 2) {
       setNotice('Syncing with your opponent…')
@@ -5082,21 +5253,12 @@ export function OneVsOnePanel(props: {
     if (!canStartRound || !isQuizRound(currentRound) || quizLocked) return
 
     const handleQuizKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
-
-      const key = event.key
-      if (key >= '1' && key <= '4') {
-        const index = parseInt(key) - 1
-        if (currentRound.choices && index < currentRound.choices.length) {
-          event.preventDefault()
-          submitQuizAnswer(index)
-        }
-      }
+      const index = duelAnswerShortcut(event, currentRound.choices.length)
+      if (index !== null) submitQuizAnswer(index)
     }
 
-    window.addEventListener('keydown', handleQuizKeyDown)
-    return () => window.removeEventListener('keydown', handleQuizKeyDown)
+    window.addEventListener('keydown', handleQuizKeyDown, true)
+    return () => window.removeEventListener('keydown', handleQuizKeyDown, true)
   }, [room, currentRound, canStartRound, quizLocked, submitQuizAnswer])
 
   // Keyboard shortcuts for bot 1v1 quiz answers.
@@ -5107,24 +5269,12 @@ export function OneVsOnePanel(props: {
     if (!isQuizRound(currentBotRound)) return
 
     const handleBotQuizKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return
-
-      const keyNumber = Number.parseInt(event.key, 10)
-      const codeNumber = event.code.startsWith('Digit') || event.code.startsWith('Numpad')
-        ? Number.parseInt(event.code.replace(/\D/g, ''), 10)
-        : Number.NaN
-      const choiceNumber = Number.isFinite(keyNumber) ? keyNumber : codeNumber
-      if (!Number.isInteger(choiceNumber)) return
-      const choiceIndex = choiceNumber - 1
-      if (choiceIndex < 0 || choiceIndex >= currentBotRound.choices.length) return
-
-      event.preventDefault()
-      submitBotQuizAnswer(choiceIndex)
+      const index = duelAnswerShortcut(event, currentBotRound.choices.length)
+      if (index !== null) submitBotQuizAnswer(index)
     }
 
-    window.addEventListener('keydown', handleBotQuizKeyDown)
-    return () => window.removeEventListener('keydown', handleBotQuizKeyDown)
+    window.addEventListener('keydown', handleBotQuizKeyDown, true)
+    return () => window.removeEventListener('keydown', handleBotQuizKeyDown, true)
   }, [botMatch, quizLocked, submitBotQuizAnswer])
 
   useEffect(() => {
@@ -5139,12 +5289,12 @@ export function OneVsOnePanel(props: {
     const remainingMs = quizRoundTimeLimitMs - elapsedMs
 
     if (remainingMs <= 0) {
-      void triggerAutoForfeit(roundKey, 'blaster')
+      void triggerAutoForfeit(roundKey)
       return
     }
 
     const timer = window.setTimeout(() => {
-      void triggerAutoForfeit(roundKey, 'blaster')
+      void triggerAutoForfeit(roundKey)
     }, remainingMs)
 
     return () => window.clearTimeout(timer)
@@ -5318,6 +5468,14 @@ export function OneVsOnePanel(props: {
   }, [botMatch, matchedPairIds.length, matchingRoundPoints, matchingSubmitted])
 
   const leaveRoom = useCallback(() => {
+    activeRoomIdRef.current = null
+    liveRoomRef.current = null
+    invalidateRoomSync()
+    setReadyPending(false)
+    setMovePending(false)
+    setLeaving(false)
+    setSyncIssue('')
+    setSpectatorCount(0)
     initializedRoundKeyRef.current = ''
     autoForfeitRoundKeyRef.current = ''
     roundStartedAtRef.current = 0
@@ -5353,7 +5511,7 @@ export function OneVsOnePanel(props: {
     activityBootstrappedRef.current = false
     setError('')
     setNotice('')
-  }, [])
+  }, [invalidateRoomSync])
 
   const exitBotMatch = useCallback(() => {
     if (botAnswerTimerRef.current !== null) {
@@ -5380,23 +5538,31 @@ export function OneVsOnePanel(props: {
   }, [])
 
   const confirmLeaveMatch = async () => {
+    if (leaving) return
     if (!room || room.status !== 'in_progress' || isSpectator) {
       leaveRoom()
       return
     }
     const confirmed = await confirmAction({
       title: 'Leave match?',
-      description: 'The match continues while you decide. Leaving now counts as a forfeit.',
+      description: 'The match continues while you decide. Leaving early can count as a forfeit.',
       cancel: 'Keep playing',
       action: 'Forfeit match',
     })
     if (!confirmed || activeRoomIdRef.current !== roomId || liveRoomRef.current?.status !== 'in_progress') return
-    if (supabase && roomId) {
+    if (supabase && roomId && !readOnlyPreview) {
+      setLeaving(true)
       const { error: rpcError } = await supabase.rpc('forfeit_1v1_match', { p_room_id: roomId })
+        .abortSignal(AbortSignal.timeout(10000))
+      if (activeRoomIdRef.current !== roomId) return
+      setLeaving(false)
       if (rpcError) {
         setError(rpcError.message || 'Could not forfeit match.')
+        void refreshRoomSnapshot()
+        return
       }
     }
+    if (room.is_public) announcePublicRooms()
     leaveRoom()
   }
 
@@ -5418,33 +5584,37 @@ export function OneVsOnePanel(props: {
   }, [currentUserId])
 
   const leaveCurrentRoom = async () => {
-    if (!room || !roomId) {
+    if (leaving || readyPending || lobbySettingsSaving) return
+    if (!room || !roomId || readOnlyPreview || room.status === 'cancelled' || !myPlayer) {
       leaveRoom()
       return
     }
-
     if (room.status === 'in_progress') {
       await confirmLeaveMatch()
       return
     }
 
-    await cancelOutgoingPendingInviteForRoom(roomId)
-
+    setLeaving(true)
+    if (room.status === 'waiting' && room.host_user_id === currentUserId && !room.is_public) {
+      void cancelOutgoingPendingInviteForRoom(roomId)
+    }
     if (supabase) {
       const { error: rpcError } = await supabase.rpc('leave_1v1_room', { p_room_id: roomId })
-      if (rpcError) {
+        .abortSignal(AbortSignal.timeout(10000))
+      if (activeRoomIdRef.current !== roomId) return
+      setLeaving(false)
+      if (rpcError && room.status !== 'completed' && !/room not found/i.test(rpcError.message)) {
         setError(rpcError.message || 'Could not leave room.')
+        void refreshRoomSnapshot()
         return
       }
     }
-
+    if (room.is_public && room.status === 'waiting') announcePublicRooms()
     leaveRoom()
-    await loadPublicRooms()
-    setNotice('Left room.')
   }
 
   const deleteRoomById = useCallback(async (targetRoomId: string, options?: { skipConfirm?: boolean; quiet?: boolean }) => {
-    if (!supabase || !targetRoomId) return
+    if (readOnlyPreview || !supabase || !targetRoomId || deletingRoomId) return
     if (!options?.skipConfirm) {
       const confirmed = await confirmAction({
         title: 'Delete room?',
@@ -5475,11 +5645,12 @@ export function OneVsOnePanel(props: {
       leaveRoom()
     }
 
+    announcePublicRooms()
     await loadPublicRooms()
     if (!options?.quiet) {
       setNotice('Room deleted.')
     }
-  }, [confirmAction, leaveRoom, loadPublicRooms, roomId])
+  }, [announcePublicRooms, confirmAction, deletingRoomId, leaveRoom, loadPublicRooms, roomId])
 
   const roomPlayerRowsSorted = useMemo(() => {
     if (room?.status === 'completed' && results.length > 0) {
@@ -5492,13 +5663,50 @@ export function OneVsOnePanel(props: {
     })
   }, [players, results, room?.status])
 
-  const myResultRow = useMemo(() => roomPlayerRowsSorted.find((entry) => entry.user_id === currentUserId) || null, [currentUserId, roomPlayerRowsSorted])
-  const opponentResultRow = useMemo(() => roomPlayerRowsSorted.find((entry) => entry.user_id !== currentUserId) || null, [currentUserId, roomPlayerRowsSorted])
+  const firstPlayerId = isSpectator ? players[0].user_id : currentUserId
+  const myResultRow = useMemo(() => roomPlayerRowsSorted.find((entry) => entry.user_id === firstPlayerId) || null, [firstPlayerId, roomPlayerRowsSorted])
+  const opponentResultRow = useMemo(() => roomPlayerRowsSorted.find((entry) => entry.user_id !== firstPlayerId) || null, [firstPlayerId, roomPlayerRowsSorted])
 
   const lobbyReadyCount = players.filter((player) => player.is_ready).length
   const lobbyPlayerCount = players.length
   const isRoomHost = Boolean(room && room.host_user_id === currentUserId)
-  const canHostChangeLobbyMode = Boolean(room && room.status === 'waiting' && isRoomHost)
+  const canHostChangeLobbyMode = Boolean(room && room.status === 'waiting' && isRoomHost && myPlayer)
+  const pendingInviteRoomId = canHostChangeLobbyMode && roomId === inviteRoomId && !opponentPlayer && !closedInvite ? roomId : null
+  useEffect(() => {
+    const client = supabase
+    if (readOnlyPreview || !client || !pendingInviteRoomId) return
+    // Declining an invitation changes the invite, not the waiting room.
+    const controller = new AbortController()
+    const checkStatus = (row: Record<string, unknown>) => {
+      if (controller.signal.aborted || activeRoomIdRef.current !== pendingInviteRoomId
+        || row.room_id !== pendingInviteRoomId || row.sender_user_id !== currentUserId) return
+      const expired = row.status === 'expired' || (row.status === 'pending' && Date.parse(String(row.expires_at)) <= Date.now())
+      if (expired || row.status === 'declined' || row.status === 'cancelled') {
+        setClosedInvite(expired ? 'Invitation expired' : row.status === 'declined' ? 'Invitation declined' : 'Invitation cancelled')
+        setShowChangeModeModal(false)
+        setNotice('')
+      }
+    }
+    const refresh = async () => {
+      if (document.hidden) return
+      const { data } = await client.from('duel_invites').select('room_id,sender_user_id,status,expires_at')
+        .eq('room_id', pendingInviteRoomId).eq('sender_user_id', currentUserId).abortSignal(controller.signal).maybeSingle()
+      if (data) checkStatus(data)
+    }
+    const channel = client.channel('duel-sent-' + pendingInviteRoomId)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'duel_invites', filter: 'room_id=eq.' + pendingInviteRoomId },
+        ({ new: row }) => checkStatus(row))
+      .subscribe()
+    void refresh()
+    const timer = window.setInterval(refresh, 15000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      void client.removeChannel(channel)
+    }
+  }, [currentUserId, pendingInviteRoomId])
   const roomRuleLabel = room ? formatDuelRoomRuleLabel(room) : ''
   const roomCategoryLabel = room ? duelCategoryLabel(room.category) : ''
   const lobbyEditRuleLabel = lobbyEditGameType === 'connect4'
@@ -5597,7 +5805,9 @@ export function OneVsOnePanel(props: {
   const blasterMatchProgressPercent = blasterMode === 'death'
     ? 100
     : Math.max(0, Math.min(100, (blasterMatchRemainingMs / Math.max(1, blasterDurationSeconds * 1000)) * 100))
-  const scoreGap = (myPlayer?.score || 0) - (opponentPlayer?.score || 0)
+  const leftBlasterPlayer = isSpectator ? players[0] : myPlayer
+  const rightBlasterPlayer = isSpectator ? players[1] : opponentPlayer
+  const scoreGap = (leftBlasterPlayer?.score || 0) - (rightBlasterPlayer?.score || 0)
   const tugPercent = Math.max(2, Math.min(98, 50 + (scoreGap / effectiveBlasterRopeLimit) * 50))
   const tugVisualWidthPercent = blasterSuddenDeathActive ? 54 : 100
   const tugVisualStartPercent = blasterSuddenDeathActive ? (100 - tugVisualWidthPercent) / 2 : 0
@@ -5735,7 +5945,7 @@ export function OneVsOnePanel(props: {
   const blasterMotionRoomId = blasterBotMotionActive ? botMatch?.id || '' : room?.id || ''
   const blasterMotionRoomStatus = botMatchInProgress ? 'in_progress' : room?.status || null
   const blasterMotionGameType = blasterBotMotionActive ? 'blaster' : room?.game_type || null
-  const blasterMotionCanStart = blasterBotMotionActive || canStartRound
+  const blasterMotionCanStart = blasterBotMotionActive || canViewRound
 
   useEffect(() => {
     if (!room || room.status !== 'in_progress' || room.game_type !== 'blaster') return
@@ -5755,6 +5965,8 @@ export function OneVsOnePanel(props: {
     }
 
     const activeBlasterRoom = Boolean(
+      !readOnlyPreview &&
+      !isSpectator &&
       ropeBlasterWorkerUrl &&
       isSignedIn &&
       currentUserId &&
@@ -5879,6 +6091,7 @@ export function OneVsOnePanel(props: {
     currentUserId,
     currentUsername,
     isSignedIn,
+    isSpectator,
     room?.game_type,
     room?.started_at,
     room?.status,
@@ -6213,19 +6426,10 @@ export function OneVsOnePanel(props: {
   }, [canStartRound, currentRound, hudNow, matchingSubmitted, room, roundStartedAt])
   const matchingRoundRemainingSeconds = matchingRoundRemainingMs > 0 ? Math.ceil(matchingRoundRemainingMs / 1000) : 0
 
-  const myDisplayName = usernameByUserId[currentUserId] || currentUsername || 'You'
-  const opponentDisplayName = opponentResultRow
-    ? usernameByUserId[opponentResultRow.user_id] || `User ${opponentResultRow.user_id.slice(0, 8)}`
-    : opponentPlayer
-      ? usernameByUserId[opponentPlayer.user_id] || `User ${opponentPlayer.user_id.slice(0, 8)}`
-      : 'Opponent'
-  const roomHostDisplayName = room
-    ? usernameByUserId[room.host_user_id]
-      || publicRoomHostNames[room.host_user_id]
-      || (room.host_user_id === currentUserId ? (currentUsername || 'Host') : `User ${room.host_user_id.slice(0, 8)}`)
-    : 'Host'
-  const roomDisplayName = formatRoomName(roomHostDisplayName)
-  // const canDeleteCurrentRoom = Boolean(room && (room.host_user_id === currentUserId || isOwner))
+  const myDisplayName = getPlayerName(currentUserId, 'You')
+  const opponentId = opponentResultRow?.user_id || opponentPlayer?.user_id
+  const opponentDisplayName = opponentId ? getPlayerName(opponentId, 'Opponent') : 'Opponent'
+  const roomDisplayName = formatRoomName(room ? getPlayerName(room.host_user_id, 'Host') : 'Host')
   const topCurrentStreakEntry = streakLeaderboard.length > 0 ? streakLeaderboard[0] : null
   const topCurrentStreakUserId = topCurrentStreakEntry ? topCurrentStreakEntry.user_id : null
   const topCurrentStreakValue = topCurrentStreakEntry ? topCurrentStreakEntry.current_win_streak : 0
@@ -6240,8 +6444,7 @@ export function OneVsOnePanel(props: {
     selectedDuelProfile
     && topCurrentStreakUserId
     && selectedDuelProfile.user_id === topCurrentStreakUserId
-    && selectedDuelProfile.all.currentStreak > 1
-    && selectedDuelProfile.all.currentStreak === topCurrentStreakValue,
+    && topCurrentStreakValue > 1,
   )
   const selectedDuelProfileActivity = selectedDuelProfile
     ? describeDuelProfileCurrentActivity(selectedDuelProfile.currentActivity)
@@ -6430,7 +6633,7 @@ export function OneVsOnePanel(props: {
     }
 
     players.forEach((player) => {
-      const username = usernameByUserId[player.user_id] || `User ${player.user_id.slice(0, 8)}`
+      const username = getPlayerName(player.user_id, 'A player')
       const previous = previousByUserId.get(player.user_id)
       if (!previous) {
         updates.push(`${username} joined the room.`)
@@ -6447,7 +6650,7 @@ export function OneVsOnePanel(props: {
 
     previousPlayers.forEach((player) => {
       if (nextByUserId.has(player.user_id)) return
-      const username = usernameByUserId[player.user_id] || `User ${player.user_id.slice(0, 8)}`
+      const username = getPlayerName(player.user_id, 'A player')
       updates.push(`${username} left the room.`)
     })
 
@@ -6468,15 +6671,15 @@ export function OneVsOnePanel(props: {
 
     previousPlayersRef.current = players
     previousRoomStatusRef.current = room.status
-  }, [inRoom, players, room, usernameByUserId])
+  }, [inRoom, players, room, getPlayerName])
 
   useEffect(() => {
-    if (!room || room.status !== 'completed') return
+    if (!roomId || currentRoomStatus !== 'completed') return
+    // A finishing move can arrive before the results. Only reconcile once
+    // on the transition, never in response to every new snapshot object.
     void loadDuelLeaderboards()
-    void loadPublicRooms()
-    // Refresh room to get updated player states (is_ready reset after game ends)
     void refreshRoomSnapshot()
-  }, [loadDuelLeaderboards, loadPublicRooms, room, refreshRoomSnapshot])
+  }, [currentRoomStatus, loadDuelLeaderboards, refreshRoomSnapshot, roomId])
 
   useEffect(() => {
     if (!selectedDuelProfileUserId) return
@@ -6534,14 +6737,14 @@ export function OneVsOnePanel(props: {
   return (
     <div className="onevone-wrap">
       {confirmation}
+      {syncIssue && <p role="status" className="duel-sync-issue">{syncIssue}</p>}
+      {error && !lockGameSetupPageScroll && <p role="alert" className="duel-error">{error}</p>}
       {isJoiningRoom ? (
         <div className="card onevone-card onevone-joining-card">
-          <h2>Joining 1v1 Room…</h2>
-          <p className="muted">Loading the invite room now. You should be moved into the lobby as soon as it syncs.</p>
+          <h2 role="status">Opening room…</h2>
           <div className="actions-row">
-            <button className="primary" type="button" onClick={() => void refreshRoomSnapshot()}>
-              Retry Join
-            </button>
+            {syncIssue && <button className="primary" type="button" onClick={() => void refreshRoomSnapshot()}>Retry</button>}
+            <button className="secondary" type="button" onClick={leaveRoom}>Back to lobby</button>
           </div>
         </div>
       ) : connect4BotMatch ? (
@@ -6948,39 +7151,19 @@ export function OneVsOnePanel(props: {
           <div className="onevone-lobby-layout">
             <aside className="onevone-leaderboard-rail">
               <div className="card onevone-card onevone-rail-card">
-	                <div className="onevone-rail-head">
-	                  <h3>Class 1v1 Leaderboard</h3>
-	                  <div className="segmented compact-segmented onevone-rail-mode">
-                    <button
-                      type="button"
-                      className={duelStatsMode === 'all' ? 'seg active compact-seg' : 'seg compact-seg'}
-                      onClick={() => setDuelStatsMode('all')}
-                    >
-                      All
-                    </button>
-                    <button
-                      type="button"
-                      className={duelStatsMode === 'matching' ? 'seg active compact-seg' : 'seg compact-seg'}
-                      onClick={() => setDuelStatsMode('matching')}
-                    >
-                      Matching
-                    </button>
-                    <button
-                      type="button"
-                      className={duelStatsMode === 'quiz' ? 'seg active compact-seg' : 'seg compact-seg'}
-                      onClick={() => setDuelStatsMode('quiz')}
-                    >
-                      Quiz
-	                    </button>
-                    <button
-                      type="button"
-                      className={duelStatsMode === 'blaster' ? 'seg active compact-seg' : 'seg compact-seg'}
-                      onClick={() => setDuelStatsMode('blaster')}
-                    >
-                      Blaster
-                    </button>
-	                  </div>
-	                </div>
+                <div className="onevone-rail-head">
+                  <h3>Class 1v1 Leaderboard</h3>
+                  <div className="segmented compact-segmented onevone-rail-mode" role="group"
+                    aria-label="1v1 rankings by game" data-connect-four={connect4Enabled}>
+                    {duelStatsModes.map(mode => (mode !== 'connect4' || connect4Enabled) && (
+                      <button key={mode} type="button" aria-pressed={duelStatsMode === mode}
+                        className={duelStatsMode === mode ? 'seg active compact-seg' : 'seg compact-seg'}
+                        onClick={() => setDuelStatsMode(mode)}>
+                        {duelStatsLabels[mode]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
 	                <div className="onevone-rail-spotlight">
 	                  <p className="muted tiny">Biggest Current Streak</p>
@@ -7124,7 +7307,7 @@ export function OneVsOnePanel(props: {
                   <button
                     className="primary onevone-create-button"
                     type="button"
-                    onClick={() => setShowCreateRoomModal(true)}
+                    onClick={() => { setError(''); setNotice(''); setShowCreateRoomModal(true) }}
                     disabled={loading || !supabase}
                   >
                     <ActivityIcon name="room" />
@@ -7145,6 +7328,7 @@ export function OneVsOnePanel(props: {
                     className="secondary onevone-invite-cta onevone-bot-cta"
                     type="button"
                     onClick={() => openBotSetupModal()}
+                    disabled={loading}
                   >
                     <ActivityIcon name="bot" />
                     <span>1v1 Versus Bot</span>
@@ -7152,13 +7336,13 @@ export function OneVsOnePanel(props: {
                   </button>
                   <form className="onevone-join-block" onSubmit={event => {
                     event.preventDefault()
-                    void joinByCode()
+                    void joinRoom()
                   }}>
                     <label htmlFor="private-room-code">Join private room</label>
                     <div className="onevone-join-row">
                       <input
                         id="private-room-code" value={joinCodeInput} inputMode="numeric" enterKeyHint="go"
-                        autoComplete="off" required aria-invalid={Boolean(joinCodeError)}
+                        autoComplete="off" required disabled={loading} aria-invalid={Boolean(joinCodeError)}
                         aria-describedby={joinCodeError ? 'join-code-error' : undefined}
                         onChange={event => {
                           setJoinCodeInput(event.target.value.replace(/\D/g, '').slice(0, 6))
@@ -7166,52 +7350,60 @@ export function OneVsOnePanel(props: {
                         }}
                         placeholder="6-digit code" aria-label="Private room code"
                       />
-                      <button className="primary" type="submit" disabled={loading || !supabase}>Join</button>
+                      <button className="primary" type="submit" disabled={loading || !supabase}>{joiningTarget === 'code' ? 'Joining…' : 'Join'}</button>
                     </div>
                     {joinCodeError && <p id="join-code-error" className="bad" role="alert">{joinCodeError}</p>}
                   </form>
                 </div>
               </div>
 
-              <div className="card onevone-card">
+              <div className="card onevone-card duel-browser">
                 <div className="onevone-list-head">
                   <h3>Public Rooms {publicRooms.length > 0 ? `(${publicRooms.length})` : ''}</h3>
-                  <button className="secondary" onClick={() => void loadPublicRooms()} disabled={loading || !supabase}>
+                  <button className="secondary" onClick={() => void loadPublicRooms()} disabled={loading || publicRoomsBusy || !supabase}>
                     Refresh
                   </button>
                 </div>
-                {publicRooms.length === 0 ? <p className="muted">No public rooms available right now.</p> : null}
+                {publicRoomsError ? <p className="bad" role="alert">{publicRoomsError}</p> :
+                  publicRooms.length === 0 && <p className="muted" role="status">
+                    {!activeDuelClassId ? 'Join a class to see public rooms.' : !publicRoomsChecked ? 'Checking for open rooms…' : 'No open rooms in your class. Create a public room to start a match.'}
+                  </p>}
                 <div className="onevone-public-list">
                   {publicRooms.map((item) => {
                     const isActive = item.status === 'in_progress'
                     const hasPlayers = item.player_count > 0
                     const playersList = item.players || []
-                    const canDeleteRoom = item.host_user_id === currentUserId || isOwner
+                    const canDeleteRoom = isOwner || (!isActive && item.host_user_id === currentUserId)
+                    // A host who left an occupied waiting room keeps the host
+                    // role, but must reclaim an open seat via join_1v1_room.
+                    const isMember = playersList.some(player => player.user_id === currentUserId)
                     const canJoin = item.player_count < 2 && !isActive
                     const canSpectate = hasPlayers && isActive
 
                     // Build player display
                     const playerDisplay = playersList.map(p => p.display_name).join(' vs ') || 'Waiting for players'
-                    const statusLabel = isActive ? 'Live' : 'Waiting'
+                    const statusLabel = isActive ? 'Live' : canJoin ? 'Open' : 'Full'
 
                     return (
                       <div key={item.id} className={`onevone-public-item ${isActive ? 'active-room' : ''}`}>
                         <div>
                           <strong>{playerDisplay}</strong>
                           <p className="muted tiny">
-                            {statusLabel} • {duelGameTypeLabels[item.game_type]} • {item.category.toUpperCase()} • {formatDuelRoomRuleLabel(item)}
+                            {duelGameTypeLabels[item.game_type]} · {duelCategoryLabel(item.category)} · {formatDuelRoomRuleLabel(item)}
                           </p>
+                          <small className="duel-room-state" data-open={canJoin || isActive}>
+                            <span>{statusLabel} · {item.player_count}/2 players</span>
+                            <RoomOpened value={item.created_at} />
+                          </small>
                         </div>
                         <div className="onevone-public-actions">
-                          {canSpectate ? (
-                            <button className="primary" onClick={() => void joinPublicRoom(item.id, true)} disabled={loading}>
-                              Spectate
-                            </button>
-                          ) : (
-                            <button className="primary" onClick={() => void joinPublicRoom(item.id)} disabled={loading || !canJoin}>
-                              Join
-                            </button>
-                          )}
+                          <button
+                            className="primary"
+                            onClick={() => canSpectate ? enterFreshRoom(item.id) : void joinRoom(item.id)}
+                            disabled={loading || Boolean(deletingRoomId) || !(canJoin || canSpectate || isMember)}
+                          >
+                            {joiningTarget === item.id ? 'Joining…' : isMember ? 'Rejoin' : canSpectate ? 'Spectate' : canJoin ? 'Join' : 'Full'}
+                          </button>
                           {canDeleteRoom ? (
                             <button
                               className="secondary"
@@ -7236,7 +7428,7 @@ export function OneVsOnePanel(props: {
       {!inRoom && showCreateRoomModal ? (
         <StudioOverlay title="Create a room"
           className="profile-modal-overlay game-setup-overlay"
-          dismiss={() => setShowCreateRoomModal(false)}
+          dismiss={() => { if (!loading) setShowCreateRoomModal(false) }}
         >
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
             <h3>Create Room</h3>
@@ -7271,6 +7463,9 @@ export function OneVsOnePanel(props: {
                   Private (Code)
                 </button>
               </div>
+              <p className="duel-visibility">
+                {isPublicRoom ? 'Classmates can join an open seat or watch a live match.' : 'Share the code with a classmate. This match stays off the public list.'}
+              </p>
             </div>
             <div className="game-control" role="group" aria-label="Category">
               <h4>Category</h4>
@@ -7397,12 +7592,13 @@ export function OneVsOnePanel(props: {
                 </div>
               </>
             ) : null}
+            {error && <p role="alert" className="bad">{error}</p>}
             <div className="actions-row">
               <button className="secondary cancel-button" type="button" onClick={() => setShowCreateRoomModal(false)} disabled={loading}>
                 Cancel
               </button>
               <button className="primary" type="button" onClick={createRoom} disabled={loading || !supabase}>
-                Create Room
+                {loading ? 'Creating…' : 'Create Room'}
               </button>
             </div>
 	          </div>
@@ -7594,6 +7790,7 @@ export function OneVsOnePanel(props: {
             ) : null}
 
             <p className="muted tiny onevone-change-mode-note">Saving changes resets both ready checks so the match starts with the new settings.</p>
+            {error && <p role="alert" className="bad">{error}</p>}
             <div className="actions-row onevone-change-mode-actions">
               <button
                 className="secondary cancel-button"
@@ -7848,6 +8045,7 @@ export function OneVsOnePanel(props: {
                 </div>
               </section>
             </div>
+            {error && <p role="alert" className="bad">{error}</p>}
             <div className="actions-row onevone-bot-setup-actions">
               <div className="onevone-bot-start-summary">
                 <strong>{botSetupDifficultyOption.label} · {duelGameTypeLabels[inviteGameType]}</strong>
@@ -7883,6 +8081,7 @@ export function OneVsOnePanel(props: {
                 Close
               </button>
             </div>
+            {error && <p role="alert" className="bad">{error}</p>}
             <div className="onevone-invite-modal-body">
               <div className="onevone-invite-settings">
                 <div className="game-control" role="group" aria-label="Game Mode">
@@ -8042,6 +8241,7 @@ export function OneVsOnePanel(props: {
                 <p className="invite-summary" aria-live="polite">
                   {inviteGameLabel}{inviteGameType !== 'connect4' && ' · ' + inviteCategoryLabel} · {botSetupRuleLabel}
                   {inviteGameType === 'blaster' && ' · ' + botSetupAssistLabel}
+                  <span className="duel-visibility">Only your invitee can join. Classmates can watch once the match starts.</span>
                 </p>
                 <div className="onevone-online-list">
                   {onlineInviteUsers.length === 0 ? (
@@ -8080,7 +8280,17 @@ export function OneVsOnePanel(props: {
 
       {inRoom && room ? (
         <>
-          {room.status !== 'completed' && room.status !== 'waiting' ? (
+          {room.status === 'cancelled' || (closedInvite && room.id === inviteRoomId && room.status === 'waiting') ? (
+            <div className="card onevone-card duel-closed">
+              <div role="status">
+                <StudioIcon name={closedInvite ? 'mail' : 'duel'} />
+                <h2>{closedInvite || 'Room closed'}</h2>
+                <p>Return to the lobby to join another game or start a new room.</p>
+              </div>
+              <button className="primary" type="button" disabled={leaving || readyPending || lobbySettingsSaving}
+                onClick={() => void leaveCurrentRoom()}><StudioIcon name="back" />Back to 1v1 lobby</button>
+            </div>
+          ) : room.status === 'in_progress' ? (
             <>
               <h2>{roomDisplayName} · 1v1 {duelGameTypeLabels[room.game_type]}</h2>
               {activityLog.length > 0 ? (
@@ -8099,7 +8309,7 @@ export function OneVsOnePanel(props: {
             </>
           ) : null}
 
-          {room.status === 'waiting' ? (
+          {room.status === 'waiting' && !closedInvite ? (
             <div className="onevone-waiting-room">
               <div className="onevone-waiting-title">
                 <h2>1v1 {duelGameTypeLabels[room.game_type]}</h2>
@@ -8108,13 +8318,20 @@ export function OneVsOnePanel(props: {
                   <span>{roomRuleLabel}</span>
                   <span>{lobbyPlayerCount}/2 players</span>
                   {canHostChangeLobbyMode && (
-                    <button className="secondary onevone-change-mode-button" type="button" onClick={openChangeModeModal}>
+                    <button className="secondary onevone-change-mode-button" type="button" onClick={openChangeModeModal} disabled={readyPending || leaving}>
                       Change mode
                     </button>
                   )}
                 </div>
-                {isRoomHost && !room.is_public && room.join_code && (
-                  <PrivateRoomCode key={room.id} code={room.join_code} />
+                {room.is_public && (
+                  <p className="duel-visibility">Public room · <RoomOpened value={room.created_at} /></p>
+                )}
+                {room.id === inviteRoomId && (
+                  <p className="duel-visibility">Invite only. Classmates can watch once the match starts.</p>
+                )}
+                {isRoomHost && room.id !== inviteRoomId && !room.is_public && room.join_code && (
+                  <PrivateRoomCode key={room.id} code={room.join_code}
+                    onShare={props.onShareCode && !opponentPlayer ? code => props.onShareCode?.(duelGameTypeLabels[room.game_type], code) : undefined} />
                 )}
               </div>
 
@@ -8140,16 +8357,25 @@ export function OneVsOnePanel(props: {
                   <span className="onevone-player-slot-label">Opponent</span>
                   {opponentPlayer ? (
                     <>
-                      {renderDuelPlayerAvatar(opponentPlayer.user_id, usernameByUserId[opponentPlayer.user_id] || 'Player')}
-                      <span className="onevone-player-slot-name">
-                        {usernameByUserId[opponentPlayer.user_id] || 'Player'}
-                      </span>
+                      <button type="button" className="duel-opponent" aria-label={'View ' + getPlayerName(opponentPlayer.user_id, 'opponent') + '’s profile'}
+                        onClick={() => {
+                          if (duelProfileByUserId[opponentPlayer.user_id]) setSelectedDuelProfileUserId(opponentPlayer.user_id)
+                          else props.onOpenProfile?.(opponentPlayer.user_id)
+                        }}>
+                        {renderDuelPlayerAvatar(opponentPlayer.user_id, getPlayerName(opponentPlayer.user_id, 'Player'))}
+                        <span className="onevone-player-slot-name">{getPlayerName(opponentPlayer.user_id, 'Player')}</span>
+                      </button>
                       <span className={`onevone-player-slot-status ${opponentPlayer.is_ready ? 'ready' : ''}`}>
                         {opponentPlayer.is_ready ? 'Ready' : 'Waiting'}
                       </span>
                     </>
                   ) : (
-                    <span className="onevone-player-slot-empty">Waiting...</span>
+                    <>
+                      <span className="onevone-player-slot-avatar-frame duel-vacant" aria-hidden="true">
+                        <StudioIcon name="person" />
+                      </span>
+                      <span className="onevone-player-slot-empty">Open spot</span>
+                    </>
                   )}
                 </div>
               </div>
@@ -8163,11 +8389,12 @@ export function OneVsOnePanel(props: {
                 <div className="onevone-waiting-buttons">
                   <button 
                     className={`primary ${myPlayer?.is_ready ? 'ready' : ''}`}
+                    disabled={readyPending || leaving || !myPlayer || lobbySettingsSaving}
                     onClick={() => void setReady(!myPlayer?.is_ready)}
                   >
-                    {myPlayer?.is_ready ? 'Ready!' : 'Ready Up'}
+                    {readyPending ? 'Saving…' : myPlayer?.is_ready ? 'Unready' : 'Ready Up'}
                   </button>
-                  <button className="secondary" onClick={() => void leaveCurrentRoom()}>Leave</button>
+                  <button className="secondary" type="button" disabled={leaving || readyPending || lobbySettingsSaving} onClick={() => void leaveCurrentRoom()}>{leaving ? 'Leaving…' : 'Leave'}</button>
                 </div>
                 <div className="onevone-waiting-chat">
                   <div className="onevone-waiting-chat-head">
@@ -8238,11 +8465,11 @@ export function OneVsOnePanel(props: {
                   </div>
                 ) : null}
 
-                {!countdownActive && !canStartRound ? (
-                  <p className="muted">Waiting for round sync...</p>
+                {!countdownActive && !canViewRound ? (
+                  <p className="muted" role="status">{recoveringRound ? 'Restoring the last confirmed round…' : 'Waiting for the next round…'}</p>
                 ) : null}
 
-                {canStartRound && isQuizRound(currentRound) ? (
+                {canViewRound && isQuizRound(currentRound) ? (
                   isSpectator ? (
                     <div className="card quiz-card speed-session-card onevone-quiz-card spectating-card">
                       <h3>{currentRound.prompt}</h3>
@@ -8254,7 +8481,7 @@ export function OneVsOnePanel(props: {
                           </div>
                         ))}
                       </div>
-                      <p className="muted tiny" style={{ marginTop: '12px' }}>👁️ Watching {getPlayerName(players[0]?.user_id, 'Player')} and {getPlayerName(players[1]?.user_id, 'Player')} compete</p>
+                      <p className="muted tiny">Watching {getPlayerName(players[0]?.user_id, 'Player 1')} vs {getPlayerName(players[1]?.user_id, 'Player 2')}</p>
                     </div>
                   ) : (
                   <div className="card quiz-card speed-session-card onevone-quiz-card">
@@ -8300,11 +8527,11 @@ export function OneVsOnePanel(props: {
                     </p>
                   </div>
                 ) : null}
-                {canStartRound && isMatchingRound(currentRound) ? (
+                {canViewRound && isMatchingRound(currentRound) ? (
                   <div className="onevone-round onevone-match-round">
                     {isSpectator ? (
                       <div className="match-grid match-grid-session">
-                        {matchingCards.map((card) => (
+                        {spectatorCards.map((card) => (
                           <div
                             key={`spectate-match-card-${currentRound.round}-${card.id}`}
                             className={`match-card match-spectating`}
@@ -8350,13 +8577,13 @@ export function OneVsOnePanel(props: {
               <div className="blaster-session-shell onevone-blaster-shell">
                 {isSpectator && (
                   <div className="onevone-spectator-banner">
-                    <span>👁️ You are spectating</span>
-                    <span className="muted tiny">{players[0] ? usernameByUserId[players[0].user_id] || 'Player 1' : 'Player 1'} vs {players[1] ? usernameByUserId[players[1].user_id] || 'Player 2' : 'Player 2'}</span>
+                    <span>Watching</span>
+                    <span className="muted tiny">{players[0] ? getPlayerName(players[0].user_id, 'Player 1') : 'Player 1'} vs {players[1] ? getPlayerName(players[1].user_id, 'Player 2') : 'Player 2'}</span>
                   </div>
                 )}
                 <div className="onevone-blaster-topbar">
                   <button className="secondary blaster-exit-button onevone-leave-button" onClick={() => void confirmLeaveMatch()}>
-                    {isSpectator ? 'Stop Spectating' : 'Leave Match'}
+                    {isSpectator ? 'Stop watching' : 'Leave match'}
                   </button>
                   <div className="onevone-blaster-title">
 	                    <span className="muted tiny">Rope Blaster</span>
@@ -8365,7 +8592,7 @@ export function OneVsOnePanel(props: {
 	                      {blasterSuddenDeathActive ? ' · Overtime' : ''}
 	                      {blasterPowerupsEnabled ? ' · Power-ups' : ''}
                     </strong>
-	                    {ropeBlasterWorkerUrl ? (
+	                    {ropeBlasterWorkerUrl && !isSpectator ? (
 	                      <span className={`onevone-cloud-latency onevone-cloud-latency-${blasterCloudStatus}`}>
 	                        <span className="onevone-cloud-dot" />
 	                        Ping
@@ -8390,13 +8617,13 @@ export function OneVsOnePanel(props: {
                     </div>
                   ) : null}
                   <div className="onevone-tug-names">
-                    <span><small>You</small>{myDisplayName}</span>
+                    <span><small>{isSpectator ? 'Player 1' : 'You'}</small>{isSpectator ? getPlayerName(players[0].user_id, 'Player 1') : myDisplayName}</span>
                     <strong>{scoreGap === 0 ? 'Even' : scoreGap > 0 ? `+${scoreGap}` : `${scoreGap}`}</strong>
-                    <span><small>Opponent</small>{opponentDisplayName}</span>
+                    <span><small>{isSpectator ? 'Player 2' : 'Opponent'}</small>{isSpectator ? getPlayerName(players[1]?.user_id, 'Player 2') : opponentDisplayName}</span>
                   </div>
                   <div className="onevone-tug-track" style={tugTrackStyle} aria-label="Tug of war score pressure">
-                    <span className="onevone-tug-zone onevone-tug-zone-self">Your side</span>
-                    <span className="onevone-tug-zone onevone-tug-zone-opponent">Opponent</span>
+                    <span className="onevone-tug-zone onevone-tug-zone-self">{isSpectator ? 'Player 1' : 'Your side'}</span>
+                    <span className="onevone-tug-zone onevone-tug-zone-opponent">{isSpectator ? 'Player 2' : 'Opponent'}</span>
                     {blasterSuddenDeathActive ? (
                       <>
                         <span className="onevone-tug-short-window" aria-hidden />
@@ -8409,9 +8636,9 @@ export function OneVsOnePanel(props: {
                     <span className="onevone-tug-handle" style={tugHandleStyle} aria-hidden />
                   </div>
                   <div className="onevone-tug-scores">
-                    <span>{formatPoints(myPlayer?.score || 0)}</span>
+                    <span>{formatPoints(leftBlasterPlayer?.score || 0)}</span>
                     <span>{blasterSuddenDeathActive ? 'Sudden Rope' : 'Rope'} {blasterRopeRemainingPercent}%</span>
-                    <span>{formatPoints(opponentPlayer?.score || 0)}</span>
+                    <span>{formatPoints(rightBlasterPlayer?.score || 0)}</span>
                   </div>
                 </div>
 
@@ -8431,7 +8658,7 @@ export function OneVsOnePanel(props: {
                   </div>
                 ) : null}
 
-                {canStartRound && isBlasterRound(currentRound) ? (
+                {canViewRound && isBlasterRound(currentRound) ? (
                   <div className="onevone-blaster-arena">
 	                    <div className="onevone-blaster-prompt">
 	                      <p className="muted tiny">Blast the correct code section</p>
@@ -8579,7 +8806,7 @@ export function OneVsOnePanel(props: {
                           key={`connect4-drop-${columnIndex}`}
                           type="button"
                           className={`connect4-column-drop ${columnFull ? 'full' : ''}`}
-                          disabled={!connect4IsMyTurn || columnFull}
+                          disabled={movePending || !connect4IsMyTurn || columnFull}
                           onClick={() => void submitConnect4Move(columnIndex)}
                           aria-label={`Drop disc in column ${columnIndex + 1}`}
                         >
@@ -8592,7 +8819,7 @@ export function OneVsOnePanel(props: {
                     ariaLabel="Connect 4 board"
                     cellKeyPrefix="connect4-live"
                     state={connect4State}
-                    canDropColumn={(columnIndex) => connect4IsMyTurn && connect4State.board[0]?.[columnIndex] === null}
+                    canDropColumn={(columnIndex) => !movePending && connect4IsMyTurn && connect4State.board[0]?.[columnIndex] === null}
                     onDropColumn={(columnIndex) => void submitConnect4Move(columnIndex)}
                   />
                 </div>
@@ -8617,7 +8844,7 @@ export function OneVsOnePanel(props: {
               <div className="card onevone-card onevone-result-shell">
                 {isSpectator && (
                   <div className="onevone-spectator-banner spectator-results">
-                    <span>👁️ Match Complete</span>
+                    <span>Match complete</span>
                     <span className="muted tiny">You were spectating</span>
                   </div>
                 )}
@@ -8631,10 +8858,10 @@ export function OneVsOnePanel(props: {
                 >
                   {room.winner_user_id
                     ? isSpectator 
-                      ? `Winner: ${usernameByUserId[room.winner_user_id] || 'Player'}`
+                      ? `Winner: ${getPlayerName(room.winner_user_id, 'Player')}`
                       : room.winner_user_id === currentUserId
                       ? `Winner: ${myDisplayName}`
-                      : `Winner: ${usernameByUserId[room.winner_user_id] || opponentDisplayName}`
+                      : `Winner: ${getPlayerName(room.winner_user_id, opponentDisplayName)}`
                     : 'Result: Draw'}
                 </div>
                 {room.game_type === 'blaster' && myResultRow && opponentResultRow ? (
@@ -8656,7 +8883,7 @@ export function OneVsOnePanel(props: {
                 <div className="onevone-results-list">
                   {roomPlayerRowsSorted.map((entry) => {
                     const userId = entry.user_id
-                    const name = usernameByUserId[userId] || `User ${userId.slice(0, 8)}`
+                    const name = getPlayerName(userId, 'Player')
                     const isWinner = 'is_winner' in entry
                       ? Boolean((entry as DuelRoomResultRow).is_winner)
                       : room.winner_user_id === userId
@@ -8794,7 +9021,7 @@ export function OneVsOnePanel(props: {
                     <p className="leader-theme-pill">{supporterTierLabel[selectedDuelProfile.supporterTier]}</p>
                     {selectedProfileHasTopCurrentStreak ? (
                       <p className="leader-theme-pill onevone-top-streak-pill">
-                        Biggest current streak
+                        {duelStatsMode === 'all' ? 'Biggest current streak' : duelStatsLabels[duelStatsMode] + ' streak leader'}
                         <span className="onevone-streak-fire" aria-hidden> <ActivityIcon name="fire" /></span>
                       </p>
                     ) : null}
@@ -8804,6 +9031,14 @@ export function OneVsOnePanel(props: {
               <button className="secondary" type="button" onClick={() => setSelectedDuelProfileUserId(null)}>Close</button>
             </div>
 
+            {props.onMessage && selectedDuelProfileUserId && selectedDuelProfileUserId !== currentUserId && (
+              <button type="button" className="pm-profile-action" onClick={() => {
+                setSelectedDuelProfileUserId(null)
+                props.onMessage?.({
+                  id: selectedDuelProfileUserId, name: selectedDuelProfile.username, avatarUrl: selectedDuelProfile.avatarUrl,
+                })
+              }}><StudioIcon name="mail" />Message</button>
+            )}
             <div className="onevone-profile-grid">
               <div className="leader-profile-item">
                 <p className="leader-profile-label">Agency</p>
@@ -8833,7 +9068,7 @@ export function OneVsOnePanel(props: {
               </div>
             </div>
 
-            <div className="onevone-profile-record">
+            <div className="onevone-profile-record" data-connect-four={connect4Enabled}>
               <article className="leader-profile-stat">
                 <p className="leader-profile-label">1v1 Record</p>
                 <strong>{selectedDuelProfile.all.wins}-{selectedDuelProfile.all.losses}</strong>
@@ -8846,23 +9081,24 @@ export function OneVsOnePanel(props: {
                 <p className="leader-profile-label">Best Win Streak</p>
                 <strong>{selectedDuelProfile.all.bestStreak}</strong>
               </article>
-              <article className="leader-profile-stat">
-                <p className="leader-profile-label">Matching W-L</p>
-                <strong>{selectedDuelProfile.matching.wins}-{selectedDuelProfile.matching.losses}</strong>
-              </article>
-              <article className="leader-profile-stat">
-                <p className="leader-profile-label">Quiz W-L</p>
-                <strong>{selectedDuelProfile.quiz.wins}-{selectedDuelProfile.quiz.losses}</strong>
-              </article>
-              <article className="leader-profile-stat">
-                <p className="leader-profile-label">Blaster W-L</p>
-                <strong>{selectedDuelProfile.blaster.wins}-{selectedDuelProfile.blaster.losses}</strong>
-              </article>
+              {connect4Enabled && (
+                <article className="leader-profile-stat">
+                  <p className="leader-profile-label">Win rate</p>
+                  <strong>{selectedDuelProfile.all.matches
+                    ? Math.round(100 * selectedDuelProfile.all.wins / selectedDuelProfile.all.matches) + '%' : '—'}</strong>
+                </article>
+              )}
+              {duelRecordModes.map(mode => (mode !== 'connect4' || connect4Enabled) && (
+                <article key={mode} className="leader-profile-stat">
+                  <p className="leader-profile-label">{duelStatsLabels[mode]} W-L</p>
+                  <strong>{selectedDuelProfile[mode].wins}-{selectedDuelProfile[mode].losses}</strong>
+                </article>
+              ))}
             </div>
 
             {selectedProfileHasTopCurrentStreak ? (
               <div className="onevone-current-streak-banner">
-                Current Biggest Streak: {selectedDuelProfile.all.currentStreak}
+                {duelStatsMode === 'all' ? 'Top streak' : 'Top ' + duelStatsLabels[duelStatsMode] + ' streak'} · {topCurrentStreakValue}
                 <span className="onevone-streak-fire" aria-hidden> <ActivityIcon name="fire" /></span>
               </div>
             ) : null}
@@ -8870,8 +9106,7 @@ export function OneVsOnePanel(props: {
         </StudioOverlay>
       ) : null}
 
-      {error ? <p className="bad">{error}</p> : null}
-      {!error && notice ? <p className="good">{notice}</p> : null}
+      {!error && notice && !isJoiningRoom && room?.status !== 'cancelled' ? <p role="status" className="good">{notice}</p> : null}
     </div>
   )
 }

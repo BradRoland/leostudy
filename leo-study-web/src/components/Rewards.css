@@ -288,3 +288,12 @@ p.detail-unlock { justify-content: start; color: var(--s-mint); }
   .app-shell .studio-top:has(.account-read-trigger) .studio-controls { gap: 6px; }
   .app-shell .studio-top:has(.account-read-trigger) .leo-brand { font-size: 1rem; }
 }
+
+/* The player banner stays dark in both display modes. */
+.app-shell .member-print .profile-presence-pill {
+  background: #0d1122de;
+  -webkit-text-fill-color: currentColor;
+  font-weight: 550;
+  font-size: .74rem;
+}
+.app-shell .member-print .profile-presence-pill::before { width: 6px; height: 6px; box-shadow: none; }

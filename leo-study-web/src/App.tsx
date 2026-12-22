@@ -15,11 +15,15 @@ import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Analytics } from '@vercel/analytics/react'
 import './App.css'
 import './studio.css'
+import { appThemePresets, readableName } from './components/CustomizationThemes'
+import { Customization, type NameStyle, type NameStylePreset } from './components/Customization'
 import { loadLocalContentBundle, type ContentBankItem, type ScenarioBankItem, type ScenarioBankSubQuestion, type ScenarioTrainingSection } from './content'
 import { useOwner } from './hooks/useOwner'
 import { useClassWorkspace } from './hooks/useClassWorkspace'
 import { demoOrigin, isSupabaseConfigured, localDesignPreview, readOnlyPreview, supabase } from './lib/supabase'
 import { DuelInviteBanner } from './components/DuelInviteBanner'
+import type { MessageActions, MessagesHandle } from './components/PrivateMessages'
+import type { Contact } from './lib/privateMessages'
 import { GlobalChatWidget } from './components/GlobalChatWidget'
 import { ClassWorkspacePages } from './components/ClassWorkspacePages'
 import {
@@ -35,6 +39,7 @@ import {
   type ClassDepartment,
 } from './lib/classApi'
 import { formatAcademyClassLabel, normalizeInviteCode } from './lib/classWorkspace'
+import { SupportPlans } from './components/SupportPlans'
 import { buildSupportCheckoutUrl } from './lib/stripeSupport'
 import './components/GlobalChatWidget.css'
 import { AccountFrame, GoogleButton, PasswordField, RegistrationFields, Wordmark } from './components/AccountFrame'
@@ -47,6 +52,7 @@ import { SessionHero } from './components/SessionHero'
 import { StudyTotals } from './components/StudyTotals'
 import './dashboard.css'
 import './workspace.css'
+import { Standings } from './components/Standings'
 import { StudioOverlay } from './components/StudioOverlay'
 import { StudioNav } from './components/StudioNav'
 import { StudioIcon } from './components/StudioIcon'
@@ -498,20 +504,6 @@ type ProfileLevelSnapshot = {
   updatedAt: string
 }
 
-type NameStyle = {
-  color: string
-  fontFamily: string
-  fontWeight: number
-  fontStyle: 'normal' | 'italic'
-  glowEnabled: boolean
-  glowIntensity: number
-}
-
-type NameStylePreset = {
-  id: string
-  name: string
-  style: NameStyle
-}
 
 type AchievementCounterKey =
   | 'strongScores'
@@ -845,6 +837,7 @@ type LeaderboardProfileSnapshot = {
 }
 
 type UserLevelProfile = {
+  avatarUrl?: string
   equippedKey?: string
   level: number
   totalXp: number
@@ -909,24 +902,6 @@ type AchievementRewardBuild = {
   counters: Partial<Record<AchievementCounterKey, number>>
 }
 
-type AppThemePreset = {
-  id: string
-  name: string
-  swatch: string
-  vars: {
-    bg: string
-    panel: string
-    panelStrong: string
-    border: string
-    text: string
-    muted: string
-    accent: string
-    good: string
-    bad: string
-    bodyRadial: string
-    bodyBase: string
-  }
-}
 
 const gameHighScoreSeed = {
   matching: 0,
@@ -1791,6 +1766,8 @@ const profileFontOptions = [
   { label: 'Fira Code', value: '"Fira Code", "SFMono-Regular", Menlo, monospace' },
   { label: 'Pacifico', value: '"Pacifico", cursive' },
   { label: 'Caveat', value: '"Caveat", cursive' },
+  { label: 'Geist', value: 'Geist, system-ui, sans-serif' },
+  { label: 'Manrope', value: 'Manrope, system-ui, sans-serif' },
 ] as const
 
 const defaultNameStyle: NameStyle = {
@@ -1804,222 +1781,6 @@ const defaultNameStyle: NameStyle = {
 
 const nameColorPalette = ['#ffd76e', '#f0f4ff', '#ff6f78', '#44de8e', '#65b7ff', '#c793ff', '#ff9f43', '#8ff3ff', '#ffec9f', '#ff8dbd']
 
-const appThemePresets: AppThemePreset[] = [
-  {
-    id: 'midnight',
-    name: 'Midnight',
-    swatch: 'linear-gradient(125deg, #181e39, #4959d9)',
-    vars: {
-      bg: '#080b12',
-      panel: '#111621',
-      panelStrong: '#1a2030',
-      border: '#272e3e',
-      text: '#f6f8ff',
-      muted: '#a3adc1',
-      accent: '#7686ff',
-      good: '#5de4d3',
-      bad: '#ff8f9c',
-      bodyRadial: '#121a33',
-      bodyBase: '#080b12',
-    },
-  },
-  {
-    id: 'pastel-sky',
-    name: 'Pastel Sky',
-    swatch: 'linear-gradient(120deg, #9fc6ff, #d9e8ff)',
-    vars: {
-      bg: '#e9f3ff',
-      panel: 'rgba(219, 233, 255, 0.86)',
-      panelStrong: 'rgba(206, 223, 250, 0.96)',
-      border: 'rgba(91, 124, 188, 0.3)',
-      text: '#0f2141',
-      muted: '#445d8d',
-      accent: '#2f74e5',
-      good: '#23935b',
-      bad: '#c45263',
-      bodyRadial: '#8db8f3',
-      bodyBase: '#dceaff',
-    },
-  },
-  {
-    id: 'pastel-rose',
-    name: 'Pastel Rose',
-    swatch: 'linear-gradient(120deg, #ffd9e6, #ffe8d2)',
-    vars: {
-      bg: '#fff6fb',
-      panel: 'rgba(255, 237, 245, 0.88)',
-      panelStrong: 'rgba(255, 230, 240, 0.96)',
-      border: 'rgba(188, 123, 150, 0.28)',
-      text: '#2f1b30',
-      muted: '#6f5270',
-      accent: '#c35f92',
-      good: '#2c9b6e',
-      bad: '#cc5163',
-      bodyRadial: '#ffd6ea',
-      bodyBase: '#fff1f8',
-    },
-  },
-  {
-    id: 'pure-white',
-    name: 'Clean White',
-    swatch: 'linear-gradient(120deg, #ffffff, #eef3fb)',
-    vars: {
-      bg: '#f8fbff',
-      panel: 'rgba(251, 253, 255, 0.94)',
-      panelStrong: 'rgba(243, 248, 255, 0.98)',
-      border: 'rgba(122, 140, 173, 0.25)',
-      text: '#101a2e',
-      muted: '#4c5f83',
-      accent: '#2f70e1',
-      good: '#27895b',
-      bad: '#c3495f',
-      bodyRadial: '#edf3fb',
-      bodyBase: '#f7fafe',
-    },
-  },
-  {
-    id: 'pure-black',
-    name: 'Obsidian Black',
-    swatch: 'linear-gradient(120deg, #17191e, #07080a)',
-    vars: {
-      bg: '#07080a',
-      panel: 'rgba(27, 30, 36, 0.84)',
-      panelStrong: 'rgba(20, 22, 27, 0.95)',
-      border: 'rgba(126, 133, 149, 0.26)',
-      text: '#f4f6fb',
-      muted: '#aeb6c8',
-      accent: '#5f97ff',
-      good: '#3dc088',
-      bad: '#ff7080',
-      bodyRadial: '#242833',
-      bodyBase: '#050608',
-    },
-  },
-  {
-    id: 'golden',
-    name: 'Executive Gold',
-    swatch: 'linear-gradient(120deg, #3a2a0e, #d8ad4a 54%, #705118)',
-    vars: {
-      bg: '#15100a',
-      panel: 'rgba(75, 56, 28, 0.78)',
-      panelStrong: 'rgba(63, 45, 18, 0.94)',
-      border: 'rgba(226, 188, 109, 0.4)',
-      text: '#fff4d4',
-      muted: '#e8d1a0',
-      accent: '#e3bc68',
-      good: '#5fd29b',
-      bad: '#f28d78',
-      bodyRadial: '#8f6c35',
-      bodyBase: '#0f0a04',
-    },
-  },
-  {
-    id: 'ocean-mint',
-    name: 'Ocean Mint',
-    swatch: 'linear-gradient(120deg, #0e4a59, #2ea88f)',
-    vars: {
-      bg: '#05262f',
-      panel: 'rgba(17, 73, 86, 0.8)',
-      panelStrong: 'rgba(13, 60, 73, 0.93)',
-      border: 'rgba(114, 197, 195, 0.3)',
-      text: '#e8fcff',
-      muted: '#a2d6dd',
-      accent: '#47c4b2',
-      good: '#67ebb0',
-      bad: '#ff8f8a',
-      bodyRadial: '#1b6878',
-      bodyBase: '#041921',
-    },
-  },
-  {
-    id: 'lavender-dusk',
-    name: 'Lavender Dusk',
-    swatch: 'linear-gradient(120deg, #4a3f82, #8775d7)',
-    vars: {
-      bg: '#18152f',
-      panel: 'rgba(55, 48, 97, 0.8)',
-      panelStrong: 'rgba(46, 39, 84, 0.94)',
-      border: 'rgba(170, 158, 247, 0.3)',
-      text: '#f4f0ff',
-      muted: '#c8c1eb',
-      accent: '#9a87ff',
-      good: '#67d7aa',
-      bad: '#ff829f',
-      bodyRadial: '#4f458e',
-      bodyBase: '#120f24',
-    },
-  },
-  {
-    id: 'sage-stone',
-    name: 'Sage Stone',
-    swatch: 'linear-gradient(120deg, #1c342d, #9eb8a8)',
-    vars: {
-      bg: '#0f1d19',
-      panel: 'rgba(45, 70, 61, 0.8)',
-      panelStrong: 'rgba(30, 49, 42, 0.94)',
-      border: 'rgba(146, 179, 160, 0.28)',
-      text: '#ecf6f1',
-      muted: '#b3cabc',
-      accent: '#70b69a',
-      good: '#55d198',
-      bad: '#ff7f8e',
-      bodyRadial: '#36574c',
-      bodyBase: '#0a1310',
-    },
-  },
-  {
-    id: 'berry-night',
-    name: 'Berry Night',
-    swatch: 'linear-gradient(120deg, #351634, #a03e7d)',
-    vars: {
-      bg: '#160a18',
-      panel: 'rgba(66, 28, 64, 0.82)',
-      panelStrong: 'rgba(54, 20, 51, 0.94)',
-      border: 'rgba(198, 113, 171, 0.3)',
-      text: '#fdeefe',
-      muted: '#deb4da',
-      accent: '#de6cb5',
-      good: '#5fd9a2',
-      bad: '#ff8194',
-      bodyRadial: '#6f2f66',
-      bodyBase: '#120612',
-    },
-  },
-]
-
-const darkModeVars = {
-  bg: '#070a2b',
-  panel: '#1b2050',
-  panelStrong: '#0f133d',
-  sidebar: '#060928',
-  border: '#2d356f',
-  text: '#f4f6ff',
-  muted: '#c1c8f2',
-  textMuted: '#8b95ca',
-  accent: '#4a63ff',
-  good: '#2ed3ff',
-  bad: '#ff5d73',
-  gold: '#8ac4ff',
-  bodyRadial: '#111744',
-  bodyBase: '#070a2b',
-} as const
-
-const lightModeVars = {
-  bg: '#f3f5fb',
-  panel: '#ffffff',
-  panelStrong: '#eef1f8',
-  sidebar: '#ffffff',
-  border: '#d8dfef',
-  text: '#202a4c',
-  muted: '#67759a',
-  textMuted: '#8593b5',
-  accent: '#4a63ff',
-  good: '#3f63ff',
-  bad: '#d44a66',
-  gold: '#5f79ff',
-  bodyRadial: '#eff2f9',
-  bodyBase: '#f3f5fb',
-} as const
 
 const defaultUserStats: UserStats = {
   studySeconds: 0,
@@ -3363,8 +3124,7 @@ function displayNameStyle(nameStyle: NameStyle | undefined, tier: SupporterTier)
   const glowRadius = (4 + style.glowIntensity / 2.4) * normalized
   const glowColor = hexToRgba(style.color, glowAlpha)
   return {
-    color: style.color,
-    WebkitTextFillColor: style.color,
+    ...readableName(style.color),
     fontFamily: style.fontFamily,
     fontWeight: style.fontWeight,
     fontStyle: style.fontStyle,
@@ -3659,6 +3419,14 @@ function localBundleToEditorItems(): ContentEditorItem[] {
   )
 
   return [...codeItems, ...scenarioEditorItems]
+}
+
+function ignoreStudyShortcut(event: KeyboardEvent) {
+  const target = event.target
+  return event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+    (target instanceof HTMLElement && (target.isContentEditable || Boolean(target.closest(
+      'input,textarea,select,dialog,.chat-pair,.studio-pop,.studio-dock,.studio-tabs',
+    ))))
 }
 
 function tierNameClass(tier: SupporterTier) {
@@ -4845,6 +4613,8 @@ function App() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
   const [weeklyLeaderboard, setWeeklyLeaderboard] = useState<LeaderboardEntry[]>([])
   const [leaderboardError, setLeaderboardError] = useState('')
+  const messagesRef = useRef<MessagesHandle | null>(null)
+  const [pmUnread, setPmUnread] = useState(0)
   const [selectedLeaderboardEntry, setSelectedLeaderboardEntry] = useState<LeaderboardEntry | null>(null)
   const [selectedLeaderboardIsTop, setSelectedLeaderboardIsTop] = useState(false)
   const [stateHydrated, setStateHydrated] = useState(false)
@@ -5074,6 +4844,8 @@ function App() {
   const [scenarioStreak, setScenarioStreak] = useState(0)
   const [duelInviteJoinRoomId, setDuelInviteJoinRoomId] = useState<string | null>(null)
   const [duelInvitePreset, setDuelInvitePreset] = useState<DuelInvitePreset | null>(null)
+  const [sharedDuelCode, setSharedDuelCode] = useState('')
+  const [duelRoomOpen, setDuelRoomOpen] = useState(false)
   const [duelMatchActive, setDuelMatchActive] = useState(false)
   const homeMatchingRotationIndexRef = useRef(0)
   const homeSpeedRotationIndexRef = useRef(0)
@@ -5177,6 +4949,7 @@ function App() {
     { id: 'support', label: 'Support' },
     { id: 'bug_report', label: 'Report a bug' },
   )
+  if (readOnlyPreview) settingsLinks.push({ id: 'support', label: 'Support' })
   if (canManageAgencySettings) settingsLinks.push({ id: 'agencies', label: activeClassId ? 'Class agencies' : 'Agencies', management: true })
   if (canManageClassAccess) settingsLinks.push({ id: 'class_access', label: 'Class access', management: true })
   if (isOwner) settingsLinks.push(
@@ -6824,6 +6597,7 @@ function App() {
           isWeeklyTopPerformer: weeklyTopPerformerForLevels?.entry.userId === userId,
           isWeeklyDepartmentLeader: Boolean(weeklyDepartmentKey && userDepartmentKey && weeklyDepartmentKey === userDepartmentKey),
         })
+        nextLevelProfilesByUserId[userId].avatarUrl = profile.avatarUrl
         nextLevelProfilesByUserId[userId].equippedKey = details.profileDecorationKey
         studyRows.push({
           userId,
@@ -8006,10 +7780,11 @@ function App() {
   ])
   const selectedProfileDecoration = getEffectiveProfileDecorationForLevel(currentUserLevelProfile.level, profileDetails.profileDecorationKey)
   const chatLevelProfiles = useMemo(() => {
-    const next: Record<string, { level: number; tierName: string; totalXp: number; haloClass: string; equippedKey?: string }> = {}
+    const next: Record<string, { level: number; tierName: string; totalXp: number; haloClass: string; equippedKey?: string; avatarUrl?: string }> = {}
     for (const [userId, levelProfile] of Object.entries(levelProfilesByUserId)) {
       next[userId] = {
         level: levelProfile.level,
+        avatarUrl: levelProfile.avatarUrl,
         equippedKey: levelProfile.equippedKey,
         tierName: levelProfile.tierName,
         totalXp: levelProfile.totalXp,
@@ -8019,6 +7794,7 @@ function App() {
     if (currentUserId) {
       next[currentUserId] = {
         level: currentUserLevelProfile.level,
+        avatarUrl: profileAvatarPreviewUrl || profile?.avatarUrl || defaultAvatarUrl,
         equippedKey: profileDetails.profileDecorationKey,
         tierName: currentUserLevelProfile.tierName,
         totalXp: currentUserLevelProfile.totalXp,
@@ -8026,7 +7802,7 @@ function App() {
       }
     }
     return next
-  }, [currentUserId, currentUserLevelProfile, levelProfilesByUserId, profileDetails.profileDecorationKey])
+  }, [currentUserId, currentUserLevelProfile, levelProfilesByUserId, profileDetails.profileDecorationKey, profileAvatarPreviewUrl, profile?.avatarUrl])
   const xpSessionFeedbackContext = (
     (routePath === '/games/matching' && (matchRunning || matchDone)) ||
     (routePath === '/games/speed' && (speedRunning || speedDone)) ||
@@ -8144,87 +7920,20 @@ function App() {
   }, [])
 
   const visibleLeaderboardBoards = leaderboardsScope === 'weekly' ? weeklyLeaderboardBoards : allTimeLeaderboardBoards
-  const visibleMatchingBoards = useMemo(
-    () => visibleLeaderboardBoards.filter((board) => board.game === 'Matching'),
-    [visibleLeaderboardBoards],
-  )
-  const visibleSpeedBoards = useMemo(
-    () => visibleLeaderboardBoards.filter((board) => board.game === 'Speed Test'),
-    [visibleLeaderboardBoards],
-  )
-  const visibleBlasterBoards = useMemo(
-    () => visibleLeaderboardBoards.filter((board) => board.game === 'Code Blaster'),
-    [visibleLeaderboardBoards],
-  )
   const scopedLeaderboardEntries = leaderboardsScope === 'weekly' ? weeklyLeaderboardEntries : leaderboard
-  const leaderboardGameBoards =
-    leaderboardViewGame === 'Matching'
-      ? visibleMatchingBoards
-      : leaderboardViewGame === 'Speed Test'
-        ? visibleSpeedBoards
-        : visibleBlasterBoards
-  const leaderboardSelectedBoard = useMemo(() => {
-    if (leaderboardGameBoards.length === 0) return null
-    return (
-      leaderboardGameBoards.find(
-        (board) => board.duration === leaderboardViewDuration && board.filter === leaderboardViewFilter,
-      ) || leaderboardGameBoards[0]
-    )
-  }, [leaderboardGameBoards, leaderboardViewDuration, leaderboardViewFilter])
-  const leaderboardSelectedEntries = useMemo(() => {
-    if (!leaderboardSelectedBoard) return []
-    return topEntryPerUser(
-      scopedLeaderboardEntries
-        .filter((entry) => entry.game === leaderboardSelectedBoard.game)
-        .filter(
-          (entry) =>
-            leaderboardSelectedBoard.game === 'Code Blaster'
-              ? entry.matchFilter === leaderboardSelectedBoard.filter
-              : entry.matchDuration === leaderboardSelectedBoard.duration && entry.matchFilter === leaderboardSelectedBoard.filter,
-        ),
-    ).slice(0, 5)
-  }, [leaderboardSelectedBoard, scopedLeaderboardEntries])
-  const leaderboardModeStats = useMemo(() => {
-    const stats = new Map<string, { duration: HomeDurationFilter; filter: CodeFilter; attempts: number; topScore: number }>()
-    for (const entry of scopedLeaderboardEntries) {
-      if (entry.game !== leaderboardViewGame) continue
-      if (entry.score <= 0) continue
-      const duration = leaderboardViewGame === 'Code Blaster'
-        ? codeBlasterFixedDuration
-        : [15, 30, 60].includes(Number(entry.matchDuration))
-        ? (Number(entry.matchDuration) as HomeDurationFilter)
-        : 30
-      const filter = (['all', 'penal', 'hs', 'vehicle'].includes(String(entry.matchFilter))
-        ? String(entry.matchFilter)
-        : 'all') as CodeFilter
-      const key = `${duration}|${filter}`
-      const current = stats.get(key) || { duration, filter, attempts: 0, topScore: 0 }
-      current.attempts += 1
-      current.topScore = Math.max(current.topScore, entry.score)
-      stats.set(key, current)
-    }
-    return [...stats.values()].sort(
-      (left, right) => right.attempts - left.attempts || right.topScore - left.topScore,
-    )
-  }, [scopedLeaderboardEntries, leaderboardViewGame])
-  const leaderboardModeStatMap = useMemo(() => {
-    const map = new Map<string, { duration: HomeDurationFilter; filter: CodeFilter; attempts: number; topScore: number }>()
-    for (const stat of leaderboardModeStats) {
-      map.set(`${stat.duration}|${stat.filter}`, stat)
-    }
-    return map
-  }, [leaderboardModeStats])
-  const leaderboardModeMatrix = useMemo(
-    () =>
-      (leaderboardViewGame === 'Code Blaster' ? [codeBlasterFixedDuration] : ([15, 30, 60] as HomeDurationFilter[])).map((duration) => ({
-        duration,
-        modes: (['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => ({
-          filter,
-          stat: leaderboardModeStatMap.get(`${duration}|${filter}`) || null,
-        })),
-      })),
-    [leaderboardModeStatMap, leaderboardViewGame],
+  const standingsDuration = leaderboardViewGame === 'Code Blaster' ? codeBlasterFixedDuration : leaderboardViewDuration
+  const leaderboardSelectedBoard = visibleLeaderboardBoards.find(board =>
+    board.game === leaderboardViewGame && board.duration === standingsDuration && board.filter === leaderboardViewFilter,
   )
+  const standingsRuns = useMemo(() => {
+    const runs = { all: 0, penal: 0, hs: 0, vehicle: 0 }
+    for (const entry of scopedLeaderboardEntries) {
+      if (entry.game !== leaderboardViewGame || entry.score <= 0) continue
+      if (leaderboardViewGame !== 'Code Blaster' && entry.matchDuration !== standingsDuration) continue
+      if (entry.matchFilter) runs[entry.matchFilter] += 1
+    }
+    return runs
+  }, [leaderboardViewGame, scopedLeaderboardEntries, standingsDuration])
 
   const speedQuestionBank = useMemo(() => {
     const base = questions.filter((question) => question.prompt.startsWith('Which section number matches:'))
@@ -10805,12 +10514,15 @@ function App() {
 
   const startTierCheckout = (tier: Exclude<SupporterTier, 'free'>) => {
     const checkoutUrl = stripeTierLinks[tier]
-    if (!checkoutUrl) {
-      setAuthError(`Missing checkout link for ${tierLabel[tier]}. Add it in .env.`)
-      return
+    if (localDesignPreview || !currentUserId || !checkoutUrl) return false
+    try {
+      const url = buildSupportCheckoutUrl({ checkoutUrl, currentUserEmail, currentUserId })
+      if (url.protocol !== 'https:') return false
+      window.location.assign(url.toString())
+      return true
+    } catch {
+      return false
     }
-    const url = buildSupportCheckoutUrl({ checkoutUrl, currentUserEmail, currentUserId })
-    window.location.href = url.toString()
   }
 
   const signOut = async () => {
@@ -11322,10 +11034,7 @@ function App() {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Only handle keys when not in an input field
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       if (event.key === ' ' || event.code === 'Space') {
         event.preventDefault()
@@ -11359,10 +11068,7 @@ function App() {
 
     const handleAnswerKeyDown = (event: KeyboardEvent) => {
       // Don't trigger when typing in input fields
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       // Check for number keys 1-4
       const key = event.key
@@ -11396,10 +11102,7 @@ function App() {
     if (!currentQuestion || selectedChoice === null || studyTestSessionDone) return
 
     const handleEnterKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       if (event.key === 'Enter') {
         event.preventDefault()
@@ -11413,15 +11116,11 @@ function App() {
 
   // Keyboard shortcuts for speed test questions (1-4 keys)
   useEffect(() => {
-    if (!speedCurrentQuestion || speedFeedback || speedAnswerLocked) return
+    if (!isGamesSpeedPage || !speedRunning || speedDone || !speedCurrentQuestion || speedFeedback || speedAnswerLocked) return
 
     const handleSpeedAnswerKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof Element && event.target.closest('dialog')) return
       // Don't trigger when typing in input fields
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       // Check for number keys 1-4
       const key = event.key
@@ -11441,21 +11140,18 @@ function App() {
 
     window.addEventListener('keydown', handleSpeedAnswerKeyDown)
     return () => window.removeEventListener('keydown', handleSpeedAnswerKeyDown)
-  }, [speedCurrentQuestion, speedFeedback, speedAnswerLocked, answerSpeedQuestion])
+  }, [isGamesSpeedPage, speedRunning, speedDone, speedCurrentQuestion, speedFeedback, speedAnswerLocked, answerSpeedQuestion])
 
   // Keyboard shortcuts for scenario questions (1-4 keys)
   useEffect(() => {
-    if (!scenarioCurrentQuestion || scenarioSelectedChoice !== null || scenarioResult) return
+    if (!isScenariosPage || !scenarioCurrentQuestion || scenarioSelectedChoice !== null || scenarioResult) return
 
     // Spam detection
     const lastKeyPress = { key: '', time: 0 }
     const SPAM_THRESHOLD_MS = 250
 
     const handleScenarioAnswerKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       const key = event.key
       if (key >= '1' && key <= '4') {
@@ -11479,17 +11175,14 @@ function App() {
 
     window.addEventListener('keydown', handleScenarioAnswerKeyDown)
     return () => window.removeEventListener('keydown', handleScenarioAnswerKeyDown)
-  }, [scenarioCurrentQuestion, scenarioSelectedChoice, scenarioResult, answerScenario])
+  }, [isScenariosPage, scenarioCurrentQuestion, scenarioSelectedChoice, scenarioResult, answerScenario])
 
   // Enter key to advance scenario question
   useEffect(() => {
-    if (!scenarioCurrentQuestion || !scenarioResult) return
+    if (!isScenariosPage || !scenarioCurrentQuestion || !scenarioResult) return
 
     const handleEnterKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
-        return
-      }
+      if (ignoreStudyShortcut(event)) return
 
       if (event.key === 'Enter') {
         event.preventDefault()
@@ -11499,7 +11192,7 @@ function App() {
 
     window.addEventListener('keydown', handleEnterKey)
     return () => window.removeEventListener('keydown', handleEnterKey)
-  }, [scenarioCurrentQuestion, scenarioResult, nextScenarioQuestion])
+  }, [isScenariosPage, scenarioCurrentQuestion, scenarioResult, nextScenarioQuestion])
 
   useEffect(() => {
     if (!authReady || !currentUserId) return
@@ -11540,8 +11233,10 @@ function App() {
 
   useEffect(() => {
     if (!authReady || !currentUserId) return
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [authReady, currentPath, currentUserId])
+    // Let a closing dialog restore focus before positioning the newly mounted section.
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [authReady, currentPath, currentUserId, settingsTab])
 
   useEffect(() => {
     if (!isStudyFlashcardsPage) {
@@ -11701,18 +11396,6 @@ function App() {
     setOnlineStudyPanelOpen(false)
   }, [currentPath])
 
-  useEffect(() => {
-    if (!leaderboardSelectedBoard) return
-    if (
-      leaderboardViewDuration === leaderboardSelectedBoard.duration &&
-      leaderboardViewFilter === leaderboardSelectedBoard.filter
-    ) {
-      return
-    }
-    setLeaderboardViewDuration(leaderboardSelectedBoard.duration)
-    setLeaderboardViewFilter(leaderboardSelectedBoard.filter)
-  }, [leaderboardSelectedBoard, leaderboardViewDuration, leaderboardViewFilter])
-
   const refreshSupporterTier = async () => {
     if (!supabase || !currentUserId || !profile) return
     const { data: profileRow } = await supabase
@@ -11767,6 +11450,24 @@ function App() {
   const selectedTheme = getThemePreset(canUseThemes ? profileDetails.themeId : appThemePresets[0].id)
   const isUiLightMode = profileDetails.displayMode === 'light'
   const activeProfileTier: SupporterTier = profile?.supporterTier || 'free'
+  const messageActions: MessageActions | undefined = activeClassId && currentUserId && !readOnlyPreview && stateHydrated &&
+    !classLookupFailed && !needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage
+    ? {
+        controller: messagesRef, unread: pmUnread, setUnread: setPmUnread, resolveAvatar: toPublicAvatarUrl,
+        inLobby: duelRoomOpen && !duelMatchActive, playing: duelMatchActive,
+        useCode: duelRoomOpen || deployRefreshGameActive ? undefined : code => {
+          setSharedDuelCode(code)
+          if (!isGamesDuelPage) goToPath('/games/duel', { tab: 'games' })
+        },
+      }
+    : undefined
+  function openMessages(peer?: Contact) {
+    setSelectedLeaderboardEntry(null)
+    setSelectedLeaderboardIsTop(false)
+    setProfileMenuOpen(false)
+    setOnlineStudyPanelOpen(false)
+    messagesRef.current?.open(peer)
+  }
   const profileDisplayName = profile?.username || profileUsername.trim()
   const activeProfileName = profileDisplayName || (profileHydrated ? 'Profile' : 'Loading profile…')
   const pageTitle = isProfilePage
@@ -12081,6 +11782,25 @@ function App() {
     }
     goToPath(path)
   }
+  const supportPlans = (
+    <SupportPlans current={activeProfileTier} onCheckout={startTierCheckout}
+      onCustomize={() => openSettingsTab('customization')}
+      onReport={() => openSettingsTab('bug_report')}
+      onPreview={async tier => {
+        if (!localDesignPreview || readOnlyPreview || !supabase || window.location.hostname !== '127.0.0.1') return
+        const { data } = await supabase.auth.getSession()
+        if (!data.session) throw Error('No simulator session')
+        const response = await fetch('/api/leo-preview/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
+          body: JSON.stringify({ tier }),
+          redirect: 'error',
+        })
+        if (!response.ok || (await response.json()).tier !== tier) throw Error('Plan preview failed')
+        await refreshSupporterTier()
+      }}
+    />
+  )
   const selectedLeaderboardTheme = selectedLeaderboardEntry
     ? getThemePreset(selectedLeaderboardEntry.themeId)
     : appThemePresets[0]
@@ -12093,10 +11813,6 @@ function App() {
     ['--leader-body-radial' as string]: selectedLeaderboardTheme.vars.bodyRadial,
     ['--leader-body-base' as string]: selectedLeaderboardTheme.vars.bodyBase,
   } as CSSProperties
-  const selectedLeaderboardThemeCardClass =
-    selectedLeaderboardTheme.id === 'golden'
-      ? 'profile-modal-theme-dynamic profile-modal-theme-dynamic-gold'
-      : 'profile-modal-theme-dynamic'
   const leaderboardProfileNameStyle: CSSProperties | undefined = selectedLeaderboardEntry
     ? displayNameStyle(selectedLeaderboardEntry.nameStyle, selectedLeaderboardEntry.supporterTier) ?? {
       color: selectedLeaderboardTheme.vars.text,
@@ -12191,31 +11907,21 @@ function App() {
   )
   useEffect(() => {
     const root = document.documentElement
-    const vars = isUiLightMode
-      ? {
-        ...lightModeVars,
-        bg: `color-mix(in srgb, ${selectedTheme.vars.bodyBase} 10%, #f6f9ff)`,
-        panel: `color-mix(in srgb, ${selectedTheme.vars.panelStrong} 14%, #ffffff)`,
-        panelStrong: `color-mix(in srgb, ${selectedTheme.vars.panelStrong} 20%, #f2f6ff)`,
-        sidebar: `color-mix(in srgb, ${selectedTheme.vars.bodyBase} 12%, #f9fbff)`,
-        border: `color-mix(in srgb, ${selectedTheme.vars.accent} 30%, #d5deef)`,
-        text: '#18233d',
-        muted: `color-mix(in srgb, ${selectedTheme.vars.accent} 24%, #5f7193)`,
-        textMuted: `color-mix(in srgb, ${selectedTheme.vars.accent} 18%, #7f91b3)`,
-        accent: selectedTheme.id === 'midnight' ? '#4652bd' : selectedTheme.vars.accent,
-        good: selectedTheme.vars.good,
-        bad: selectedTheme.vars.bad,
-        gold: selectedTheme.vars.accent,
-        bodyRadial: `color-mix(in srgb, ${selectedTheme.vars.bodyRadial} 16%, #eaf1fc)`,
-        bodyBase: `color-mix(in srgb, ${selectedTheme.vars.bodyBase} 10%, #f6f9ff)`,
-      }
-      : {
-        ...darkModeVars,
-        ...selectedTheme.vars,
-        sidebar: selectedTheme.vars.panelStrong,
-        textMuted: selectedTheme.vars.muted,
-        gold: selectedTheme.vars.accent,
-      }
+    const palette = isUiLightMode ? selectedTheme.light : selectedTheme.dark
+    const vars = { ...palette, sidebar: palette.panelStrong, textMuted: palette.muted, gold: palette.accent }
+    // Portals, native overlays and the app shell share one palette.
+    root.style.setProperty('--s-bg', vars.bg)
+    root.style.setProperty('--s-panel', vars.panel)
+    root.style.setProperty('--s-raised', vars.panelStrong)
+    root.style.setProperty('--s-ink', vars.text)
+    root.style.setProperty('--s-muted', vars.muted)
+    root.style.setProperty('--s-line', vars.border)
+    root.style.setProperty('--s-accent', vars.accent)
+    root.style.setProperty('--s-primary', vars.primary)
+    root.style.setProperty('--s-action', vars.action)
+    root.style.setProperty('--s-on-action', vars.onAction)
+    root.style.setProperty('--s-mint', vars.good)
+    root.style.setProperty('--s-error', vars.bad)
     root.style.setProperty('--bg-main', vars.bg)
     root.style.setProperty('--bg-panel', vars.panelStrong)
     root.style.setProperty('--bg-sidebar', vars.sidebar)
@@ -12790,14 +12496,15 @@ function App() {
       isWeeklyTopPerformer: weeklyTopPerformer?.entry.userId === userId,
       isWeeklyDepartmentLeader: Boolean(weeklyDepartmentKey && userDepartmentKey && weeklyDepartmentKey === userDepartmentKey),
     })
-    setLevelProfilesByUserId((previous) => ({ ...previous, [userId]: { ...fetchedLevelProfile, equippedKey: details.profileDecorationKey } }))
+    const avatarUrl = toPublicAvatarUrl(String((profileRow as Record<string, unknown> | null)?.avatar_path || '')) || defaultAvatarUrl
+    setLevelProfilesByUserId((previous) => ({ ...previous, [userId]: { ...fetchedLevelProfile, avatarUrl, equippedKey: details.profileDecorationKey } }))
 
     setSelectedLeaderboardEntry({
       id: `chat-profile-${userId}`,
       userId,
       game: 'Study Time',
       playerName: String((profileRow as Record<string, unknown> | null)?.username || '').trim() || `User ${userId.slice(0, 8)}`,
-      avatarUrl: toPublicAvatarUrl(String((profileRow as Record<string, unknown> | null)?.avatar_path || '')) || defaultAvatarUrl,
+      avatarUrl,
       supporterTier,
       profileDecorationKey: details.profileDecorationKey,
       themeId: details.themeId,
@@ -13506,13 +13213,13 @@ function App() {
 
   if (readOnlyPreview && authReady) {
     if (!currentUserId && !isSignInPage) return <Navigate to="/signin" replace />
-    if (currentUserId && (isClassWorkspacePage || isSupportPage || isAuthCallbackPage)) return <Navigate to="/home" replace />
+    if (currentUserId && (isClassWorkspacePage || isAuthCallbackPage)) return <Navigate to="/home" replace />
   }
 
   return (
     <div
-      data-theme={isUiLightMode ? "light" : selectedTheme.id}
-      className={`app-shell ${isHomePage ? 'home-page' : ''} ${isUiLightMode ? 'ui-light-mode theme-light theme-glass' : ''} ${!isUiLightMode && selectedTheme.id === 'golden' ? 'theme-gold' : ''} ${reduceVisualEffects ? 'reduced-effects' : ''}`}
+      data-theme={selectedTheme.id}
+      className={`app-shell ${isHomePage ? 'home-page' : ''} ${isUiLightMode ? 'ui-light-mode theme-light' : ''} ${reduceVisualEffects ? 'reduced-effects' : ''}`}
       style={{ ['--global-banner-offset' as string]: `${globalBannerOffset}px` } as CSSProperties}
     >
       {confirmation}
@@ -13603,6 +13310,8 @@ function App() {
 
       {!readOnlyPreview && authReady && currentUserId && stateHydrated && !classLookupFailed ? (
         <DuelInviteBanner
+          key={currentUserId + ':' + activeClassId}
+          paused={duelRoomOpen || deployRefreshGameActive}
           currentUserId={currentUserId}
           onJoinRoom={(nextRoomId) => {
             setActiveTab('games')
@@ -14084,7 +13793,11 @@ function App() {
                       </p>
                     ) : (
                       activeOnlineStudyUsers.map((user) => (
-                        <article key={`online-study-${user.userId}`} className="online-study-row">
+                        <button type="button" key={`online-study-${user.userId}`} className="online-study-row"
+                          onClick={() => {
+                            setOnlineStudyPanelOpen(false)
+                            void openLeaderboardStyleProfileByUserId(user.userId)
+                          }}>
                           <img
                             src={avatarFor(user.avatarUrl)}
                             alt={user.username}
@@ -14100,7 +13813,7 @@ function App() {
                             <span>{user.isCurrentUser ? 'You are online' : 'Active now'}</span>
                           </div>
                           <span className="online-study-status">Live</span>
-                        </article>
+                        </button>
                       ))
                     )}
                   </div>
@@ -14112,6 +13825,7 @@ function App() {
             {profile ? (
               <div className="studio-profile" ref={profileMenuRef}>
                 <button className="studio-face" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((value) => !value)} aria-label="Open profile menu">
+                  {messageActions && pmUnread > 0 && <span className="pm-dot" title={pmUnread + ' unread private messages'} />}
                   <span className="avatar-decoration-wrap nav-avatar">
                     <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={activeProfileName} className="studio-avatar" onError={handleAvatarImageError} />
                     <RankFrame rankKey={selectedProfileDecoration.key} />
@@ -14148,16 +13862,17 @@ function App() {
                     <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('progression') }}><StudioIcon name="leaderboard" />Level &amp; rewards</button>
                     <button onClick={() => openDestination('/stats')}><StudioIcon name="stats" />My stats</button>
                     <button onClick={() => openDestination('/chat')}><StudioIcon name="chat" />Class chat</button>
+                    {messageActions && <button onClick={() => openMessages()}><StudioIcon name="mail" />Messages
+                      {pmUnread > 0 && <span className="pm-count">{pmUnread}</span>}
+                    </button>}
                     {canModerateActiveClass && <button onClick={() => openDestination('/classes/admin')}><StudioIcon name="class" />Class admin</button>}
                     {isOwner && <button onClick={() => openDestination('/owner/classes')}><StudioIcon name="class" />Class requests</button>}
                     <button onClick={() => { setProfileMenuOpen(false); void toggleDisplayMode() }}>
                       <StudioIcon name="theme" />{isUiLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
                     </button>
                     {localDesignPreview && <button onClick={() => window.location.assign('/logos?return=/profile')}><StudioIcon name="theme" />Compare logos</button>}
-                    {!readOnlyPreview && <>
-                      <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}><StudioIcon name="report" />Report a bug</button>
-                      <button onClick={() => openDestination('/support')}><StudioIcon name="support" />Support</button>
-                    </>}
+                    {!readOnlyPreview && <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}><StudioIcon name="report" />Report a bug</button>}
+                    <button onClick={() => openDestination('/support')}><StudioIcon name="support" />Support</button>
                     <button onClick={signOut}><StudioIcon name="logout" />Sign out</button>
                   </div>
                 )}
@@ -14686,234 +14401,49 @@ function App() {
         )}
 
         {!isProfilePage && !isStatsPage && isLeaderboardsPage && (
-          <section className="leaderboards-section standings">
-            <div className="leaderboards-overview-grid">
-              <article className="card leaderboard-summary-card leaderboard-summary-card-condensed">
-                <div className="leaderboard-card-head">
-                  <h3>Player of the week</h3>
-                  <p className="leaderboard-card-subtitle">Across all weekly game modes</p>
-                </div>
-                {!weeklyTopPerformer ? (
-                  <p className="muted">No weekly scores yet.</p>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="leader-row leader-row-button leader-row-rich leader-row-summary"
-                      onClick={() => {
-                        setSelectedLeaderboardEntry(weeklyTopPerformer.entry)
-                        setSelectedLeaderboardIsTop(true)
-                      }}
-                    >
-                      <span className="leader-rank">#1</span>
-                      <span className="leader-player">
-                        {renderLeaderboardAvatar(weeklyTopPerformer.entry, true)}
-                        <LeaderboardPlayerName entry={weeklyTopPerformer.entry} />
-                      </span>
-                      <span className="leader-result">
-                        <small>Weekly performance</small>
-                        <strong>{weeklyTopPerformer.totalScore} pts</strong>
-                      </span>
-                    </button>
-                    <div className="leaderboard-summary-metrics">
-                      <div className="leaderboard-summary-metric">
-                        <strong>{weeklyTopPerformer.firstPlaceCount}</strong>
-                        <span>#1 spots</span>
-                      </div>
-                      <div className="leaderboard-summary-metric">
-                        <strong>{weeklyTopPerformer.leaderboardAppearances}</strong>
-                        <span>board appearances</span>
-                      </div>
-                      <div className="leaderboard-summary-metric">
-                        <strong>{weeklyTopPerformer.bestSingleScore}</strong>
-                        <span>best single score</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </article>
-
-              <article className="card leaderboard-summary-card">
-                <div className="card-menu-head">
-                  <div className="leaderboard-card-head">
-                    <h3>Departments this week</h3>
-                    <p className="leaderboard-card-subtitle">Ratings reflect the top players in each department.</p>
-                  </div>
-                  <button
-                    className="assisted-learning-info-button"
-                    onClick={() => setDepartmentRankingInfoOpen((value) => !value)}
-                    aria-label="Department ranking info"
-                  >
-                    ⓘ
-                  </button>
-                </div>
-                {departmentRankingInfoOpen ? (
-                  <div className="home-mastery-help">
-                    <strong>How department ratings work</strong>
-                    <ul>
-                      <li>Each game mode is normalized independently using percentile rank, so high-scoring modes do not outweigh others.</li>
-                      <li>Each player gets a performance score from their top mode results.</li>
-                      <li>Departments are ranked by averaging only their Top-K players, which prevents larger departments from winning by size alone.</li>
-                      <li>The displayed Top N value shows how many players were used for that department&apos;s average (up to K).</li>
-                    </ul>
-                  </div>
-                ) : null}
-                {!bestWeeklyDepartment ? (
-                  <p className="muted">No department data yet.</p>
-                ) : (
-                  <div className="leaderboard-department-list">
-                    {weeklyDepartmentLeaders.slice(0, 5).map((entry, index) => (
-                      <div key={`weekly-department-${entry.key}`} className="leaderboard-department-item">
-                        <span className="leader-rank">#{index + 1}</span>
-                        <span>{entry.agency}</span>
-                        <small>
-                          {entry.balancedScore} rating • Top {entry.topKUsed} avg • {entry.playerCount} player{entry.playerCount === 1 ? '' : 's'}
-                        </small>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
-            </div>
-
-            <article className="card leaderboard-block-card ranking-table">
-              <div className="card-menu-head">
-                <div className="leaderboard-card-head">
-                  <h3>Game rankings</h3>
-                  <p className="leaderboard-card-subtitle">
-                    {leaderboardsScope === 'weekly'
-                      ? 'Weekly scores reset on Monday at midnight.'
-                      : 'Best scores for each player in this class.'}
-                  </p>
-                </div>
-                <div className="segmented compact-segmented leaderboards-scope-switch">
-                  <button
-                    aria-pressed={leaderboardsScope === 'weekly'}
-                    className={leaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
-                    onClick={() => setLeaderboardsScope('weekly')}
-                  >
-                    Weekly
-                  </button>
-                  <button
-                    aria-pressed={leaderboardsScope === 'alltime'}
-                    className={leaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
-                    onClick={() => setLeaderboardsScope('alltime')}
-                  >
-                    All-Time
-                  </button>
-                </div>
-              </div>
-              {leaderboardError && <p className="bad" role="alert">{leaderboardError}</p>}
-              {visibleLeaderboardBoards.length === 0 ? (
-                <p className="muted">{leaderboardsScope === 'weekly' ? 'No weekly game scores yet.' : 'No all-time game scores yet.'}</p>
-              ) : (
-                <div className="leaderboards-mode-explorer">
-                  <div className="leaderboards-toolbar">
-                    <div className="segmented compact-segmented leaderboards-game-switch">
-                      <button
-                        aria-pressed={leaderboardViewGame === 'Matching'}
-                        className={leaderboardViewGame === 'Matching' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setLeaderboardViewGame('Matching')}
-                      >
-                        Matching
-                      </button>
-                      <button
-                        aria-pressed={leaderboardViewGame === 'Speed Test'}
-                        className={leaderboardViewGame === 'Speed Test' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setLeaderboardViewGame('Speed Test')}
-                      >
-                        Speed Test
-                      </button>
-                      <button
-                        aria-pressed={leaderboardViewGame === 'Code Blaster'}
-                        className={leaderboardViewGame === 'Code Blaster' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setLeaderboardViewGame('Code Blaster')}
-                      >
-                        Code Blaster
-                      </button>
-                    </div>
-                  </div>
-
-                  {leaderboardSelectedBoard && (
-                    <div className="rank-mode">
-                      <select aria-label="Leaderboard mode" value={leaderboardSelectedBoard.duration + '|' + leaderboardSelectedBoard.filter}
-                        onChange={event => {
-                          const stat = leaderboardModeStatMap.get(event.target.value)
-                          if (!stat) return
-                          setLeaderboardViewDuration(stat.duration)
-                          setLeaderboardViewFilter(stat.filter)
-                        }}>
-                        {leaderboardModeMatrix.map(group => (
-                          <optgroup key={group.duration} label={leaderboardViewGame === 'Code Blaster' ? 'Fixed run' : group.duration + ' seconds'}>
-                            {group.modes.map(({filter, stat}) => (
-                              <option key={filter} value={group.duration + '|' + filter} disabled={!stat}>
-                                {leaderboardViewGame === 'Code Blaster' ? '' : group.duration + 's · '}
-                                {filter === 'all' ? 'All codes' : leaderboardCodeSetLabel(filter)}
-                                {stat ? ' · ' + stat.attempts + (stat.attempts === 1 ? ' run' : ' runs') : ' · No scores'}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                      <button className="secondary" onClick={() => {
-                        setGameModeLeaderboardsScope(leaderboardsScope)
-                        handleHomeAction(leaderboardViewGame === 'Matching' ? 'games-matching' : leaderboardViewGame === 'Speed Test' ? 'games-speed' : 'games-blaster',
-                          { gamePreset: { duration: leaderboardSelectedBoard.duration, filter: leaderboardSelectedBoard.filter } })
-                      }}>Play this mode <StudioIcon name="arrow" /></button>
-                    </div>
-                  )}
-                  <div className="leaderboards-mode-card">
-                    <div className="leaderboards-mode-head">
-                      <strong>{leaderboardViewGame}</strong>
-                      <small>
-                        {leaderboardSelectedBoard
-                          ? leaderboardSelectedBoard.game === 'Code Blaster'
-                            ? `Fixed Run • ${leaderboardCodeSetLabel(leaderboardSelectedBoard.filter)}`
-                            : `${leaderboardSelectedBoard.duration}s • ${leaderboardCodeSetLabel(leaderboardSelectedBoard.filter)}`
-                          : 'No board selected'}
-                      </small>
-                    </div>
-                    {leaderboardSelectedEntries.length > 0 ? (
-                      <div
-                        key={`leaderboard-selected-${leaderboardsScope}-${leaderboardViewGame}-${leaderboardSelectedBoard?.duration}-${leaderboardSelectedBoard?.filter}`}
-                        className="leaderboards-mode-list" aria-live="polite"
-                      >
-                        {leaderboardSelectedEntries.map((entry, index) => (
-                          <button
-                            key={`leaderboard-selected-entry-${entry.id}-${index}`}
-                            type="button"
-                            className="leader-row leader-row-button leader-row-compact"
-                            onClick={() => {
-                              setSelectedLeaderboardEntry(entry)
-                              setSelectedLeaderboardIsTop(index === 0)
-                            }}
-                          >
-                            <span className="leader-rank">#{index + 1}</span>
-                            <span className="leader-player">
-                              {renderLeaderboardAvatar(entry, index === 0)}
-                              <LeaderboardPlayerName entry={entry} />
-                            </span>
-                            <span className="leader-result">
-                              <strong>{entry.score} pts</strong>
-                              <small>{leaderboardEntryModeMeta(entry)}</small>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="muted">No scores yet for this mode.</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </article>
-          </section>
+          <Standings
+            scope={leaderboardsScope}
+            game={leaderboardViewGame}
+            duration={standingsDuration}
+            subject={leaderboardViewFilter}
+            onScope={setLeaderboardsScope}
+            onGame={setLeaderboardViewGame}
+            onDuration={setLeaderboardViewDuration}
+            onSubject={setLeaderboardViewFilter}
+            onPlay={() => {
+              setGameModeLeaderboardsScope(leaderboardsScope)
+              handleHomeAction(
+                leaderboardViewGame === 'Matching' ? 'games-matching' : leaderboardViewGame === 'Speed Test' ? 'games-speed' : 'games-blaster',
+                { gamePreset: { duration: standingsDuration, filter: leaderboardViewFilter } },
+              )
+            }}
+            onProfile={(entry, top) => {
+              setSelectedLeaderboardEntry(entry)
+              setSelectedLeaderboardIsTop(top)
+            }}
+            renderPlayer={(entry, top) => (
+              <>
+                {renderLeaderboardAvatar(entry, top)}
+                <LeaderboardPlayerName entry={entry} />
+              </>
+            )}
+            entries={leaderboardSelectedBoard?.entries ?? []}
+            runs={standingsRuns}
+            error={leaderboardError}
+            currentUserId={currentUserId}
+            levelForScore={blasterLevelForScore}
+            winner={weeklyTopPerformer}
+            departments={weeklyDepartmentLeaders}
+            showInfo={departmentRankingInfoOpen}
+            toggleInfo={() => setDepartmentRankingInfoOpen(value => !value)}
+          />
         )}
 
         {!isProfilePage && !isStatsPage && isChatPage && currentUserId ? (
           <section className="chat-page-section">
             <div className="card chat-page-card">
               <GlobalChatWidget
+                messageActions={messageActions}
                 currentUserId={currentUserId}
                 currentUsername={profileDisplayName || 'You'}
                 userAgency={profileDetails?.agency}
@@ -14932,50 +14462,7 @@ function App() {
           </section>
         ) : null}
 
-        {!isProfilePage && !isStatsPage && isSupportPage && profile ? (
-          <section className="support-section">
-            <div className="support-intro">
-              <p>Your support helps us add practice questions and build new study tools.</p>
-              <span>Current plan · {tierLabel[activeProfileTier]}</span>
-            </div>
-
-            <div className="support-grid">
-              <article className={tierRank(activeProfileTier) >= tierRank('tier2') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>Supporter</h3><strong className="plan-price">$2</strong>
-                <ul>
-                  <li>Support the project and roadmap</li>
-                  <li>Supporter badge on your account</li>
-                </ul>
-                <button className="primary" onClick={() => startTierCheckout('tier2')} disabled={tierRank(activeProfileTier) >= tierRank('tier2')}>
-                  {tierRank(activeProfileTier) >= tierRank('tier2') ? 'Included' : 'Upgrade'}
-                </button>
-              </article>
-
-              <article className={tierRank(activeProfileTier) >= tierRank('tier5') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>Supporter+</h3><strong className="plan-price">$5</strong>
-                <ul>
-                  <li>Everything in $2 tier</li>
-                  <li>Unlock all website themes</li>
-                  <li>Priority access to upcoming features</li>
-                </ul>
-                <button className="primary" onClick={() => startTierCheckout('tier5')} disabled={tierRank(activeProfileTier) >= tierRank('tier5')}>
-                  {tierRank(activeProfileTier) >= tierRank('tier5') ? 'Included' : 'Upgrade'}
-                </button>
-              </article>
-
-              <article className={tierRank(activeProfileTier) >= tierRank('tier10') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>Pro Supporter</h3><strong className="plan-price">$10</strong>
-                <ul>
-                  <li>Everything in $2 and $5 tiers</li>
-                  <li>Name customization (color, font, glow)</li>
-                </ul>
-                <button className="primary" onClick={() => startTierCheckout('tier10')} disabled={tierRank(activeProfileTier) >= tierRank('tier10')}>
-                  {tierRank(activeProfileTier) >= tierRank('tier10') ? 'Current Tier' : 'Upgrade'}
-                </button>
-              </article>
-            </div>
-          </section>
-        ) : null}
+        {isSupportPage && profile && supportPlans}
 
         {!isProfilePage && !isStatsPage && !isHomePage && !isSupportPage && isLibraryPage && (
           <section className="reference-library">
@@ -16263,6 +15750,9 @@ function App() {
             {isGamesDuelPage ? (
               <ScreenContent name="1v1">
                 <OneVsOnePanel
+                  onMessage={messageActions ? openMessages : undefined}
+                  onShareCode={messageActions ? (game, code) => messagesRef.current?.open(undefined, { game, code }) : undefined}
+                  onOpenProfile={userId => void openLeaderboardStyleProfileByUserId(userId)}
                   currentUserId={currentUserId}
                   currentUsername={profileDisplayName || 'You'}
                   activeClassId={activeClassId}
@@ -16273,6 +15763,9 @@ function App() {
                   onInvitePresetHandled={() => setDuelInvitePreset(null)}
                   onStudyActivity={() => markStudyActivity('duel')}
                   onActiveMatchChange={setDuelMatchActive}
+                  sharedCode={sharedDuelCode}
+                  onSharedCodeHandled={setSharedDuelCode}
+                  onRoomChange={setDuelRoomOpen}
                   onDuelPerformanceReward={awardDuelMilestoneXp}
                   sessionXpReward={renderSessionXpReward()}
                   connect4Enabled={connect4Enabled}
@@ -16570,10 +16063,14 @@ function App() {
                   </select>
                 )}
               </nav>
-              <select className="preferences-picker" value={settingsTab} aria-label="Settings section"
-                onChange={event => setSettingsTab(event.target.value as SettingsTab)}>
-                {settingsLinks.map(link => <option value={link.id} key={link.id}>{link.label}</option>)}
-              </select>
+              <div className="preferences-switch">
+                <StudioIcon name="settings" />
+                <select className="preferences-picker" value={settingsTab} aria-label="Settings section"
+                  onChange={event => setSettingsTab(event.target.value as SettingsTab)}>
+                  {settingsLinks.map(link => <option value={link.id} key={link.id}>{link.label}</option>)}
+                </select>
+                <StudioIcon name="down" />
+              </div>
               <div className="settings-panel" key={settingsTab}>
               {settingsTab === 'profile' ? (
                 <div className="settings-section-card profile-form">
@@ -16703,201 +16200,43 @@ function App() {
 
               {settingsTab === 'customization' ? (
                 <div className="settings-section-card">
-                  <h3>Name Customization</h3>
-                  {canCustomizeName ? (
-                    <div className="customization-grid">
-                      <div className="card compact customization-card">
-                        <p className="customization-card-title">Style</p>
-                        <label>
-                          Font
-                          <select
-                            value={profileDetails.nameStyle.fontFamily}
-                            onChange={(event) =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, fontFamily: event.target.value },
-                              }))
-                            }
-                          >
-                            {profileFontOptions.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <div className="actions-row">
-                          <button
-                            className={profileDetails.nameStyle.fontWeight === 700 ? 'primary' : 'secondary'}
-                            onClick={() =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, fontWeight: previous.nameStyle.fontWeight === 700 ? 600 : 700 },
-                              }))
-                            }
-                          >
-                            Bold
-                          </button>
-                          <button
-                            className={profileDetails.nameStyle.fontStyle === 'italic' ? 'primary' : 'secondary'}
-                            onClick={() =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, fontStyle: previous.nameStyle.fontStyle === 'italic' ? 'normal' : 'italic' },
-                              }))
-                            }
-                          >
-                            Italic
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="card compact customization-card">
-                        <p className="customization-card-title">Color & Glow</p>
-                        <div className="name-color-controls">
-                          <input
-                            className="name-color-picker"
-                            type="color"
-                            value={profileDetails.nameStyle.color}
-                            onChange={(event) =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, color: event.target.value },
-                              }))
-                            }
-                          />
-                          <div className="name-color-swatches">
-                            {nameColorPalette.map((color) => (
-                              <button
-                                key={color}
-                                type="button"
-                                className={profileDetails.nameStyle.color === color ? 'color-swatch active' : 'color-swatch'}
-                                style={{ background: color }}
-                                onClick={() =>
-                                  setProfileDetails((previous) => ({
-                                    ...previous,
-                                    nameStyle: { ...previous.nameStyle, color },
-                                  }))
-                                }
-                                aria-label={`Use ${color}`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <label className="switch-row">
-                          <input
-                            type="checkbox"
-                            checked={profileDetails.nameStyle.glowEnabled}
-                            onChange={(event) =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, glowEnabled: event.target.checked },
-                              }))
-                            }
-                          />
-                          Glow enabled
-                        </label>
-                        <label>
-                          <div className="glow-control-row">
-                            <span>Glow Intensity</span>
-                            <span className="range-value-pill">{profileDetails.nameStyle.glowIntensity}%</span>
-                          </div>
-                          <input
-                            className="modern-range"
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={profileDetails.nameStyle.glowIntensity}
-                            onChange={(event) =>
-                              setProfileDetails((previous) => ({
-                                ...previous,
-                                nameStyle: { ...previous.nameStyle, glowIntensity: Number(event.target.value) },
-                              }))
-                            }
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="locked-preview-card">
-                      <p className="locked-title">Locked • $10 Pro Supporter</p>
-                      <p className="muted">Name customization (font, color, glow, presets) unlocks with the $10 tier.</p>
-                    </div>
-                  )}
-
-                  {canCustomizeName ? (
-                    <div className="card compact customization-card">
-                      <p className="customization-card-title">Presets</p>
-                      <label>
-                        Preset name
-                        <div className="preset-row">
-                          <input
-                            value={newPresetName}
-                            placeholder="Ex: Neon Blue"
-                            onChange={(event) => setNewPresetName(event.target.value)}
-                          />
-                          <button className="secondary" type="button" onClick={saveCurrentNamePreset} disabled={newPresetName.trim().length === 0}>
-                            Save Preset
-                          </button>
-                        </div>
-                      </label>
-                      {profileDetails.namePresets.length > 0 ? (
-                        <div className="preset-list">
-                          {profileDetails.namePresets.map((preset) => (
-                            <div key={preset.id} className="preset-pill">
-                              <button type="button" className="secondary" onClick={() => applyNamePreset(preset)}>
-                                {preset.name}
-                              </button>
-                              <button type="button" className="danger" onClick={() => deleteNamePreset(preset.id)}>
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                      <p className="customization-preview">
-                        Preview:{' '}
-                        <span
-                          className="tier-name"
-                          style={displayNameStyle(profileDetails.nameStyle, profile.supporterTier)}
-                        >
-                          {profileUsername.trim() || profile.username || 'Your Name'}
-                        </span>
-                      </p>
-                    </div>
-                  ) : (
-                    null
-                  )}
-                  <h3>Website Theme</h3>
-                  <div className={!canUseThemes ? 'locked-preview-card theme-paywall-wrap' : ''}>
-                    {!canUseThemes ? <p className="locked-title">Locked • $5 Supporter+</p> : null}
-                    <div className="theme-grid">
-                      {appThemePresets.map((theme) => (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          className={`${profileDetails.themeId === theme.id && canUseThemes ? 'theme-card active' : 'theme-card'} ${!canUseThemes ? 'locked' : ''}`}
-                          onClick={() => {
-                            if (!canUseThemes) return
-                            setProfileDetails((previous) => ({ ...previous, themeId: theme.id }))
-                          }}
-                          disabled={!canUseThemes}
-                        >
-                          <span className="theme-swatch" style={{ background: theme.swatch }} />
-                          <span className="theme-name">{theme.name}</span>
-                        </button>
-                      ))}
-                    </div>
+                  <Customization
+                    mode={profileDetails.displayMode}
+                    themeId={selectedTheme.id}
+                    canUseThemes={canUseThemes}
+                    onMode={displayMode => setProfileDetails(previous => ({ ...previous, displayMode }))}
+                    onTheme={themeId => {
+                      if (canUseThemes) setProfileDetails(previous => ({ ...previous, themeId }))
+                    }}
+                    onSupport={() => openSettingsTab('support')}
+                    nameEditor={canCustomizeName ? {
+                      username: profileUsername.trim() || profile.username || 'Your name',
+                      previewStyle: displayNameStyle(profileDetails.nameStyle, activeProfileTier),
+                      formatName: style => displayNameStyle(style, activeProfileTier),
+                      style: profileDetails.nameStyle,
+                      fonts: profileFontOptions,
+                      colors: nameColorPalette,
+                      update: patch => setProfileDetails(previous => ({
+                        ...previous, nameStyle: { ...previous.nameStyle, ...patch },
+                      })),
+                      presets: profileDetails.namePresets,
+                      presetName: newPresetName,
+                      setPresetName: setNewPresetName,
+                      addPreset: saveCurrentNamePreset,
+                      applyPreset: applyNamePreset,
+                      deletePreset: deleteNamePreset,
+                    } : undefined}
+                  />
+                  <div className="look-save">
+                    <button type="button" className="primary" onClick={submitProfile} disabled={authLoading || !profileUsername.trim()}>
+                      {readOnlyPreview ? 'Apply to preview' : 'Save customization'}
+                    </button>
+                    {authSuccess && <p role="status">{authSuccess}</p>}
+                    {authError && <p role="alert">{authError}</p>}
                   </div>
-                  {!canUseThemes ? <p className="muted">Themes are preview-only. Upgrade to $5 Supporter+ to apply them.</p> : null}
-                  <p className="muted">Current theme: {selectedTheme.name}</p>
-                  <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
-                    {readOnlyPreview ? 'Apply to preview' : 'Save Customization'}
-                  </button>
-                  {authSuccess ? <p className="saved-pill">{authSuccess}</p> : null}
-                  {authError ? <p className="bad">{authError}</p> : null}
                 </div>
               ) : null}
+
 
               {settingsTab === 'bug_report' ? (
                 <div className="settings-section-card">
@@ -17560,54 +16899,7 @@ function App() {
                 )
               ) : null}
 
-              {settingsTab === 'support' ? (
-                <div className="settings-section-card">
-                  <h3>Support Tiers</h3>
-                  <p className="muted">Current tier: {tierLabel[profile.supporterTier]}</p>
-                  <div className="tier-upgrade-grid">
-                    {(['tier2', 'tier5', 'tier10'] as Exclude<SupporterTier, 'free'>[]).map((tier) => (
-                      <div
-                        key={tier}
-                        className={tierRank(profile.supporterTier) >= tierRank(tier) ? 'tier-upgrade-card tier-locked' : 'tier-upgrade-card'}
-                      >
-                        <p className="tier-upgrade-title">{tierLabel[tier]}</p>
-                        <ul className="muted support-benefits-list">
-                          {tier === 'tier2' ? (
-                            <>
-                              <li>Support the project and roadmap</li>
-                              <li>Supporter badge on your account</li>
-                            </>
-                          ) : null}
-                          {tier === 'tier5' ? (
-                            <>
-                              <li>Everything in $2 tier</li>
-                              <li>Unlock all website themes</li>
-                              <li>Priority access to upcoming features</li>
-                            </>
-                          ) : null}
-                          {tier === 'tier10' ? (
-                            <>
-                              <li>Everything in $2 and $5 tiers</li>
-                              <li>Name customization (font, glow, color)</li>
-                            </>
-                          ) : null}
-                        </ul>
-                        <button
-                          className="primary"
-                          onClick={() => startTierCheckout(tier)}
-                          disabled={tierRank(profile.supporterTier) >= tierRank(tier)}
-                        >
-                          {tierRank(profile.supporterTier) > tierRank(tier)
-                            ? 'Included'
-                            : tierRank(profile.supporterTier) === tierRank(tier)
-                              ? 'Current Tier'
-                              : 'Upgrade with Stripe'}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
+              {settingsTab === 'support' && supportPlans}
 
               {settingsTab === 'security' ? (
                 <div className="settings-section-card">
@@ -17931,7 +17223,7 @@ function App() {
             setSelectedLeaderboardIsTop(false)
           }}
         >
-          <div className={`card profile-modal-card ${selectedLeaderboardThemeCardClass}`} onClick={(event) => event.stopPropagation()}>
+          <div className="card profile-modal-card profile-modal-theme-dynamic" onClick={(event) => event.stopPropagation()}>
             <div className="quiz-top">
               <h3>Player Profile</h3>
               <button
@@ -17975,6 +17267,12 @@ function App() {
                 </div>
               </div>
             </div>
+            {messageActions && !selectedSelf && selectedLeaderboardEntry.userId && (
+              <button type="button" className="pm-profile-action" onClick={() => openMessages({
+                id: selectedLeaderboardEntry.userId, name: selectedLeaderboardEntry.playerName,
+                avatarUrl: avatarFor(selectedLeaderboardEntry.avatarUrl),
+              })}><StudioIcon name="mail" />Message</button>
+            )}
             <div className="leader-profile-grid">
               <div className="leader-profile-item">
                 <p className="leader-profile-label">Agency</p>
@@ -18181,6 +17479,7 @@ function App() {
 
       {authReady && currentUserId && stateHydrated && !classLookupFailed && (!readOnlyPreview || activeClassId) && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <GlobalChatWidget
+          messageActions={messageActions}
           currentUserId={currentUserId}
           currentUsername={profileDisplayName || 'You'}
           userAgency={profileDetails?.agency}

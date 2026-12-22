@@ -272,7 +272,7 @@
 .preferences-nav button[aria-current] { color: var(--s-accent); }
 .preferences-nav button[aria-current]::after { transform: scaleX(1); }
 .app-shell .preferences-nav select { margin: -14px 0 0 auto; max-width: 168px; min-height: 36px; padding: 6px 8px; }
-.preferences-picker { display: none; }
+.preferences-switch { display: none; }
 .preferences .settings-panel { display: grid; gap: 18px; min-width: 0; animation: studio-appear .4s var(--ease); }
 .preferences .settings-section-card {
   min-width: 0;
@@ -334,15 +334,36 @@
 .preferences .settings-section-card .theme-card.active { border-color: var(--s-accent); }
 @media(max-width: 990px) {
   .preferences-nav { display: none; }
-  .preferences select.preferences-picker {
+  .preferences .preferences-switch {
+    display: flex;
+    position: relative;
+    align-items: center;
+  }
+  .preferences-switch > svg {
+    position: absolute;
+    color: var(--s-accent);
+    left: 15px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .preferences-switch > svg:last-child {
+    left: auto;
+    right: 13px;
+    color: var(--s-muted);
+  }
+  .app-shell[data-theme] .preferences-switch select.preferences-picker {
     display: block;
-    padding: 10px 12px;
+    appearance: none;
+    padding: 10px 40px 10px 46px;
+    border: 1px solid var(--s-frame);
+    border-radius: 13px;
     width: 100%;
     height: 48px;
     font-size: 1rem;
-    font-weight: 480;
+    font-weight: 550;
     color: var(--s-ink);
-    background: var(--s-raised);
+    background: var(--s-panel);
+    text-overflow: ellipsis;
   }
   .preferences { gap: 16px; }
 }
@@ -351,15 +372,7 @@
   .preferences .profile-form > .primary { width: 100%; }
 }
 
-/* Rankings. The score list stays first when the two columns stack. */
-.studio-main .standings {
-  display: grid;
-  grid-template-columns: minmax(0,1.6fr) minmax(342px,1fr);
-  align-items: start;
-  gap: 20px;
-}
-.standings .ranking-table { order: -1; }
-.standings .leaderboards-overview-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; }
+/* Home and game rankings share avatar styles with the standings page. */
 .studio-main :is(.standings, .today-boards) .card {
   min-width: 0;
   display: flex;
@@ -387,22 +400,6 @@
   line-height: 1.43;
   font-weight: 430;
 }
-.standings .ranking-table .card-menu-head { display: flex; flex-wrap: wrap; }
-.standings .ranking-table .leaderboards-mode-explorer { display: grid; gap: 18px; }
-.standings .leaderboards-toolbar { display: block; min-width: 0; }
-.app-shell .standings .leaderboards-game-switch { display: flex; flex-wrap: wrap; width: 100%; }
-.app-shell .standings .leaderboards-game-switch .seg { flex: 1 1 auto; }
-.app-shell .standings .leaderboards-scope-switch { min-width: auto; }
-.app-shell .standings .segmented .seg:not(.active) { background: none; }
-.standings .rank-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.app-shell .rank-mode :is(select,button) { font-size: .88rem; margin: 0; min-height: 43px; }
-.app-shell .rank-mode select { width: auto; flex: 1; padding: 8px 12px; cursor: pointer; background: var(--s-panel); }
-.app-shell .rank-mode button { color: var(--s-accent); }
-.rank-mode .studio-icon { width: 16px; }
-.standings .leaderboards-mode-card { padding: 0; background: transparent; border: none; }
-.standings .leaderboards-mode-head { margin: 5px 0; padding: 8px 0 14px; border-bottom: 1px solid var(--s-line); }
-.standings .leaderboards-mode-head small { font-weight: 440; font-size: .84rem; color: var(--s-muted); }
-.standings .leaderboards-mode-list { gap: 2px; animation: studio-appear .36s var(--ease); }
 .studio-main :is(.today-boards,.standings,.game-leader-panel) .leader-row-button {
   display: grid;
   grid-template-columns: 30px minmax(0,1fr) auto;
@@ -433,21 +430,6 @@
 .leader-crown .studio-icon { width: 18px; height: 18px; background: var(--s-panel); padding: 2px; border-radius: 6px; }
 .leader-win-streak-inline .studio-icon { width: 13px; height: 13px; }
 .app-shell .leader-win-streak-inline { background: var(--s-hover); color: var(--s-accent); border: 0; box-shadow: none; padding: 3px 6px; }
-.studio-main .standings .leaderboard-summary-metric { background: transparent; border: none; padding: 0; }
-.standings .leaderboard-summary-metrics { padding: 14px 0 0; border-top: 1px solid var(--s-line); }
-.standings .leaderboard-summary-metrics span { font-size: .78rem; color: var(--s-muted); line-height: 1.35; }
-.standings .leaderboard-summary-metrics strong { font-size: 1.08rem; font-weight: 570; }
-.standings .leaderboard-department-item {
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  gap: 5px;
-  font-size: .94rem;
-}
-.standings .leaderboard-department-item small { grid-column: 2; color: var(--s-muted); font-size: .8rem; }
-.standings .leaderboard-department-list { gap: 0; }
 .studio-main .today-boards .icon-menu-button { display: grid; place-items: center; background: var(--s-raised); border: none; color: var(--s-muted); }
 .studio-main .today-boards .leaderboard-list { gap: 0; }
 .studio-main .today-boards .leader-row-button {
@@ -468,24 +450,9 @@
   line-height: 1.5;
   font-size: .9rem;
 }
-@media(max-width: 980px) {
-  .studio-main .standings { grid-template-columns: minmax(0,1fr); }
-  .standings .leaderboards-overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
 @media(max-width: 760px) {
-  .studio-main .standings .leaderboards-overview-grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
-  .studio-main .standings .ranking-table .card-menu-head { display: grid; grid-template-columns: minmax(0,1fr); }
-  .app-shell .standings .segmented { width: 100%; }
-  .app-shell .standings .segmented .seg { flex: 1 1 auto; font-size: .835rem; padding-inline: 6px; }
-  .standings .leaderboards-mode-explorer { gap: 10px; }
-  .app-shell .rank-mode select { min-width: 130px; padding-inline: 6px; }
-  .app-shell .rank-mode button { padding-inline: 10px; }
-  .app-shell .rank-mode button .studio-icon { display: none; }
-  .studio-main .standings .leaderboard-summary-metrics { grid-template-columns: 1fr 1fr 1fr; }
   .studio-main :is(.standings,.today-boards,.game-leader-panel) .leader-row-button { grid-template-columns: 24px minmax(0,1fr) auto; gap: 7px; padding-inline: 0; }
   .studio-main :is(.standings,.today-boards,.game-leader-panel) .leader-player-name-block { flex-wrap: wrap; }
-  .studio-main .standings .leader-result small { max-width: 86px; white-space: normal; }
-  .studio-main .standings .leader-result strong { font-size: .9rem; }
 }
 
 .app-shell .studio-controls .online-study-refresh { width: auto; flex-shrink: 0; }
@@ -495,34 +462,12 @@
 .app-shell .studio-controls .studio-face img { box-shadow: none; }
 .app-shell .studio-controls .studio-face .level-halo-frame { box-shadow: none; }
 .app-shell .studio-main .leader-result { text-align: right; justify-items: end; }
-.studio-main .standings .leaderboard-department-item small { text-align: left; }
 .studio-main .today-boards .leader-row-button .leader-avatar-wrap { flex-shrink: 0; }
 .studio-main .today-boards .leader-row-button .leader-player-name-text { overflow-wrap: anywhere; line-height: 1.3; }
 .studio-main :is(.standings,.today-boards,.game-leader-panel) .leader-player-name-block { gap: 6px; }
 .studio-main :is(.standings,.today-boards,.game-leader-panel) .leader-player .leader-avatar-frame { box-shadow: none; }
-.studio-main .standings .leaderboard-card-head { flex: 1 1 auto; }
 @media(max-width: 500px) {
-  .app-shell .studio-main .ranking-table .rank-mode { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
-  .app-shell .studio-main .ranking-table .rank-mode select { width: 100%; font-size: .855rem; min-width: 0; }
-  .app-shell .studio-main .ranking-table .rank-mode button { width: auto; }
   .app-shell .studio-main .leader-player .leader-avatar-frame { width: 31px; height: 31px; }
   .app-shell .studio-main .leader-player .leader-avatar { width: 100%; height: 100%; }
   .app-shell .studio-main .leader-player { gap: 9px; }
-}
-
-@media (max-width: 435px) {
-  .app-shell .standings .ranking-table .leaderboards-game-switch {
-    display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
-    gap: 2px;
-  }
-  .app-shell .standings .ranking-table .leaderboards-game-switch .seg {
-    white-space: normal;
-    line-height: 1.15;
-    font-size: .82rem;
-    padding-inline: 3px;
-    min-width: 0;
-  }
-  .app-shell .studio-main .ranking-table .rank-mode { grid-template-columns: minmax(0,1fr); }
-  .app-shell .studio-main .ranking-table .rank-mode select { font-size: 1rem; }
 }

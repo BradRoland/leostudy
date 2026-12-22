@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 
 type DuelInviteBannerProps = {
   currentUserId: string
+  paused?: boolean
   onJoinRoom: (roomId: string) => void
 }
 
@@ -66,7 +67,8 @@ function parseLevelSnapshot(details: Record<string, unknown>) {
 }
 
 export function DuelInviteBanner(props: DuelInviteBannerProps) {
-  const { currentUserId, onJoinRoom } = props
+  const { currentUserId, onJoinRoom, paused = false } = props
+  const suspended = useRef(paused)
   const [pendingInvites, setPendingInvites] = useState<PendingDuelInvite[]>([])
   const [freshInviteIds, setFreshInviteIds] = useState<string[]>([])
   const [inviteActionId, setInviteActionId] = useState<string | null>(null)
@@ -75,9 +77,19 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
   const previousInviteIdsRef = useRef<string[]>([])
 
   const isSignedIn = currentUserId.trim().length > 0
+  // Retain the outbound invite channel while a room is opening. No polling or
+  // incoming action should interrupt the room that the player just joined.
+  useEffect(() => {
+    suspended.current = paused
+    if (paused) {
+      setPendingInvites([])
+      setError('')
+      previousInviteIdsRef.current = []
+    }
+  }, [paused])
 
   const loadPendingInvites = useCallback(async () => {
-    if (!supabase || !isSignedIn) return
+    if (!supabase || !isSignedIn || suspended.current || document.hidden) return
     const { data, error: rpcError } = await supabase.rpc('list_pending_1v1_invites')
     if (rpcError) {
       // Keep this silent for passive polling/realtime refresh to avoid noisy mid-match banners.
@@ -143,6 +155,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
       senderProfileDecorationKey: detailsMap[invite.senderUserId]?.profileDecorationKey || invite.senderProfileDecorationKey,
     }))
 
+    if (suspended.current) return
     const nextIds = mapped.map((invite) => invite.inviteId)
     const previousIds = new Set(previousInviteIdsRef.current)
     const newlyAdded = nextIds.filter((inviteId) => !previousIds.has(inviteId))
@@ -160,7 +173,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
   }, [isSignedIn])
 
   const respondInvite = async (inviteId: string, accept: boolean) => {
-    if (!supabase) return
+    if (!supabase || suspended.current || inviteActionId) return
     setInviteActionId(inviteId)
     setError('')
     const { data, error: rpcError } = await supabase.rpc('respond_1v1_invite', {
@@ -178,13 +191,13 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
       const roomId = payload && typeof payload === 'object'
         ? String((payload as Record<string, unknown>).room_id || '')
         : ''
-      if (roomId) onJoinRoom(roomId)
+      if (roomId && !suspended.current) onJoinRoom(roomId)
     }
     void loadPendingInvites()
   }
 
   useEffect(() => {
-    if (!isSignedIn) {
+    if (!isSignedIn || paused) {
       previousInviteIdsRef.current = []
       return
     }
@@ -193,7 +206,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
       if (document.visibilityState !== 'hidden') void loadPendingInvites()
     }, 2500)
     return () => window.clearInterval(timer)
-  }, [isSignedIn, loadPendingInvites])
+  }, [isSignedIn, paused, loadPendingInvites])
 
   useEffect(() => {
     if (!isSignedIn) return
@@ -268,7 +281,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
   const inviteCards = useMemo(() => pendingInvites
     .filter(invite => remainingInviteSeconds(invite.expiresAt, nowMs) !== 0)
     .slice(0, 3), [pendingInvites, nowMs])
-  if (!isSignedIn || (inviteCards.length === 0 && !error)) return null
+  if (!isSignedIn || paused || (inviteCards.length === 0 && !error)) return null
 
   return (
     <div className="duel-invite-stack" role="region" aria-label="Match invitations" aria-live="polite" aria-relevant="additions">

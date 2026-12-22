@@ -4,6 +4,7 @@ import { RankFrame, RankBanner } from './RankArt'
 import { RankMedal } from './RankMedal'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
 import { readOnlyPreview, supabase } from '../lib/supabase'
+import { MessagesButton, PrivateMessages, type MessageActions } from './PrivateMessages'
 import { StudioIcon } from './StudioIcon'
 
 function Smile() {
@@ -70,6 +71,7 @@ type UserProfileStats = {
 }
 
 type ChatLevelProfile = {
+  avatarUrl?: string
   equippedKey?: string
   level: number
   tierName: string
@@ -90,6 +92,7 @@ type Props = {
     weekly: Record<string, number>
   }
   userLevels?: Record<string, ChatLevelProfile>
+  messageActions?: MessageActions
   onOpenProfile?: (userId: string) => void
   mode?: 'widget' | 'full'
 }
@@ -217,6 +220,7 @@ export function GlobalChatWidget({
   leaderboardFirstSpotCounts,
   userLevels,
   onOpenProfile,
+  messageActions,
   mode = 'widget',
   classId,
   canModerateClass,
@@ -256,6 +260,7 @@ export function GlobalChatWidget({
   const [messageReactions, setMessageReactions] = useState<MessageReactionMap>({})
   const [reactionUserNames, setReactionUserNames] = useState<Record<string, string>>({})
   
+  const pairRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const messagesRef = useRef<PublicMessage[]>([])
@@ -678,6 +683,43 @@ export function GlobalChatWidget({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [])
 
+  // Some mobile keyboards shrink the visual viewport without resizing the
+  // layout viewport. Keep both chat panels reachable above the keyboard.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const pair = pairRef.current
+    if (!viewport || !pair) return
+    const reposition = () => {
+      const bottom = window.innerHeight - viewport.height - viewport.offsetTop
+      if (viewport.scale === 1 && bottom > 90 && pair.contains(document.activeElement)) {
+        pair.style.setProperty('--chat-bottom', (bottom + 8) + 'px')
+        pair.style.setProperty('--chat-height', (viewport.height - 16) + 'px')
+        pair.setAttribute('data-keyboard', '')
+      } else {
+        pair.removeAttribute('data-keyboard')
+      }
+    }
+    reposition()
+    viewport.addEventListener('resize', reposition)
+    viewport.addEventListener('scroll', reposition)
+    document.addEventListener('focusin', reposition)
+    return () => {
+      viewport.removeEventListener('resize', reposition)
+      viewport.removeEventListener('scroll', reposition)
+      document.removeEventListener('focusin', reposition)
+    }
+  }, [])
+
+  useEffect(() => {
+    const list = containerRef.current
+    if (!list || !isOpen) return
+    const observer = new ResizeObserver(() => {
+      if (list.clientHeight && isNearBottomRef.current) list.scrollTop = list.scrollHeight
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [isOpen])
+
   // Check scroll position
   const handleScroll = useCallback(() => {
     if (!containerRef.current) return
@@ -1056,7 +1098,7 @@ export function GlobalChatWidget({
 
   const title = classId ? 'Class chat' : 'Public chat'
 
-  return (
+  const classChat = (
     <div className={isFullMode ? 'global-chat-widget global-chat-widget-full' : 'global-chat-widget'}
       onKeyDown={event => {
         if (event.key !== 'Escape') return
@@ -1067,6 +1109,7 @@ export function GlobalChatWidget({
         else if (!isFullMode) setIsOpen(false)
       }}
     >
+      {!isOpen && !isFullMode && messageActions && messageActions.unread > 0 && <MessagesButton compact actions={messageActions} />}
       {!isOpen && !isFullMode && (
         <button className="global-chat-toggle" onClick={() => setIsOpen(true)} aria-label="Open chat" title={title}>
           <StudioIcon name="chat" />
@@ -1076,13 +1119,16 @@ export function GlobalChatWidget({
 
       {isOpen && (
         <div className={isFullMode ? 'global-chat-panel global-chat-panel-full' : 'global-chat-panel'} role="region" aria-label={title}>
-          {!isFullMode && (
+          {(!isFullMode || messageActions) && (
             <div className="global-chat-header">
               <StudioIcon name="chat" />
               <strong>{title}</strong>
-              <button className="global-chat-close" onClick={() => setIsOpen(false)} aria-label="Close chat">
-                <StudioIcon name="close" />
-              </button>
+              {messageActions && <MessagesButton compact={!isFullMode} actions={messageActions} />}
+              {!isFullMode && (
+                <button className="global-chat-close" onClick={() => setIsOpen(false)} aria-label="Close chat">
+                  <StudioIcon name="close" />
+                </button>
+              )}
             </div>
           )}
 
@@ -1098,7 +1144,7 @@ export function GlobalChatWidget({
               const author = String(msg.display_name || '').trim()
               const system = ['system', '🔔 system'].includes(author.toLowerCase())
               const own = msg.user_id === currentUserId && !system
-              const level = userLevels?.[msg.user_id] || { level: 1, haloClass: 'level-halo-recruit' }
+              const level = userLevels?.[msg.user_id] || { level: 1, haloClass: 'level-halo-recruit', avatarUrl: '' }
               const initials = author.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
               const agency = msg.department_name || msg.agency
               const reactions = Object.entries(messageReactions[msg.id] || {})
@@ -1106,12 +1152,19 @@ export function GlobalChatWidget({
                 .sort((left, right) => right[1].length - left[1].length)
               return (
                 <div key={msg.id} className={`global-chat-message ${own ? 'own' : ''} ${msg.is_deleted ? 'deleted' : ''}`}>
-                  <span className="global-chat-initials" aria-hidden="true">
-                    {system ? <StudioIcon name="update" /> : initials || '?'}
-                    {!system && userLevels?.[msg.user_id] && (
-                      <RankFrame rankKey={getEffectiveProfileDecorationForLevel(level.level, userLevels[msg.user_id].equippedKey).key} />
-                    )}
-                  </span>
+                  {system ? <span className="global-chat-initials" aria-hidden="true"><StudioIcon name="update" /></span> : (
+                    <button type="button" className="global-chat-initials" aria-label={'View ' + (author || 'member') + '’s profile'}
+                      onClick={() => openUserProfile(msg.user_id)}>
+                      {level.avatarUrl ? <img src={level.avatarUrl} alt="" decoding="async" loading="lazy"
+                        onError={e => {
+                          const fallback = (import.meta.env.BASE_URL || '/') + 'default-avatar.svg'
+                          if (e.currentTarget.getAttribute('src') !== fallback) e.currentTarget.src = fallback
+                        }} /> : initials || '?'}
+                      {userLevels?.[msg.user_id] && (
+                        <RankFrame rankKey={getEffectiveProfileDecorationForLevel(level.level, userLevels[msg.user_id].equippedKey).key} />
+                      )}
+                    </button>
+                  )}
                   <div className="global-chat-content">
                     <div className="global-chat-message-header">
                       {system ? <strong>System</strong> : (
@@ -1372,6 +1425,21 @@ export function GlobalChatWidget({
           </div>
           )}
         </div>
+      )}
+    </div>
+  )
+  return (
+    <div ref={pairRef} className={isFullMode ? 'chat-pair chat-pair-full' : 'chat-pair'}>
+      {classChat}
+      {messageActions && classId && (
+        <PrivateMessages key={currentUserId + ':' + classId} self={currentUserId} classId={classId}
+          full={isFullMode} classOpen={isOpen} showClass={() => setIsOpen(true)}
+          closeClass={() => {
+            // A shared code can take the full chat straight to a fresh floating widget.
+            if (isFullMode) localStorage.setItem('globalChatOpen', 'false')
+            else setIsOpen(false)
+          }}
+          viewProfile={openUserProfile} actions={messageActions} />
       )}
     </div>
   )

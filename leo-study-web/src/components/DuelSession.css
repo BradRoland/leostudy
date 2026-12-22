@@ -1,3 +1,102 @@
+/* Keep room details and the primary action together on small screens. */
+.app-shell .onevone-wrap .duel-browser {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.duel-browser .onevone-list-head > h3,
+.duel-browser > p,
+.duel-browser .onevone-public-item p { margin: 0; }
+.duel-browser .onevone-public-list:empty { display: none; }
+.app-shell .duel-browser .onevone-public-item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--s-raised);
+  border: 1px solid var(--s-line);
+  transform: none;
+  box-shadow: none;
+}
+.duel-browser .onevone-public-item > div:first-child {
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.duel-browser .onevone-public-item strong { font-weight: 570; }
+.duel-browser .onevone-public-item p { line-height: 1.35; font-size: .84rem; }
+.duel-open-time { color: var(--s-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.duel-browser .duel-room-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: .8rem;
+  color: var(--s-muted);
+}
+.duel-browser .duel-room-state[data-open=true] { color: var(--s-mint); }
+.duel-browser .duel-room-state span { display: inline-flex; align-items: center; gap: 6px; }
+.duel-browser .duel-room-state span::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.app-shell .duel-browser .onevone-public-actions { display: flex; flex-wrap: wrap; }
+.app-shell .duel-browser .onevone-public-actions button {
+  width: auto !important;
+  min-height: 44px;
+  min-width: 70px;
+}
+@media (max-width: 560px) {
+  .app-shell .duel-browser .onevone-public-item:has(.onevone-public-actions button + button) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .duel-browser .onevone-public-actions button { flex: 1; }
+}
+.onevone-wrap > :is(.duel-error,.duel-sync-issue) {
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  max-width: min(100% - 24px, 560px);
+  border: 1px solid var(--s-line);
+  border-radius: 12px;
+  background: var(--s-panel);
+  font-size: .9rem;
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+.onevone-wrap > .duel-error { border-color: var(--s-error); }
+.onevone-wrap:has(:is(.onevone-quiz-overlay,.onevone-match-overlay,.connect4-session-overlay,.onevone-blaster-overlay,.onevone-result-overlay)) > :is(.duel-error,.duel-sync-issue) {
+  position: fixed;
+  inset: auto 0 max(env(safe-area-inset-bottom),8px);
+  width: fit-content;
+  z-index: 105;
+  pointer-events: none;
+}
+
+.app-shell .onevone-wrap .onevone-spectator-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 10px;
+  padding: 9px 12px;
+  background: var(--s-raised);
+  border: 1px solid var(--s-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.app-shell .onevone-wrap .onevone-spectator-banner span:first-child {
+  color: var(--s-accent);
+  font-weight: 560;
+  font-size: .9rem;
+}
+.onevone-wrap :is(.spectating-choice,.match-spectating,.onevone-blaster-target.spectating) {
+  pointer-events: none;
+}
+
 /* Keep the score and controls in view while the playing field uses the rest of the screen. */
 .app-shell .onevone-wrap :is(.onevone-match-overlay,.onevone-quiz-overlay,.onevone-blaster-overlay,.onevone-result-overlay) {
   --edge: clamp(7px,1.6vmin,18px);
@@ -238,11 +337,30 @@
   font-variant-numeric: tabular-nums;
 }
 .duel-code small { flex-basis: 100%; color: var(--s-mint); }
+.app-shell .onevone-wrap .duel-visibility {
+  display: block;
+  color: var(--s-muted);
+  font-size: .84rem;
+  line-height: 1.45;
+  margin: 0;
+  text-wrap: pretty;
+}
+.onevone-wrap .invite-summary .duel-visibility { padding-top: 6px; }
+.onevone-wrap .onevone-waiting-title .duel-visibility { text-align: center; }
 .app-shell .onevone-wrap .onevone-waiting-players {
   display: grid !important;
   grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) !important;
+  align-items: stretch;
   gap: 10px;
 }
+.onevone-wrap .onevone-waiting-vs { align-self: center; }
+.onevone-wrap .duel-vacant {
+  border: 1.5px dashed var(--s-frame);
+  color: var(--s-muted);
+  background: var(--s-raised);
+}
+.onevone-wrap .duel-vacant svg { width: 48%; height: 48%; }
+.onevone-wrap .onevone-player-slot-empty { color: var(--s-muted); font-style: normal; }
 .app-shell .onevone-wrap .onevone-player-slot { align-items: center; justify-content: start; gap: 8px; padding: 14px 6px; }
 .onevone-wrap .onevone-player-slot-avatar-frame { margin-block: 14px; }
 .onevone-wrap .onevone-player-slot-name { text-align: center; max-width: 100%; overflow-wrap: anywhere; }
@@ -347,4 +465,86 @@
   .onevone-wrap .connect4-players { grid-template-columns: minmax(0,1fr); }
   .onevone-wrap .connect4-board-wrap { width: 100%; grid-area: 1 / 2 / 6 / 3; }
   .onevone-wrap .connect4-status { font-size: .8rem; }
+}
+
+.app-shell .onevone-wrap .duel-code button.duel-share-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--s-primary);
+  color: #fff;
+  border-color: transparent;
+}
+.duel-share-code svg { width: 16px; }
+.app-shell .onevone-wrap .onevone-player-slot button.duel-opponent {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  max-width: 100%;
+  gap: 8px;
+  color: var(--s-ink);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 10px;
+}
+.app-shell .onevone-wrap button.duel-opponent:hover .onevone-player-slot-name { color: var(--s-accent); }
+@media (max-width: 520px) {
+  .duel-code { padding: 12px 8px; }
+  .duel-code > span { flex-basis: 100%; }
+  .duel-code strong { font-size: 1.12rem; }
+  .app-shell .onevone-wrap .duel-code .secondary { padding: 8px 10px; }
+}
+@media (max-width: 380px) {
+  .duel-code strong { flex-basis: 100%; }
+}
+
+.app-shell .onevone-wrap .onevone-rail-button {
+  min-width: 0;
+  color: var(--s-ink);
+  background: var(--s-raised);
+  border-color: var(--s-line);
+}
+.onevone-wrap .onevone-rail-row {
+  display: grid;
+  grid-template-columns: auto 32px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+}
+.onevone-wrap .onevone-rail-rank { color: var(--s-muted); font-size: .84rem; font-weight: 560; }
+.onevone-wrap .onevone-rail-name-wrap { min-width: 0; }
+.onevone-wrap .onevone-rail-name { text-overflow: ellipsis; white-space: nowrap; }
+.onevone-wrap .onevone-rail-button strong { font-variant-numeric: tabular-nums; }
+.onevone-wrap .onevone-spotlight-row { display: flex; align-items: center; justify-content: space-between; }
+.onevone-wrap .onevone-spotlight-user { min-width: 0; }
+.onevone-wrap .onevone-spotlight-row .onevone-streak-chip { flex: none; }
+@media (max-width: 420px) {
+  .onevone-wrap .onevone-rail-row { gap: 6px; grid-template-columns: auto 28px minmax(0,1fr) auto; }
+  .onevone-wrap .onevone-rail-rank { min-width: 18px; }
+  .onevone-wrap .onevone-rail-name-wrap { gap: 5px; }
+  .onevone-wrap .onevone-rail-row .onevone-rail-avatar { width: 27px; height: 27px; }
+}
+
+.app-shell .onevone-wrap .duel-closed {
+  width: min(100%, 470px);
+  margin: clamp(16px, 8vh, 105px) auto;
+  padding: clamp(24px, 5vw, 46px);
+  text-align: center;
+  gap: 22px;
+}
+.duel-closed [role="status"] > svg {
+  color: var(--s-accent);
+  width: 32px;
+  height: 32px;
+}
+.app-shell .duel-closed h2 { margin: 14px 0 8px; letter-spacing: -.035em; }
+.app-shell .duel-closed p { margin: 0 auto; max-width: 32ch; color: var(--s-muted); line-height: 1.5; }
+.app-shell .duel-closed button.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto;
 }

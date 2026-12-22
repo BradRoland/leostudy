@@ -1,0 +1,132 @@
+.giving {
+  display: grid;
+  gap: clamp(18px, 2.5vw, 32px);
+  color: var(--s-ink);
+}
+.giving-lead, .giving-foot, .giving-dialog h2, .giving-dialog > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.giving-lead h2, .giving-dialog h2 {
+  margin: 0 0 5px;
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  line-height: 1.25;
+  letter-spacing: -.036em;
+  font-weight: 590;
+}
+.studio-main > .giving .giving-lead h2 { display: none; }
+.giving :is(p, .giving-lead > span), .giving-dialog p {
+  margin: 0;
+  color: var(--s-muted);
+  line-height: 1.55;
+  font-size: .94rem;
+}
+.giving .giving-lead > span b { font-weight: 570; color: var(--s-accent); }
+.giving-plans { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.giving-option {
+  --plan-tint: var(--s-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(19px, 2.1vw, 30px);
+  background: var(--s-panel);
+  border: 1px solid var(--s-line);
+  border-radius: 18px;
+}
+.giving-option[data-plan="tier5"] { --plan-tint: var(--s-mint); }
+.giving-option[data-plan="tier10"] { --plan-tint: color-mix(in srgb, #efb55a 72%, var(--s-ink)); }
+.giving-option h3 { display: flex; align-items: center; gap: 12px; color: var(--s-ink); margin: 0; font-size: 1.04rem; font-weight: 550; letter-spacing: -.02em; }
+.giving-option h3 span {
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--plan-tint) 13%, transparent);
+  color: var(--plan-tint);
+  width: 37px;
+  height: 37px;
+}
+.giving-option > strong {
+  font-size: clamp(2rem, 3.3vw, 2.55rem);
+  letter-spacing: -.055em;
+  font-weight: 600;
+}
+:is(.giving-option, .giving-dialog) ul {
+  margin: 0 0 8px;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  padding: 17px 0 0;
+  border-top: 1px solid var(--s-line);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+:is(.giving-option, .giving-dialog) li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+:is(.giving-option, .giving-dialog) li .studio-icon {
+  color: var(--s-muted);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: .2em;
+}
+.giving-option > button, .giving-included, .giving-dialog a.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: auto;
+  font-size: .93rem;
+  min-height: 44px;
+  width: 100%;
+}
+.giving-option > button .studio-icon, .giving-foot button .studio-icon, .giving-included .studio-icon { width: 16px; height: 16px; }
+.giving-included { background: var(--s-tint); color: var(--s-accent); border-radius: 12px; }
+.giving-foot { justify-content: flex-end; }
+.giving-foot p { font-size: .86rem; flex: 1 0 min(100%,260px); }
+.app-shell .giving-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  background: transparent;
+  border: 0;
+  color: var(--s-accent);
+}
+.giving-foot button:hover { text-decoration: underline; }
+.giving-dialog > div {
+  width: min(450px,100%);
+  border: 1px solid var(--s-frame);
+  border-radius: 20px;
+  background: var(--s-panel);
+  padding: clamp(20px,3vw,30px);
+  color: var(--s-ink);
+  display: grid;
+  gap: 18px;
+}
+.giving-dialog > div > div { justify-content: flex-end; gap: 10px; }
+.giving-dialog > div > div > * { min-height: 44px; }
+.giving-dialog a.primary { width: auto; padding: 10px 14px; border-radius: 12px; background: var(--s-primary); color: white; text-decoration: none; }
+:is(.giving, .giving-dialog) p[role=alert] { color: var(--s-error); }
+@media (max-width: 850px) {
+  .giving-plans { grid-template-columns: 1fr; gap: 13px; }
+  .giving-option { display: grid; grid-template-columns: 1fr auto; gap: 14px; }
+  .giving-option > strong { font-size: 1.8rem; }
+  .giving-option > :is(ul, button, .giving-included) { grid-column: 1/-1; }
+  .giving-foot { justify-content: start; }
+}
+@media (max-width: 420px) {
+  .giving-dialog > div > div > * { flex: 1 0 100%; }
+  .giving-dialog > div > div > .secondary { order: 2; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-effects) .giving-option { animation: plan-appear .3s var(--ease) backwards; }
+  .app-shell:not(.reduced-effects) .giving-option:nth-child(2) { animation-delay: .05s; }
+  .app-shell:not(.reduced-effects) .giving-option:nth-child(3) { animation-delay: .1s; }
+}
+@keyframes plan-appear { from { transform: translateY(8px); opacity: 0; } }

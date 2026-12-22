@@ -402,6 +402,24 @@
 .app-shell .onevone-join-block .bad { margin: 0; font-size: .88rem; }
 .onevone-streak-fire .activity-glyph { width: 16px; height: 16px; }
 .app-shell .onevone-wrap .onevone-rail-mode { grid-template-columns: repeat(2,minmax(0,1fr)); display: grid !important; }
+.app-shell .onevone-wrap .onevone-rail-mode[data-connect-four=true] {
+  grid-template-columns: .62fr repeat(2,minmax(0,1fr));
+}
+.onevone-rail-mode[data-connect-four=true] > button:first-child { grid-row: 1 / span 2; }
+.app-shell .studio-overlay .onevone-profile-record[data-connect-four=true] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 680px) {
+  .app-shell .studio-overlay .onevone-profile-record[data-connect-four] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 761px) and (max-width: 955px) {
+  .app-shell .onevone-wrap .onevone-rail-mode[data-connect-four=true] {
+    grid-template-columns: .62fr repeat(4,minmax(0,1fr));
+  }
+  .onevone-rail-mode[data-connect-four=true] > button:first-child { grid-row: auto; }
+}
 .app-shell .onevone-wrap :is(.onevone-rail-spotlight,.onevone-bot-board,.onevone-bot-difficulty,.onevone-bot-scouting,.onevone-bot-builder-panel,.onevone-bot-command-panel,.onevone-bot-summary-strip > span,.onevone-player-slot) {
   background: var(--s-panel);
   color: var(--s-ink);

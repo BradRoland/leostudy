@@ -407,3 +407,12 @@ body:has(.profile-modal-overlay) .global-chat-widget:not(.global-chat-widget-ful
   from { opacity: .3; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
+
+.global-chat-widget .global-chat-initials img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
