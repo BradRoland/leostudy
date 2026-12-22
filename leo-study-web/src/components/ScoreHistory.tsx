@@ -87,6 +87,13 @@ export function ScoreHistory({ points, onPlay }: Props) {
         <span className="score-history-track" style={{ left: x(index) + '%', height: active.score * 100 / top + '%' }} />
         {last > 0 && (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" key={limit}>
+            <defs>
+              <linearGradient id="saved-scores" x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="var(--score-line)" stopOpacity=".21" />
+                <stop offset="1" stopColor="var(--score-line)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={line(values.map(row => row.score), top) + " L100 100 H0Z"} fill="url(#saved-scores)" />
             <path d={line(values.map(row => row.average), top)} vectorEffect="non-scaling-stroke" stroke="var(--score-average)" />
             <path d={line(values.map(row => row.score), top)} vectorEffect="non-scaling-stroke" stroke="var(--score-line)" />
           </svg>

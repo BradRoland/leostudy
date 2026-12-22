@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   acceptInvite,
@@ -90,8 +90,8 @@ function classRequiresJoinApproval(row?: AcademyClassRow | null) {
 function StatusLine({ error, success }: { error: string; success: string }) {
   return (
     <>
-      {error ? <p className="bad">{error}</p> : null}
-      {success ? <p className="saved-pill">{success}</p> : null}
+      {error ? <p role="alert" className="bad">{error}</p> : null}
+      {success ? <p role="status" className="saved-pill">{success}</p> : null}
     </>
   )
 }
@@ -122,7 +122,7 @@ export function ClassWorkspacePages({
     className: '',
     startDate: '',
     endDate: '',
-    departments: ['', '', ''],
+    departments: [''],
     requesterDepartment: '',
     requesterNote: '',
   })
@@ -223,22 +223,23 @@ export function ClassWorkspacePages({
     if (mode === 'owner' && isOwner) void loadOwnerRequests()
   }, [mode, isOwner])
 
-  const loadAdminRequests = async () => {
-    if (!activeClass) return
+  const activeClassId = activeClass?.classId
+  const loadAdminRequests = useCallback(async () => {
+    if (!activeClassId) return
     setLoading(true)
     setError('')
     try {
-      setAdminRequests(await loadClassJoinRequests(activeClass.classId))
+      setAdminRequests(await loadClassJoinRequests(activeClassId))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load join requests.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [activeClassId])
 
   useEffect(() => {
-    if (mode === 'admin' && activeClass) void loadAdminRequests()
-  }, [mode, activeClass?.classId])
+    if (mode === 'admin') void loadAdminRequests()
+  }, [mode, loadAdminRequests])
 
   const submitRequest = async () => {
     const payload = {
@@ -264,7 +265,7 @@ export function ClassWorkspacePages({
         className: '',
         startDate: '',
         endDate: '',
-        departments: ['', '', ''],
+        departments: [''],
         requesterDepartment: '',
         requesterNote: '',
       })
@@ -356,14 +357,8 @@ export function ClassWorkspacePages({
       <main className={pageClassName}>
         <section className="class-request-card">
           <div className="class-flow-hero">
-            <p className="eyebrow">Request a class</p>
             <h1>Add your academy class</h1>
-            <p className="muted">Add the class number, dates, and departments. You will sign in before the request is sent.</p>
-          </div>
-          <div className="request-step-list" aria-label="Class request steps">
-            <span>Step one: add your class number</span>
-            <span>Step two: add a start date and end date</span>
-            <span>Step three: add departments for owner review</span>
+            <p className="muted">{currentUserId ? 'The site owner will review your request.' : 'You’ll sign in before sending this request for review.'}</p>
           </div>
           <div className="settings-grid">
             <label>Class number/name<input value={classRequest.className} onChange={(event) => setClassRequest({ ...classRequest, className: event.target.value })} placeholder="Class 181" /></label>
@@ -373,8 +368,7 @@ export function ClassWorkspacePages({
           <div className="department-entry-list">
             <div className="settings-inline-head">
               <div>
-                <h4>Departments in your class</h4>
-                <p className="muted tiny">Put one department in each box.</p>
+                <h4>Departments</h4>
               </div>
               <button type="button" className="secondary" onClick={() => setClassRequest((previous) => ({ ...previous, departments: [...previous.departments, ''] }))}>Add Department</button>
             </div>
@@ -385,15 +379,20 @@ export function ClassWorkspacePages({
                   departments[index] = event.target.value
                   return { ...previous, departments }
                 })} placeholder="Fresno Police Department" /></label>
-                <button type="button" className="secondary" disabled={classRequest.departments.length <= 1} onClick={() => setClassRequest((previous) => ({ ...previous, departments: previous.departments.filter((_, departmentIndex) => departmentIndex !== index) }))}>Remove</button>
+                {classRequest.departments.length > 1 && (
+                  <button type="button" className="secondary" aria-label={`Remove department ${index + 1}`} onClick={() => setClassRequest((previous) => ({ ...previous, departments: previous.departments.filter((_, departmentIndex) => departmentIndex !== index) }))}>Remove</button>
+                )}
               </div>
             ))}
           </div>
-          <label>Note to owner<textarea value={classRequest.requesterNote} onChange={(event) => setClassRequest({ ...classRequest, requesterNote: event.target.value })} rows={4} placeholder="Tell the owner who should manage the class and anything special about your academy." /></label>
+          <label>Note to owner (optional)<textarea value={classRequest.requesterNote} onChange={(event) => setClassRequest({ ...classRequest, requesterNote: event.target.value })} rows={3} placeholder="Who should manage this class?" /></label>
           <button className="primary" type="button" disabled={loading || !isClassRequestReady(classRequest)} onClick={() => void submitRequest()}>
             {loading ? 'Submitting...' : currentUserId ? 'Submit Class Request' : 'Continue to Sign In'}
           </button>
           <StatusLine error={error} success={success} />
+          <button className="auth-class-request-link" type="button" onClick={() => navigate(currentUserId ? '/classes/join' : '/signin')}>
+            {currentUserId ? 'Back to class selection' : 'Back to sign in'}
+          </button>
         </section>
       </main>
     )
@@ -408,7 +407,6 @@ export function ClassWorkspacePages({
     return (
       <main className={`${pageClassName} class-join-flow`}>
         <section className="class-join-card class-invite-card" aria-label="Class invite">
-          <p className="eyebrow">Class invite</p>
           <h1>{inviteTitle}</h1>
           {invitePreview ? (
             <div className="invite-summary">
@@ -465,7 +463,7 @@ export function ClassWorkspacePages({
         <section className="class-join-card">
           <h1>Choose your class</h1>
           <p className="muted">
-            {selectedClassRequiresApproval ? 'Choose your class and department. The class admin will approve your request.' : 'Pick your class and department to start with a fresh, class-only leaderboard.'}
+            {selectedClassRequiresApproval ? 'The class admin will review your request to join.' : 'Join your classmates on the leaderboard and in chat.'}
           </p>
           {loading ? <p className="muted">Loading classes...</p> : null}
           {!loading && availableClasses.length === 0 ? <p className="muted">No classes are available yet.</p> : null}
@@ -482,7 +480,9 @@ export function ClassWorkspacePages({
               ))}
             </select>
           </label>
-          {selectedClass ? <p className="muted tiny">{classDates(selectedClass.start_date, selectedClass.end_date)}</p> : null}
+          {selectedClass && (selectedClass.start_date || selectedClass.end_date) ? (
+            <p className="muted tiny">{classDates(selectedClass.start_date, selectedClass.end_date)}</p>
+          ) : null}
           <label>
             Department
             <select value={joinDepartmentId} onChange={(event) => setJoinDepartmentId(event.target.value)}>

@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
+import { codeMatcher, qualifiedCodeSet } from './lib/codeSearch'
+import { scoreWindow } from './components/scoreSeries'
+import { useConfirmation } from './hooks/useConfirmation'
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { FireFlame, type FireFlameOption } from '@9am/fire-flame-react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Analytics } from '@vercel/analytics/react'
 import './App.css'
+import './studio.css'
 import { loadLocalContentBundle, type ContentBankItem, type ScenarioBankItem, type ScenarioBankSubQuestion, type ScenarioTrainingSection } from './content'
 import { useOwner } from './hooks/useOwner'
 import { useClassWorkspace } from './hooks/useClassWorkspace'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { OneVsOnePanel } from './components/OneVsOnePanel'
 import { DuelInviteBanner } from './components/DuelInviteBanner'
 import { GlobalChatWidget } from './components/GlobalChatWidget'
 import { ClassWorkspacePages } from './components/ClassWorkspacePages'
-import { OwnerAdminPanel } from './components/OwnerAdminPanel'
-import { StudyGuidePage } from './components/StudyGuidePage'
-import { StudyPracticeTestPage } from './components/StudyPracticeTestPage'
 import {
   addClassDepartment,
   createClassJoinCode,
@@ -30,12 +30,26 @@ import {
 import { formatAcademyClassLabel, normalizeInviteCode } from './lib/classWorkspace'
 import { buildSupportCheckoutUrl } from './lib/stripeSupport'
 import './components/GlobalChatWidget.css'
-import { AccountFrame, Wordmark } from './components/AccountFrame'
+import { AccountFrame, GoogleButton, PasswordField, RegistrationFields, Wordmark } from './components/AccountFrame'
 import './academy.css'
+import { ActivityBack, ActivityMenu } from './components/ActivityMenu'
 import './activities.css'
+import { CodeRanking, MetricBar, MetricList, ScoreBreakdown, Statistics } from './components/Statistics'
 import { ScoreHistory } from './components/ScoreHistory'
+import { SessionHero } from './components/SessionHero'
 import { StudyTotals } from './components/StudyTotals'
 import './dashboard.css'
+import './workspace.css'
+import { StudioOverlay } from './components/StudioOverlay'
+import { StudioNav } from './components/StudioNav'
+import { StudioIcon } from './components/StudioIcon'
+import { ScreenContent } from './components/ScreenContent'
+import { GameToolbar } from './components/GameToolbar'
+
+const StudyGuidePage = lazy(() => import('./components/StudyGuidePage').then(module => ({ default: module.StudyGuidePage })))
+const StudyPracticeTestPage = lazy(() => import('./components/StudyPracticeTestPage').then(module => ({ default: module.StudyPracticeTestPage })))
+const OneVsOnePanel = lazy(() => import('./components/OneVsOnePanel').then(module => ({ default: module.OneVsOnePanel })))
+const OwnerAdminPanel = lazy(() => import('./components/OwnerAdminPanel').then(module => ({ default: module.OwnerAdminPanel })))
 
 type CodeSet = 'penal' | 'hs' | 'vehicle'
 type CodeFilter = CodeSet | 'all'
@@ -43,7 +57,7 @@ type ScoreGameName = 'Matching' | 'Speed Test' | 'Code Blaster'
 type SupporterTier = 'free' | 'tier2' | 'tier5' | 'tier10'
 type DisplayMode = 'dark' | 'light'
 type AppTab = 'library' | 'study' | 'games' | 'scenarios' | 'home' | 'leaderboards' | 'chat'
-type HomeActionTarget = 'study' | 'games-matching' | 'games-speed' | 'games-blaster' | 'games-duel-blaster' | 'games-duel-bot' | 'scenarios'
+type HomeActionTarget = 'study' | 'games-matching' | 'games-speed' | 'games-blaster' | 'games-duel-blaster' | 'games-duel-bot' | 'priorities'
 type HomeDurationFilter = 15 | 30 | 60
 type DuelLeaderboardMode = 'all' | 'matching' | 'quiz' | 'blaster' | 'connect4'
 type DuelInvitePreset = 'rope-blaster' | 'bot-practice'
@@ -1152,7 +1166,6 @@ const studyStreakMilestones = [3, 7, 14, 21, 30]
 
 const defaultGamesModeSelection: GameModeSelection = { duration: 30, filter: 'all' }
 const gamesModeStorageKey = 'leo_study_games_mode_selection'
-const taskbarCollapseStorageKey = 'leo_study_taskbar_collapsed_groups'
 
 function sanitizeGameModeSelection(input: unknown): GameModeSelection {
   if (!input || typeof input !== 'object') return { ...defaultGamesModeSelection }
@@ -1170,36 +1183,6 @@ function loadStoredGameModeSelection(): GameModeSelection {
     return sanitizeGameModeSelection(JSON.parse(raw) as unknown)
   } catch {
     return { ...defaultGamesModeSelection }
-  }
-}
-
-function loadTaskbarCollapsedGroups() {
-  if (typeof window === 'undefined') {
-    return {
-      study: false,
-      games: false,
-    }
-  }
-
-  try {
-    const raw = window.localStorage.getItem(taskbarCollapseStorageKey)
-    if (!raw) {
-      return {
-        study: false,
-        games: false,
-      }
-    }
-
-    const parsed = JSON.parse(raw) as Partial<Record<'study' | 'games', boolean>>
-    return {
-      study: Boolean(parsed.study),
-      games: Boolean(parsed.games),
-    }
-  } catch {
-    return {
-      study: false,
-      games: false,
-    }
   }
 }
 
@@ -1839,19 +1822,19 @@ const appThemePresets: AppThemePreset[] = [
   {
     id: 'midnight',
     name: 'Midnight',
-    swatch: '#151515',
+    swatch: 'linear-gradient(125deg, #181e39, #4959d9)',
     vars: {
-      bg: '#060606',
-      panel: '#151515',
-      panelStrong: '#191919',
-      border: '#303030',
-      text: '#fafafa',
-      muted: '#b4b4ba',
-      accent: '#ffca61',
-      good: '#2fd18d',
-      bad: '#ff6b7f',
-      bodyRadial: '#161616',
-      bodyBase: '#060606',
+      bg: '#080b12',
+      panel: '#111621',
+      panelStrong: '#1a2030',
+      border: '#272e3e',
+      text: '#f6f8ff',
+      muted: '#a3adc1',
+      accent: '#7686ff',
+      good: '#5de4d3',
+      bad: '#ff8f9c',
+      bodyRadial: '#121a33',
+      bodyBase: '#080b12',
     },
   },
   {
@@ -3816,7 +3799,7 @@ function LeaderboardPlayerName({ entry }: { entry: LeaderNameEntry }) {
       </span>
       {streak > 0 ? (
         <span className="leader-win-streak-inline" aria-label={`Current 1v1 win streak: ${streak}`}>
-          <span className="leader-win-streak-icon" aria-hidden>🔥</span>
+          <span className="leader-win-streak-icon" aria-hidden><StudioIcon name="streak" /></span>
           <span>{streak}</span>
         </span>
       ) : null}
@@ -4268,7 +4251,7 @@ function InteractiveTrendChart({
               onMouseEnter={() => setHoveredIndex(index)}
               onFocus={() => setHoveredIndex(index)}
               onClick={() => setHoveredIndex(index)}
-              aria-label={`${pointLabel} ${index + 1}: ${renderValue(chartValues[index])}`}
+              aria-label={`${describePoint?.(index, chartValues.length, chartValues[index]) ?? pointLabel + ' ' + (index + 1)}: ${renderValue(chartValues[index])}`}
             />
           </g>
         ))}
@@ -4325,21 +4308,23 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
         </div>
       </div>
 
-      <div className="session-trend-wrap">
-        <InteractiveTrendChart
-          chartId={`session-report-${report.mode}-${report.contextLabel}`}
-          values={trendValues}
-          ariaLabel={`${sessionModeLabel(report.mode)} score trend`}
-          pointLabel="Attempt"
-          valueSuffix=" pts"
-          describeSuggestion={(_, delta) => {
-            if (delta === null) return 'First tracked score for this mode.'
-            if (delta > 0) return 'Score is climbing. Keep pushing.'
-            if (delta < 0) return 'Score dipped. Tighten fundamentals and run it back.'
-            return 'Stable score. Focus on speed and consistency.'
-          }}
-        />
-      </div>
+      {report.scoreTrend.length > 1 && (
+        <div className="session-trend-wrap">
+          <InteractiveTrendChart
+            chartId={`session-report-${report.mode}-${report.contextLabel}`}
+            values={trendValues}
+            ariaLabel={`${sessionModeLabel(report.mode)} score trend`}
+            pointLabel="Attempt"
+            valueSuffix=" pts"
+            describeSuggestion={(_, delta) => {
+              if (delta === null) return 'First tracked score for this mode.'
+              if (delta > 0) return 'Higher than your last score.'
+              if (delta < 0) return 'Lower than your last score.'
+              return 'Same score as last time.'
+            }}
+          />
+        </div>
+      )}
 
       <div className="session-metrics-grid">
         <div>
@@ -4358,10 +4343,10 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
 
       <p className="session-summary-line">
         {report.deltaScore === null
-          ? 'First tracked attempt for this mode. Keep building consistency.'
-          : report.deltaScore >= 0
-            ? `You improved ${report.deltaScore} points since your last attempt.`
-            : `You are down ${Math.abs(report.deltaScore)} points from your last attempt. Bounce back next run.`}
+          ? 'Your first score for this mode.'
+          : report.deltaScore === 0
+            ? 'You matched your previous score.'
+            : `${Math.abs(report.deltaScore)} ${Math.abs(report.deltaScore) === 1 ? 'point' : 'points'} ${report.deltaScore > 0 ? 'above' : 'below'} your last attempt.`}
       </p>
       {report.focusTips.length > 0 ? (
         <p className="session-focus-line">
@@ -4585,7 +4570,7 @@ function GameStartInsightsPanel(props: GameStartInsightsPanelProps) {
               <div className="game-category-track">
                 <div
                   className="game-category-fill"
-                  style={{ width: `${entry.attempts > 0 ? Math.max(6, entry.accuracyPercent) : 6}%` }}
+                  style={{ width: `${entry.attempts > 0 ? entry.accuracyPercent : 0}%` }}
                   aria-hidden
                 />
               </div>
@@ -4607,6 +4592,7 @@ function GameStartInsightsPanel(props: GameStartInsightsPanelProps) {
 }
 
 function App() {
+  const { confirmAction, confirmation } = useConfirmation()
   const location = useLocation()
   const navigate = useNavigate()
   const [routePath, setRoutePath] = useState(() => normalizeRoutePath(location.pathname))
@@ -4617,6 +4603,7 @@ function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('home')
   const [leaderboardsScope, setLeaderboardsScope] = useState<'weekly' | 'alltime'>('weekly')
   const [gameModeLeaderboardsScope, setGameModeLeaderboardsScope] = useState<'weekly' | 'alltime'>('alltime')
+  const [hubBoard, setHubBoard] = useState<ScoreGameName | '1v1'>('Matching')
   const [leaderboardViewGame, setLeaderboardViewGame] = useState<ScoreGameName>('Matching')
   const [leaderboardViewDuration, setLeaderboardViewDuration] = useState<HomeDurationFilter>(15)
   const [leaderboardViewFilter, setLeaderboardViewFilter] = useState<CodeFilter>('all')
@@ -4627,8 +4614,6 @@ function App() {
   const [onlineStudyUsersError, setOnlineStudyUsersError] = useState('')
   const [onlineStudyPanelOpen, setOnlineStudyPanelOpen] = useState(false)
   const onlineStudyPanelRef = useRef<HTMLDivElement | null>(null)
-  const onlineStudySidebarScrollTopRef = useRef(0)
-  const onlineStudyWindowScrollRef = useRef({ left: 0, top: 0 })
 
   const [studyFlashFilter, setStudyFlashFilter] = useState<CodeFilter>('all')
   const [studyTestFilter, setStudyTestFilter] = useState<CodeFilter>('all')
@@ -4647,15 +4632,13 @@ function App() {
   const [studyTestSessionAnswered, setStudyTestSessionAnswered] = useState(0)
   const [studyTestSessionCorrect, setStudyTestSessionCorrect] = useState(0)
   const [studyTestReport, setStudyTestReport] = useState<SessionPerformanceReport | null>(null)
-  const [libraryFilter, setLibraryFilter] = useState<CodeSet>('penal')
+  const [libraryFilter, setLibraryFilter] = useState<CodeFilter>('all')
+  const [libraryStatus, setLibraryStatus] = useState('all')
 
   const [authReady, setAuthReady] = useState(false)
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authPasswordConfirm, setAuthPasswordConfirm] = useState('')
-  const [showSignInPassword, setShowSignInPassword] = useState(false)
-  const [showSignUpPassword, setShowSignUpPassword] = useState(false)
-  const [showSignUpPasswordConfirm, setShowSignUpPasswordConfirm] = useState(false)
   const [profileUsername, setProfileUsername] = useState('')
   const [profileAvatar, setProfileAvatar] = useState<File | null>(null)
   const [profileAvatarPreviewUrl, setProfileAvatarPreviewUrl] = useState('')
@@ -4682,6 +4665,7 @@ function App() {
     activeClassId,
     canModerateActiveClass,
     loading: classWorkspaceLoading,
+    error: classWorkspaceError,
     refresh: refreshClassWorkspace,
   } = useClassWorkspace(currentUserId || null)
 
@@ -4808,7 +4792,7 @@ function App() {
     try {
       await client.from('profiles').update({ last_active: new Date().toISOString() }).eq('user_id', currentUserId)
     } catch { /* ignore */ }
-  }, [activeClassId, currentUserId])
+  }, [currentUserId])
 
   // Track online users - update last_active and fetch active/away presence
   useEffect(() => {
@@ -4853,35 +4837,8 @@ function App() {
     }
   }, [onlineStudyPanelOpen])
 
-  useEffect(() => {
-    if (!onlineStudyPanelOpen) return
-
-    const restoreSidebarScroll = () => {
-      const sidebar = onlineStudyPanelRef.current?.closest('.left-taskbar')
-      if (sidebar instanceof HTMLElement) {
-        sidebar.scrollTop = onlineStudySidebarScrollTopRef.current
-      }
-      window.scrollTo(onlineStudyWindowScrollRef.current.left, onlineStudyWindowScrollRef.current.top)
-    }
-    const frame = window.requestAnimationFrame(() => {
-      restoreSidebarScroll()
-      window.requestAnimationFrame(restoreSidebarScroll)
-    })
-    const timeouts = [60, 180, 420, 760, 1100].map((delay) => window.setTimeout(restoreSidebarScroll, delay))
-
-    return () => {
-      window.cancelAnimationFrame(frame)
-      timeouts.forEach((timeout) => window.clearTimeout(timeout))
-    }
-  }, [onlineStudyPanelOpen, onlineStudyUsers.length, onlineStudyUsersLoading])
-
   const handleOnlineStudyPanelToggle = () => {
     const nextOpen = !onlineStudyPanelOpen
-    const sidebar = onlineStudyPanelRef.current?.closest('.left-taskbar')
-    if (nextOpen && sidebar instanceof HTMLElement) {
-      onlineStudySidebarScrollTopRef.current = sidebar.scrollTop
-      onlineStudyWindowScrollRef.current = { left: window.scrollX, top: window.scrollY }
-    }
     setOnlineStudyPanelOpen(nextOpen)
     if (nextOpen) {
       void touchOnlineStudyActivity()
@@ -5025,11 +4982,11 @@ function App() {
   const [showDevNotice, setShowDevNotice] = useState(false)
   const [reduceVisualEffects, setReduceVisualEffects] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
-  const [mobileNavMenuOpen, setMobileNavMenuOpen] = useState(false)
+  const [launcher, setLauncher] = useState<'menu' | 'search' | 'start' | null>(null)
+  const [libraryQuery, setLibraryQuery] = useState('')
   const [xpGainFeedback, setXpGainFeedback] = useState<XpGainFeedback | null>(null)
   const [sessionXpReward, setSessionXpReward] = useState<SessionXpReward | null>(null)
   const [studyPracticeSessionState, setStudyPracticeSessionState] = useState({ active: false, complete: false })
-  const [taskbarCollapsedGroups, setTaskbarCollapsedGroups] = useState(() => loadTaskbarCollapsedGroups())
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
   const taskbarXpBarRef = useRef<HTMLSpanElement | null>(null)
   const currentPathRef = useRef('/')
@@ -5149,11 +5106,6 @@ function App() {
   const [blasterFeedback, setBlasterFeedback] = useState('')
   const [blasterParticles, setBlasterParticles] = useState<Array<{ id: string; x: number; y: number; tone: 'good' | 'bad' }>>([])
   const [blasterReport, setBlasterReport] = useState<SessionPerformanceReport | null>(null)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(taskbarCollapseStorageKey, JSON.stringify(taskbarCollapsedGroups))
-  }, [taskbarCollapsedGroups])
 
   useEffect(() => {
     if (!lockGameSetupPageScroll || typeof window === 'undefined' || typeof document === 'undefined') return
@@ -5300,6 +5252,23 @@ function App() {
     const names = classAgencyOptions.map((department) => department.name.trim()).filter(Boolean)
     return names.length > 0 ? names : []
   }, [activeClassId, agencyOptions, classAgencyOptions])
+  const settingsLinks: Array<{ id: SettingsTab; label: string; management?: boolean }> = [
+    { id: 'profile', label: 'Profile' },
+    { id: 'progression', label: 'Level & rewards' },
+    { id: 'customization', label: 'Customization' },
+    { id: 'security', label: 'Account security' },
+    { id: 'support', label: 'Support' },
+    { id: 'bug_report', label: 'Report a bug' },
+  ]
+  if (canManageAgencySettings) settingsLinks.push({ id: 'agencies', label: activeClassId ? 'Class agencies' : 'Agencies', management: true })
+  if (canManageClassAccess) settingsLinks.push({ id: 'class_access', label: 'Class access', management: true })
+  if (isOwner) settingsLinks.push(
+    { id: 'admin_panel', label: 'Admin panel', management: true },
+    { id: 'editor', label: 'Content editor', management: true },
+    { id: 'banner', label: 'Site banner', management: true },
+    { id: 'bug_inbox', label: 'Bug inbox', management: true },
+    { id: 'class_requests', label: 'Class requests', management: true },
+  )
   const profileAgencySelectDisabled = Boolean(activeClassId && profileAgencyOptions.length === 0)
 
   const refreshClassAgencyOptions = useCallback(async () => {
@@ -5548,7 +5517,11 @@ function App() {
       setAgencySuccess('')
       return
     }
-    if (!window.confirm(`Delete "${agency}"?`)) return
+    if (!await confirmAction({
+      title: 'Delete agency?',
+      description: 'Remove “' + agency + '” from the list of agencies?',
+      action: 'Delete agency',
+    })) return
     if (activeClassId) {
       if (!canManageAgencySettings) return
       const department = classAgencyOptions.find((entry) => entry.name === agency)
@@ -5825,7 +5798,11 @@ function App() {
 
   const deleteOwnerBugReport = useCallback(async (reportId: string) => {
     if (!supabase || !isOwner || !reportId) return
-    if (!window.confirm('Delete this bug report?')) return
+    if (!await confirmAction({
+      title: 'Delete bug report?',
+      description: 'This will permanently remove the report from your inbox.',
+      action: 'Delete report',
+    })) return
     setOwnerBugReportsError('')
     setOwnerBugReportsSuccess('')
     const { error } = await supabase
@@ -5838,7 +5815,7 @@ function App() {
     }
     setOwnerBugReports((previous) => previous.filter((report) => report.id !== reportId))
     setOwnerBugReportsSuccess('Bug report deleted.')
-  }, [isOwner])
+  }, [confirmAction, isOwner])
 
   const applyLoadedContentToRuntime = (codeItems: ContentBankItem[], scenarios: ScenarioBankItem[]) => {
     const sectionsFromItems = codeItems
@@ -6036,8 +6013,18 @@ function App() {
         setProfileMenuOpen(false)
       }
     }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false)
+        profileMenuRef.current?.querySelector('button')?.focus()
+      }
+    }
     window.addEventListener('mousedown', handleOutside)
-    return () => window.removeEventListener('mousedown', handleOutside)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('mousedown', handleOutside)
+      window.removeEventListener('keydown', escape)
+    }
   }, [profileMenuOpen])
 
   useEffect(() => {
@@ -7533,8 +7520,8 @@ function App() {
       lastAppStateUpdateRef.current = Date.parse(String(stateRow?.updated_at || '')) || Date.now()
       setStateHydrated(true)
 
-      await refreshLeaderboard({ force: true })
-      await refreshHomeLeaderboards({ force: true })
+      await refreshLeaderboardRef.current({ force: true })
+      await refreshHomeLeaderboardsRef.current({ force: true })
     }
 
     hydrate().catch((error) => {
@@ -7713,8 +7700,8 @@ function App() {
       if (leaderboardRefreshTimer !== null) window.clearTimeout(leaderboardRefreshTimer)
       leaderboardRefreshTimer = window.setTimeout(() => {
         leaderboardRefreshTimer = null
-        void refreshLeaderboard({ force: true })
-        void refreshHomeLeaderboards({ force: true })
+        void refreshLeaderboardRef.current({ force: true })
+        void refreshHomeLeaderboardsRef.current({ force: true })
       }, delayMs)
     }
 
@@ -7722,7 +7709,7 @@ function App() {
       if (homeRefreshTimer !== null) window.clearTimeout(homeRefreshTimer)
       homeRefreshTimer = window.setTimeout(() => {
         homeRefreshTimer = null
-        void refreshHomeLeaderboards()
+        void refreshHomeLeaderboardsRef.current()
       }, delayMs)
     }
 
@@ -7740,11 +7727,6 @@ function App() {
       client.removeChannel(channel)
     }
   }, [activeClassId, currentUserId])
-
-  const filteredSections = useMemo(
-    () => sections.filter((section) => section.codeSet === libraryFilter),
-    [sections, libraryFilter],
-  )
 
   const studyFlashSessionCards = useMemo(() => {
     const list = studyFlashSessionFilter === 'all'
@@ -7824,6 +7806,12 @@ function App() {
       )
       .slice(0, 8)
   }, [leaderboard])
+  const hubBoards = [
+    { game: 'Matching', entries: matchingLeaderboard },
+    { game: 'Speed Test', entries: speedLeaderboard },
+    { game: 'Code Blaster', entries: blasterLeaderboard },
+    { game: '1v1', entries: duelHubLeaderboard },
+  ] as const
   const homeMatchingLeaders = useMemo(
     () =>
       topEntryPerUser(
@@ -8032,7 +8020,6 @@ function App() {
       isWeeklyDepartmentLeader: Boolean(weeklyDepartmentKey && currentDepartmentKey && weeklyDepartmentKey === currentDepartmentKey),
     })
   }, [
-    activeClassId,
     allTimeFirstSpotCountsByUser,
     allTimeLeaderboardAppearanceCountsByUser,
     allTimeTopPerformer,
@@ -9172,6 +9159,7 @@ function App() {
       })
     }
   }, [
+    activeClassId,
     currentUserId,
     getFocusTips,
     awardScoreMilestoneXp,
@@ -9614,8 +9602,8 @@ function App() {
           filter: sessionFilter,
         })
 
-        const refreshed = await refreshLeaderboard({ force: true })
-        await refreshHomeLeaderboards({ force: true })
+        const refreshed = await refreshLeaderboardRef.current({ force: true })
+        await refreshHomeLeaderboardsRef.current({ force: true })
         const leaderboardAfterSave = refreshed.allTimeEntries.length > 0 ? refreshed.allTimeEntries : leaderboardRef.current
         const weeklyLeaderboardAfterSave = refreshed.weeklyEntries.length > 0 ? refreshed.weeklyEntries : weeklyLeaderboardRef.current
         const milestone = await handleLeaderboardTopMilestones({
@@ -9664,6 +9652,7 @@ function App() {
       })
     }
   }, [
+    activeClassId,
     currentUserId,
     getFocusTips,
     awardScoreMilestoneXp,
@@ -10112,8 +10101,8 @@ function App() {
                 filter: sessionFilter,
               })
 
-              const refreshed = await refreshLeaderboard({ force: true })
-              await refreshHomeLeaderboards({ force: true })
+              const refreshed = await refreshLeaderboardRef.current({ force: true })
+              await refreshHomeLeaderboardsRef.current({ force: true })
               const leaderboardAfterSave = refreshed.allTimeEntries.length > 0 ? refreshed.allTimeEntries : leaderboardRef.current
               const weeklyLeaderboardAfterSave = refreshed.weeklyEntries.length > 0 ? refreshed.weeklyEntries : weeklyLeaderboardRef.current
               const milestone = await handleLeaderboardTopMilestones({
@@ -10168,6 +10157,7 @@ function App() {
 
     return () => clearInterval(timer)
   }, [
+    activeClassId,
     currentUserId,
     getFocusTips,
     awardScoreMilestoneXp,
@@ -10285,7 +10275,7 @@ function App() {
   }, [nextScenarioQuestion, scenarioTrainingSection, scenarioItems])
 
   const submitSignIn = async () => {
-    if (!supabase) return
+    if (!supabase || authLoading) return
     const normalizedEmail = authEmail.trim().toLowerCase()
     if (!normalizedEmail) {
       setAuthError('Enter an email address.')
@@ -10464,15 +10454,8 @@ function App() {
     }
   }
 
-  const handleSignInEnterKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return
-    event.preventDefault()
-    if (authLoading) return
-    void submitSignIn()
-  }
-
   const submitSignUp = async () => {
-    if (!supabase) return
+    if (!supabase || authLoading) return
     const normalizedEmail = authEmail.trim().toLowerCase()
     const normalizedUsername = profileUsername.trim()
     const pendingClassRequest = isClassRequestSignUpPage ? pendingSavedClassRequest || readPendingClassRequestDraft() : null
@@ -10589,8 +10572,6 @@ function App() {
         setForceProfileSetup(false)
         setAuthPassword('')
         setAuthPasswordConfirm('')
-        setShowSignUpPassword(false)
-        setShowSignUpPasswordConfirm(false)
         setAuthSuccess('Your request was sent. Come back in 24 hours to see your results.')
         navigate('/signin', { replace: true })
       } catch (classRequestError) {
@@ -10618,8 +10599,6 @@ function App() {
     setAuthSuccess('Account created.')
     setAuthPassword('')
     setAuthPasswordConfirm('')
-    setShowSignUpPassword(false)
-    setShowSignUpPasswordConfirm(false)
     navigate('/classes/join', { replace: true })
 
     setAuthLoading(false)
@@ -10811,8 +10790,8 @@ function App() {
     }
     const nextUpdatedAt = Date.parse(String(appStateRow?.updated_at || '')) || Date.now()
     lastAppStateUpdateRef.current = Math.max(lastAppStateUpdateRef.current, nextUpdatedAt)
-    await refreshLeaderboard({ force: true })
-    await refreshHomeLeaderboards({ force: true })
+    await refreshLeaderboardRef.current({ force: true })
+    await refreshHomeLeaderboardsRef.current({ force: true })
     if (savingSetup) setProfileDetails(previous => ({ ...previous, bio, agency: selectedAgencyName }))
     setWelcomeProfileUser('')
     showPendingNotice()
@@ -10911,9 +10890,6 @@ function App() {
     setAuthEmail('')
     setAuthPassword('')
     setAuthPasswordConfirm('')
-    setShowSignInPassword(false)
-    setShowSignUpPassword(false)
-    setShowSignUpPasswordConfirm(false)
     setProfileAvatar(null)
     if (profileAvatarPreviewUrl) URL.revokeObjectURL(profileAvatarPreviewUrl)
     setProfileAvatarPreviewUrl('')
@@ -11064,8 +11040,8 @@ function App() {
       stats: cloneDefaultUserStats(),
     }))
     recentSpeedSectionsRef.current = []
-    await refreshLeaderboard({ force: true })
-    await refreshHomeLeaderboards({ force: true })
+    await refreshLeaderboardRef.current({ force: true })
+    await refreshHomeLeaderboardsRef.current({ force: true })
     setAuthSuccess('All scores and progress were reset.')
     setTimeout(() => setAuthSuccess(''), 1800)
     setShowResetConfirmModal(false)
@@ -11114,6 +11090,12 @@ function App() {
   const isScenariosPage = currentPath === '/scenarios'
   const isLibraryPage = currentPath === '/library'
   const isLeaderboardsPage = currentPath === '/leaderboards'
+  const lastActivityKey = 'leo:last-activity:' + currentUserId + ':' + activeClassId
+  useEffect(() => {
+    if (!currentUserId || !activeClassId || !stateHydrated) return
+    if (!(isStudyPage && !isStudyHubPage) && !(isGamesPage && !isGamesHubPage) && !isScenariosPage) return
+    try { localStorage.setItem(lastActivityKey, currentPath) } catch { /* Storage is optional. */ }
+  }, [currentPath, currentUserId, activeClassId, lastActivityKey, stateHydrated, isStudyPage, isStudyHubPage, isGamesPage, isGamesHubPage, isScenariosPage])
   const isChatPage = currentPath === '/chat'
   const isClassesPage = currentPath === '/classes'
   const isClassesJoinPage = currentPath === '/classes/join'
@@ -11271,7 +11253,8 @@ function App() {
     isSupportPage ||
     isProfilePage ||
     isStatsPage
-  const showWelcomeProfile = Boolean(currentUserId && welcomeProfileUser === currentUserId && activeClass && stateHydrated && profileHydrated && profile)
+  const classLookupFailed = Boolean(currentUserId && classWorkspaceError && !activeClass)
+  const showWelcomeProfile = Boolean(currentUserId && welcomeProfileUser === currentUserId && activeClass && stateHydrated && profile)
   const needsProfileSetup = Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
 
   const goToPath = useCallback(
@@ -11305,9 +11288,9 @@ function App() {
   }, [activeClass, authReady, currentUserId, goToPath, isClassesJoinPage, isClassesPage])
 
   useEffect(() => {
-    if (!authReady || !currentUserId || classWorkspaceLoading || activeClass || isClassesJoinPage || isInvitePage || isClassesRequestPage) return
+    if (!authReady || !currentUserId || classWorkspaceLoading || classWorkspaceError || activeClass || isClassesJoinPage || isInvitePage || isClassesRequestPage) return
     goToPath('/classes/join', { replace: true })
-  }, [activeClass, authReady, classWorkspaceLoading, currentUserId, goToPath, isClassesJoinPage, isClassesRequestPage, isInvitePage])
+  }, [activeClass, authReady, classWorkspaceError, classWorkspaceLoading, currentUserId, goToPath, isClassesJoinPage, isClassesRequestPage, isInvitePage])
 
   useEffect(() => {
     if (!authReady || currentUserId || !isClassWorkspacePage) return
@@ -11493,6 +11476,7 @@ function App() {
     if (!speedCurrentQuestion || speedFeedback || speedAnswerLocked) return
 
     const handleSpeedAnswerKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('dialog')) return
       // Don't trigger when typing in input fields
       const target = event.target as HTMLElement
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
@@ -11772,7 +11756,9 @@ function App() {
   }, [isHomePage])
 
   useEffect(() => {
-    setMobileNavMenuOpen(false)
+    setLauncher(null)
+    setProfileMenuOpen(false)
+    setOnlineStudyPanelOpen(false)
   }, [currentPath])
 
   useEffect(() => {
@@ -11848,7 +11834,7 @@ function App() {
     : isStatsPage
     ? 'Stats'
     : isSupportPage
-        ? 'Support Creator'
+        ? 'Support LEO Study'
         : isStudyGuidePage
           ? 'Study Guide'
         : isStudyPracticeTestPage
@@ -12075,7 +12061,6 @@ function App() {
   ])
   const navigateToTab = useCallback(
     (tab: AppTab) => {
-      setMobileNavMenuOpen(false)
       const pathByTab: Record<AppTab, string> = {
         home: '/home',
         study: '/study',
@@ -12138,185 +12123,24 @@ function App() {
   const openStudyTestPage = useCallback(() => {
     goToPath('/study/test', { tab: 'study' })
   }, [goToPath])
-  const mobileQuickLinks = useMemo(
-    () =>
-      [
-        {
-          key: 'leaderboards',
-          label: 'Leaderboards',
-          icon: 'leaderboards' as AppIconName,
-          active: isLeaderboardsPage,
-          onClick: () => navigateToTab('leaderboards'),
-        },
-        {
-          key: 'stats',
-          label: 'Stats',
-          icon: 'stats' as AppIconName,
-          active: isStatsPage,
-          onClick: () => {
-            setMobileNavMenuOpen(false)
-            goToPath('/stats')
-          },
-        },
-        {
-          key: 'chat',
-          label: 'Chat',
-          icon: 'chat' as AppIconName,
-          active: isChatPage,
-          onClick: () => navigateToTab('chat'),
-        },
-        {
-          key: 'profile',
-          label: 'Settings',
-          icon: 'settings' as AppIconName,
-          active: isProfilePage,
-          onClick: () => {
-            setMobileNavMenuOpen(false)
-            goToPath('/profile')
-          },
-        },
-        {
-          key: 'support',
-          label: 'Support',
-          icon: 'support' as AppIconName,
-          active: isSupportPage,
-          onClick: () => {
-            setMobileNavMenuOpen(false)
-            goToPath('/support')
-          },
-        },
-      ].concat(
-        isStudyPage
-          ? [
-              {
-                key: 'study-hub',
-                label: 'Study Hub',
-                icon: 'study' as AppIconName,
-                active: isStudyHubPage,
-                onClick: () => navigateToTab('study'),
-              },
-              {
-                key: 'study-guide',
-                label: 'Study Guide',
-                icon: 'study' as AppIconName,
-                active: isStudyGuidePage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  openStudyGuidePage()
-                },
-              },
-              {
-                key: 'study-practice-test',
-                label: 'Practice Test',
-                icon: 'test' as AppIconName,
-                active: isStudyPracticeTestPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  openStudyPracticeTestPage()
-                },
-              },
-              {
-                key: 'study-flashcards',
-                label: 'Flashcards',
-                icon: 'flashcards' as AppIconName,
-                active: isStudyFlashcardsPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  openStudyFlashcardsPage()
-                },
-              },
-              {
-                key: 'study-test',
-                label: 'Test',
-                icon: 'test' as AppIconName,
-                active: isStudyTestPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  openStudyTestPage()
-                },
-              },
-            ]
-          : [],
-      )
-      .concat(
-        isGamesPage
-          ? [
-              {
-                key: 'games-hub',
-                label: 'Games Hub',
-                icon: 'games' as AppIconName,
-                active: isGamesHubPage,
-                onClick: () => navigateToTab('games'),
-              },
-              {
-                key: 'games-speed',
-                label: 'Speed Test',
-                icon: 'speed' as AppIconName,
-                active: isGamesSpeedPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  goToPath('/games/speed', { tab: 'games' })
-                },
-              },
-              {
-                key: 'games-matching',
-                label: 'Matching',
-                icon: 'games' as AppIconName,
-                active: isGamesMatchingPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  goToPath('/games/matching', { tab: 'games' })
-                },
-              },
-              {
-                key: 'games-blaster',
-                label: 'Code Blaster',
-                icon: 'blaster' as AppIconName,
-                active: isGamesBlasterPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  goToPath('/games/blaster', { tab: 'games' })
-                },
-              },
-              {
-                key: 'games-duel',
-                label: '1v1',
-                icon: 'duel' as AppIconName,
-                active: isGamesDuelPage,
-                onClick: () => {
-                  setMobileNavMenuOpen(false)
-                  goToPath('/games/duel', { tab: 'games' })
-                },
-              },
-            ]
-          : [],
-      ),
-    [
-      goToPath,
-      isChatPage,
-      isGamesDuelPage,
-      isGamesHubPage,
-      isGamesBlasterPage,
-      isGamesMatchingPage,
-      isGamesPage,
-      isGamesSpeedPage,
-      isLeaderboardsPage,
-      isProfilePage,
-      isStatsPage,
-      isStudyFlashcardsPage,
-      isStudyGuidePage,
-      isStudyPracticeTestPage,
-      isStudyHubPage,
-      isStudyPage,
-      isStudyTestPage,
-      isSupportPage,
-      navigateToTab,
-      openStudyFlashcardsPage,
-      openStudyGuidePage,
-      openStudyPracticeTestPage,
-      openStudyTestPage,
-    ],
-  )
+
+  const openDestination = (path: string) => {
+    setLauncher(null)
+    setProfileMenuOpen(false)
+    setOnlineStudyPanelOpen(false)
+    if (path === '/profile') return openSettingsTab('profile')
+    if (path === '/library') {
+      setLibraryQuery('')
+      setLibraryStatus('all')
+      setLibraryFilter('all')
+    }
+    const tab = path.split('/')[1]
+    if (['study','games','home','chat','library','scenarios','leaderboards'].includes(tab)) {
+      if (path === '/' + tab) return navigateToTab(tab as AppTab)
+      return goToPath(path, { tab: tab as AppTab })
+    }
+    goToPath(path)
+  }
   const selectedLeaderboardTheme = selectedLeaderboardEntry
     ? getThemePreset(selectedLeaderboardEntry.themeId)
     : appThemePresets[0]
@@ -12452,7 +12276,7 @@ function App() {
     isTop = false,
   ) => (
     <span className="leader-avatar-wrap">
-      {isTop ? <span className="leader-crown" aria-label="Top Player">👑</span> : null}
+      {isTop ? <span className="leader-crown" aria-label="Top Player"><StudioIcon name="leaderboard" /></span> : null}
       <span className={leaderAvatarFrameClass(entry.userId)}>
         <img
           src={avatarFor(entry.avatarUrl)}
@@ -12478,7 +12302,7 @@ function App() {
         text: '#18233d',
         muted: `color-mix(in srgb, ${selectedTheme.vars.accent} 24%, #5f7193)`,
         textMuted: `color-mix(in srgb, ${selectedTheme.vars.accent} 18%, #7f91b3)`,
-        accent: selectedTheme.id === 'midnight' ? '#674196' : selectedTheme.vars.accent,
+        accent: selectedTheme.id === 'midnight' ? '#4652bd' : selectedTheme.vars.accent,
         good: selectedTheme.vars.good,
         bad: selectedTheme.vars.bad,
         gold: selectedTheme.vars.accent,
@@ -12822,7 +12646,11 @@ function App() {
   }
   const deleteEditorItem = async (id: string) => {
     if (!supabase || !currentUserId || !isOwner) return
-    const confirmed = window.confirm('Delete this content item? This cannot be undone.')
+    const confirmed = await confirmAction({
+      title: 'Delete this item?',
+      description: 'This will permanently remove the item from the study library.',
+      action: 'Delete item',
+    })
     if (!confirmed) return
     setEditorLoading(true)
     setEditorError('')
@@ -13093,6 +12921,7 @@ function App() {
     })
     setSelectedLeaderboardIsTop(false)
   }, [
+    activeClassId,
     allTimeFirstSpotCountsByUser,
     allTimeLeaderboardAppearanceCountsByUser,
     allTimeTopPerformer,
@@ -13268,7 +13097,7 @@ function App() {
     const topFocusCodes = needsMoreWork
       .sort((left, right) => right.weight - left.weight || left.accuracy - right.accuracy)
       .slice(0, 5)
-      .map((item) => item.section.sectionNumber)
+      .map((item) => item.section)
 
     return {
       trackedCodes: attempted.length,
@@ -13280,6 +13109,20 @@ function App() {
       topFocusCodes,
     }
   }, [sections, performance])
+
+  const filteredSections = useMemo(() => {
+    const priority = libraryStatus === 'priority'
+    const pool = priority ? algorithmInsights.topFocusCodes : sections
+    const matchesQuery = codeMatcher(libraryQuery)
+    return pool.filter(section => {
+      if (libraryFilter !== 'all' && section.codeSet !== libraryFilter) return false
+      if (!priority && libraryStatus !== 'all') {
+        const level = mastery(performance[performanceKey(section.codeSet, section.sectionNumber)]) || 'New'
+        if (level !== libraryStatus) return false
+      }
+      return matchesQuery(section)
+    })
+  }, [sections, libraryFilter, libraryQuery, libraryStatus, performance, algorithmInsights.topFocusCodes])
 
   const gameCodeSetBreakdown = useMemo(() => {
     const bySet: Record<CodeSet, { attempts: number; accuracyPercent: number }> = {
@@ -13483,36 +13326,7 @@ function App() {
     }
   }, [effectiveScoreTimeline, sections, performance, profileDetails.stats.sessionTracks, remoteTrackScoreHistory])
   const studyHubInsights = useMemo(() => {
-    const windowMs = studyInsightWindowDays * 24 * 60 * 60 * 1000
-    const now = clockNowMs
-    const currentStart = now - windowMs
-    const previousStart = currentStart - windowMs
-    const timeline = effectiveScoreTimeline
-
-    const currentPoints = timeline.filter((point) => point.at >= currentStart)
-    const previousPoints = timeline.filter((point) => point.at >= previousStart && point.at < currentStart)
-
-    const averageScore = (points: ScoreTimelinePoint[]) =>
-      points.length > 0 ? Math.round(points.reduce((sum, point) => sum + point.score, 0) / points.length) : null
-    const currentAverageScore = averageScore(currentPoints)
-    const previousAverageScore = averageScore(previousPoints)
-    const scoreDelta =
-      currentAverageScore !== null && previousAverageScore !== null
-        ? currentAverageScore - previousAverageScore
-        : null
-
-    const dailyBuckets = new Map<string, ScoreTimelinePoint[]>()
-    for (const point of currentPoints) {
-      const day = new Date(point.at).toISOString().slice(0, 10)
-      const bucket = dailyBuckets.get(day) || []
-      bucket.push(point)
-      dailyBuckets.set(day, bucket)
-    }
-    const dailyTrend = [...dailyBuckets.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([, points]) => Math.round(points.reduce((sum, point) => sum + point.score, 0) / points.length))
-
-    const trendValues = dailyTrend.length > 0 ? dailyTrend : statsAnalytics.recentScoreTrend.slice(-8)
+    const scores = scoreWindow(effectiveScoreTimeline, clockNowMs, studyInsightWindowDays)
     const weakCodes = statsAnalytics.needsWorkCodes.slice(0, 10)
     const weakBySet = {
       penal: weakCodes.filter((item) => item.section.codeSet === 'penal').slice(0, 4),
@@ -13534,12 +13348,7 @@ function App() {
         : 'Keep rotating through all code sets to build long-term retention.'
 
     return {
-      trendValues,
-      currentAverageScore,
-      previousAverageScore,
-      scoreDelta,
-      currentAttempts: currentPoints.length,
-      previousAttempts: previousPoints.length,
+      ...scores,
       weakCodes,
       weakBySet,
       masteryRatePercent,
@@ -13547,10 +13356,6 @@ function App() {
       recommendation,
     }
   }, [clockNowMs, effectiveScoreTimeline, statsAnalytics, studyInsightWindowDays])
-  const studyMomentumTrendValues = useMemo(
-    () => compressTrendPoints(studyHubInsights.trendValues, 42),
-    [studyHubInsights.trendValues],
-  )
   const statsRecentTrendValues = useMemo(
     () => compressTrendPoints(statsAnalytics.recentScoreTrend, 72),
     [statsAnalytics.recentScoreTrend],
@@ -13682,10 +13487,10 @@ function App() {
 
       if (homePrimaryNeed) {
         const detail = homePrimaryNeed.attempts > 0
-          ? `${codeSetLabel[homePrimaryNeed.codeSet]} accuracy is ${homePrimaryNeed.accuracyPercent}%. Reps here give your biggest gain right now.`
-          : `Start with ${codeSetLabel[homePrimaryNeed.codeSet]} to build your baseline and unlock algorithm coaching.`
+          ? `${homePrimaryNeed.accuracyPercent}% accuracy across ${homePrimaryNeed.attempts} ${homePrimaryNeed.attempts === 1 ? 'attempt' : 'attempts'}.`
+          : `Try a first round to see your accuracy.`
         actionItems.push({
-          title: `Focus ${codeSetLabel[homePrimaryNeed.codeSet]} first`,
+          title: `Review ${codeSetLabel[homePrimaryNeed.codeSet]} codes`,
           detail,
           cta: 'Start Study',
           target: 'study',
@@ -13700,8 +13505,8 @@ function App() {
         }
         if (homeLeaderboardChase.status === 'leading') {
           actionItems.push({
-            title: `You’re holding #1 in ${homeLeaderboardChase.game}`,
-            detail: `Defend your lead in ${label}. One more run increases your cushion.`,
+            title: `Defend #1 in ${homeLeaderboardChase.game}`,
+            detail: `${label} · Your score is ${homeLeaderboardChase.yourScore}.`,
             cta: `Defend ${homeLeaderboardChase.game}`,
             target: homeLeaderboardChase.game === 'Matching'
               ? 'games-matching'
@@ -13713,7 +13518,7 @@ function App() {
         } else {
           actionItems.push({
             title: `${homeLeaderboardChase.gap} points to #1`,
-            detail: `${homeLeaderboardChase.game} ${label} is your closest jump target right now.`,
+            detail: `${homeLeaderboardChase.game} · ${label}`,
             cta: `Chase #1`,
             target: homeLeaderboardChase.game === 'Matching'
               ? 'games-matching'
@@ -13725,13 +13530,13 @@ function App() {
         }
       }
 
-      const focusCodes = algorithmInsights.topFocusCodes.slice(0, 2)
+      const focusCodes = algorithmInsights.topFocusCodes.slice(0, 2).map(code => code.sectionNumber)
       if (focusCodes.length > 0) {
         actionItems.push({
-          title: 'Priority review items',
-          detail: `Review ${focusCodes.join(' and ')} next. These are causing the most misses.`,
-          cta: 'Run Scenarios',
-          target: 'scenarios',
+          title: 'Priority codes',
+          detail: `Review ${focusCodes.join(' and ')} in the library.`,
+          cta: 'Open priority codes',
+          target: 'priorities',
         })
       }
 
@@ -13755,8 +13560,8 @@ function App() {
       setGameModeLeaderboardsScope('alltime')
     }
     if (target === 'study') {
-      setActiveTab('study')
-      navigate('/study')
+      setStudyFlashFilter(homePrimaryNeed?.codeSet || 'all')
+      openStudyFlashcardsPage()
       return
     }
     if (target === 'games-matching') {
@@ -13786,8 +13591,10 @@ function App() {
       navigate('/games/duel')
       return
     }
-    setActiveTab('scenarios')
-    navigate('/scenarios')
+    setLibraryQuery('')
+    setLibraryFilter('all')
+    setLibraryStatus('priority')
+    navigateToTab('library')
   }
   const pendingSignupClassDepartments = pendingSavedClassRequest?.departments || []
   const updatePendingSavedClassRequestDepartment = (department: string) => {
@@ -13803,6 +13610,7 @@ function App() {
       className={`app-shell ${isHomePage ? 'home-page' : ''} ${isUiLightMode ? 'ui-light-mode theme-light theme-glass' : ''} ${!isUiLightMode && selectedTheme.id === 'golden' ? 'theme-gold' : ''} ${reduceVisualEffects ? 'reduced-effects' : ''}`}
       style={{ ['--global-banner-offset' as string]: `${globalBannerOffset}px` } as CSSProperties}
     >
+      {confirmation}
       {deployRefreshNotice ? (
         <div className="deploy-refresh-banner" role="status" aria-live="polite">
           <span className="deploy-refresh-icon" aria-hidden>↻</span>
@@ -13861,7 +13669,22 @@ function App() {
         </div>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated ? (
+      {authReady && stateHydrated && classLookupFailed && (
+        <div className="onboarding-overlay">
+          <div className="onboarding-card class-load-error">
+            <Wordmark />
+            <h1>We couldn’t load your class</h1>
+            <p role="alert">Check your connection, then try again to return to this page.</p>
+            <button type="button" className="primary" disabled={classWorkspaceLoading}
+              onClick={() => void refreshClassWorkspace()}>
+              {classWorkspaceLoading ? 'Trying again…' : 'Try again'}
+            </button>
+            <button type="button" className="secondary" onClick={signOut}>Sign out</button>
+          </div>
+        </div>
+      )}
+
+      {authReady && currentUserId && stateHydrated && !classLookupFailed ? (
         <DuelInviteBanner
           currentUserId={currentUserId}
           onJoinRoom={(nextRoomId) => {
@@ -13883,55 +13706,21 @@ function App() {
               void submitSignIn()
             }}
           >
-            <div className="account-title"><h1>Sign in</h1><p>Sign in to your LEO Study workspace.</p></div>
-            <button type="button" className="secondary" onClick={submitGoogle} disabled={authLoading}>
-              <span className="google-mark" aria-hidden>
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.71-.06-1.4-.18-2.06H12z" />
-                  <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.3-2.56c-.9.61-2.06.97-3.33.97-2.56 0-4.73-1.73-5.5-4.05l-3.4 2.63C4.75 19.82 8.12 22 12 22z" />
-                  <path fill="#4A90E2" d="M6.5 13.92c-.2-.6-.32-1.24-.32-1.92s.12-1.32.32-1.92l-3.4-2.63A9.99 9.99 0 0 0 2 12c0 1.62.39 3.15 1.1 4.55l3.4-2.63z" />
-                  <path fill="#FBBC05" d="M12 6.03c1.47 0 2.8.5 3.85 1.48l2.89-2.9C16.96 2.95 14.7 2 12 2 8.12 2 4.75 4.18 3.1 7.45l3.4 2.63c.77-2.32 2.94-4.05 5.5-4.05z" />
-                </svg>
-              </span>
-              Continue with Google
-            </button>
-            <span className="account-divider">or</span>
+            <div className="account-title">
+              <h1>Welcome back</h1>
+              <p>Sign in to continue studying with your class.</p>
+            </div>
+            <GoogleButton onClick={submitGoogle} disabled={authLoading} />
+            <span className="account-divider">or sign in with email</span>
             <label>
               Email
               <input
                 value={authEmail}
                 onChange={(event) => setAuthEmail(event.target.value)}
-                onKeyDown={handleSignInEnterKey}
-                type="email" placeholder="you@example.com" autoComplete="email"
+                type="email" placeholder="you@example.com" autoComplete="email" required
               />
             </label>
-            <label>
-              Password
-              <div className="password-row">
-                <input
-                  type={showSignInPassword ? 'text' : 'password'}
-                  value={authPassword}
-                  onChange={(event) => setAuthPassword(event.target.value)}
-                  onKeyDown={handleSignInEnterKey}
-                  placeholder="Enter your password" autoComplete="current-password"
-                />
-                <button type="button" className="password-eye" onClick={() => setShowSignInPassword((value) => !value)} aria-label="Toggle password visibility">
-                  {showSignInPassword ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.7A3 3 0 0013.3 13.4" />
-                      <path d="M9.5 4.6A11.3 11.3 0 0112 4.3c6.7 0 10.5 7.7 10.5 7.7a16.9 16.9 0 01-4 5.2" />
-                      <path d="M6.1 6.2A16.8 16.8 0 001.5 12s3.8 7.7 10.5 7.7a11 11 0 004.2-.8" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M1.5 12S5.3 4.3 12 4.3 22.5 12 22.5 12 18.7 19.7 12 19.7 1.5 12 1.5 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </label>
+            <PasswordField kind="signin" value={authPassword} onChange={setAuthPassword} />
             <button type="submit" className="primary" disabled={authLoading}>
               {authLoading ? 'Signing in…' : 'Sign in'}
             </button>
@@ -13955,97 +13744,26 @@ function App() {
               void submitSignUp()
             }}
           >
-            <div className="account-title"><h1>Create your account</h1><p>Use Google or enter your details below.</p></div>
-            <button type="button" className="secondary" onClick={submitGoogle} disabled={authLoading}>
-              <span className="google-mark" aria-hidden>
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.71-.06-1.4-.18-2.06H12z" />
-                  <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.3-2.56c-.9.61-2.06.97-3.33.97-2.56 0-4.73-1.73-5.5-4.05l-3.4 2.63C4.75 19.82 8.12 22 12 22z" />
-                  <path fill="#4A90E2" d="M6.5 13.92c-.2-.6-.32-1.24-.32-1.92s.12-1.32.32-1.92l-3.4-2.63A9.99 9.99 0 0 0 2 12c0 1.62.39 3.15 1.1 4.55l3.4-2.63z" />
-                  <path fill="#FBBC05" d="M12 6.03c1.47 0 2.8.5 3.85 1.48l2.89-2.9C16.96 2.95 14.7 2 12 2 8.12 2 4.75 4.18 3.1 7.45l3.4 2.63c.77-2.32 2.94-4.05 5.5-4.05z" />
-                </svg>
-              </span>
-              Continue with Google
-            </button>
-            <span className="account-divider">or</span>
-            <label>
-              Email
-              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" />
-            </label>
-            <label>
-              Username
-              <input
-                placeholder="Your username" value={profileUsername}
-                onChange={(event) => {
-                  setProfileUsername(event.target.value)
-                  if (authError.toLowerCase().includes('username')) setAuthError('')
-                }}
-                autoComplete="username"
-              />
-            </label>
-            <label>
-              Password
-              <div className="password-row">
-                <input
-                  type={showSignUpPassword ? 'text' : 'password'}
-                  value={authPassword}
-                  onChange={(event) => setAuthPassword(event.target.value)}
-                  placeholder="Enter your password" autoComplete="new-password"
-                />
-                <button type="button" className="password-eye" onClick={() => setShowSignUpPassword((value) => !value)} aria-label="Toggle password visibility">
-                  {showSignUpPassword ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.7A3 3 0 0013.3 13.4" />
-                      <path d="M9.5 4.6A11.3 11.3 0 0112 4.3c6.7 0 10.5 7.7 10.5 7.7a16.9 16.9 0 01-4 5.2" />
-                      <path d="M6.1 6.2A16.8 16.8 0 001.5 12s3.8 7.7 10.5 7.7a11 11 0 004.2-.8" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M1.5 12S5.3 4.3 12 4.3 22.5 12 22.5 12 18.7 19.7 12 19.7 1.5 12 1.5 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </label>
-            <label>
-              Verify Password
-              <div className="password-row">
-                <input
-                  type={showSignUpPasswordConfirm ? 'text' : 'password'}
-                  value={authPasswordConfirm}
-                  onChange={(event) => setAuthPasswordConfirm(event.target.value)}
-                  placeholder="Enter your password" autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  className="password-eye"
-                  onClick={() => setShowSignUpPasswordConfirm((value) => !value)}
-                  aria-label="Toggle verify password visibility"
-                >
-                  {showSignUpPasswordConfirm ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.7A3 3 0 0013.3 13.4" />
-                      <path d="M9.5 4.6A11.3 11.3 0 0112 4.3c6.7 0 10.5 7.7 10.5 7.7a16.9 16.9 0 01-4 5.2" />
-                      <path d="M6.1 6.2A16.8 16.8 0 001.5 12s3.8 7.7 10.5 7.7a11 11 0 004.2-.8" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M1.5 12S5.3 4.3 12 4.3 22.5 12 22.5 12 18.7 19.7 12 19.7 1.5 12 1.5 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </label>
-            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p role="alert" className="bad">Passwords do not match.</p> : null}
+            <div className="account-title">
+              <h1>Create your account</h1>
+              <p>You’ll choose your class next.</p>
+            </div>
+            <GoogleButton onClick={submitGoogle} disabled={authLoading} />
+            <span className="account-divider">or register with email</span>
+            <RegistrationFields
+              email={authEmail} username={profileUsername} password={authPassword} confirmation={authPasswordConfirm}
+              setEmail={setAuthEmail} setPassword={setAuthPassword} setConfirmation={setAuthPasswordConfirm}
+              setUsername={username => {
+                setProfileUsername(username)
+                if (authError.toLowerCase().includes('username')) setAuthError('')
+              }}
+            />
             <button
               type="submit"
               className="primary"
               disabled={
                 authLoading ||
+                !authEmail.trim() ||
                 profileUsername.trim().length < 1 ||
                 authPassword.length === 0 ||
                 authPassword !== authPasswordConfirm
@@ -14073,15 +13791,17 @@ function App() {
               void submitSignUp()
             }}
           >
-            <p className="eyebrow">Request a class</p>
-            <h1>Create request account</h1>
+            <div className="account-title">
+              <h1>Finish your request</h1>
+              <p>Create an account or sign in below to send your class for review.</p>
+            </div>
             {pendingSavedClassRequest ? (
               <div className="auth-pending-request-card">
-                <p className="eyebrow">Class request</p>
                 <h3>{pendingSavedClassRequest.className}</h3>
                 <div className="auth-pending-request-meta">
-                  <span>Academy: {pendingSavedClassRequest.academyName}</span>
-                  <span>Dates: {pendingSavedClassRequest.startDate || 'Not set'} to {pendingSavedClassRequest.endDate || 'Not set'}</span>
+                  <span>{pendingSavedClassRequest.academyName}</span>
+                  {pendingSavedClassRequest.startDate && <span>Starts {pendingSavedClassRequest.startDate}</span>}
+                  {pendingSavedClassRequest.endDate && <span>Ends {pendingSavedClassRequest.endDate}</span>}
                 </div>
                 <label>
                   Your department
@@ -14099,85 +13819,21 @@ function App() {
                 <button type="button" className="secondary" onClick={() => navigate('/classes/request')}>Start Class Request</button>
               </div>
             )}
-            <label>
-              Email
-              <input value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" />
-            </label>
-            <label>
-              Username
-              <input
-                placeholder="Your username" value={profileUsername}
-                onChange={(event) => {
-                  setProfileUsername(event.target.value)
-                  if (authError.toLowerCase().includes('username')) setAuthError('')
-                }}
-                autoComplete="username"
-              />
-            </label>
-            <label>
-              Password
-              <div className="password-row">
-                <input
-                  type={showSignUpPassword ? 'text' : 'password'}
-                  value={authPassword}
-                  onChange={(event) => setAuthPassword(event.target.value)}
-                  placeholder="Enter your password" autoComplete="new-password"
-                />
-                <button type="button" className="password-eye" onClick={() => setShowSignUpPassword((value) => !value)} aria-label="Toggle password visibility">
-                  {showSignUpPassword ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.7A3 3 0 0013.3 13.4" />
-                      <path d="M9.5 4.6A11.3 11.3 0 0112 4.3c6.7 0 10.5 7.7 10.5 7.7a16.9 16.9 0 01-4 5.2" />
-                      <path d="M6.1 6.2A16.8 16.8 0 001.5 12s3.8 7.7 10.5 7.7a11 11 0 004.2-.8" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M1.5 12S5.3 4.3 12 4.3 22.5 12 22.5 12 18.7 19.7 12 19.7 1.5 12 1.5 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </label>
-            <label>
-              Verify Password
-              <div className="password-row">
-                <input
-                  type={showSignUpPasswordConfirm ? 'text' : 'password'}
-                  value={authPasswordConfirm}
-                  onChange={(event) => setAuthPasswordConfirm(event.target.value)}
-                  placeholder="Enter your password" autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  className="password-eye"
-                  onClick={() => setShowSignUpPasswordConfirm((value) => !value)}
-                  aria-label="Toggle verify password visibility"
-                >
-                  {showSignUpPasswordConfirm ? (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 10.7A3 3 0 0013.3 13.4" />
-                      <path d="M9.5 4.6A11.3 11.3 0 0112 4.3c6.7 0 10.5 7.7 10.5 7.7a16.9 16.9 0 01-4 5.2" />
-                      <path d="M6.1 6.2A16.8 16.8 0 001.5 12s3.8 7.7 10.5 7.7a11 11 0 004.2-.8" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M1.5 12S5.3 4.3 12 4.3 22.5 12 22.5 12 18.7 19.7 12 19.7 1.5 12 1.5 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </label>
-            {authPasswordConfirm.length > 0 && authPassword !== authPasswordConfirm ? <p role="alert" className="bad">Passwords do not match.</p> : null}
+            <RegistrationFields
+              email={authEmail} username={profileUsername} password={authPassword} confirmation={authPasswordConfirm}
+              setEmail={setAuthEmail} setPassword={setAuthPassword} setConfirmation={setAuthPasswordConfirm}
+              setUsername={username => {
+                setProfileUsername(username)
+                if (authError.toLowerCase().includes('username')) setAuthError('')
+              }}
+            />
             <button
               type="submit"
               className="primary"
               disabled={
                 authLoading ||
                 !pendingSavedClassRequest ||
+                !authEmail.trim() ||
                 profileUsername.trim().length < 1 ||
                 authPassword.length === 0 ||
                 authPassword !== authPasswordConfirm ||
@@ -14221,7 +13877,7 @@ function App() {
       ) : null}
 
       {authReady && authClassRequestOpen ? (
-        <div className="auth-class-modal-overlay" onClick={() => setAuthClassRequestOpen(false)}>
+        <StudioOverlay title="Request a class" className="auth-class-modal-overlay" dismiss={() => setAuthClassRequestOpen(false)}>
           <form
             className="auth-class-modal"
             onClick={(event) => event.stopPropagation()}
@@ -14275,11 +13931,11 @@ function App() {
               <button type="button" className="secondary" onClick={() => setAuthClassRequestDraft({ ...emptyAuthClassRequestDraft })}>Clear</button>
             </div>
           </form>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {authReady && authInviteOpen ? (
-        <div className="auth-class-modal-overlay" onClick={() => setAuthInviteOpen(false)}>
+        <StudioOverlay title="Join with an invite" className="auth-class-modal-overlay" dismiss={() => setAuthInviteOpen(false)}>
           <form
             className="auth-class-modal auth-invite-modal"
             onClick={(event) => event.stopPropagation()}
@@ -14301,7 +13957,7 @@ function App() {
               {currentUserId ? 'Accept Invite' : 'Save Code and Continue'}
             </button>
           </form>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {authReady && !currentUserId && isAuthCallbackPage ? (
@@ -14319,7 +13975,7 @@ function App() {
       {authReady && !currentUserId && !isSignInPage && !isSignUpPage && !isClassRequestSignUpPage && !isClassesRequestPage && !isInvitePage && !isAuthCallbackPage ? <Navigate to="/signup" replace /> : null}
       {authReady && currentUserId && (isSignInPage || isSignUpPage || isClassRequestSignUpPage) ? <Navigate to="/home" replace /> : null}
       {authReady && currentUserId && !isKnownAuthedPage ? <Navigate to="/home" replace /> : null}
-      {(needsProfileSetup || showWelcomeProfile) && !isClassesJoinPage && !isInvitePage && !isClassesRequestPage ? (
+      {!classLookupFailed && (needsProfileSetup || showWelcomeProfile) && !isClassesJoinPage && !isInvitePage && !isClassesRequestPage ? (
         <AccountFrame stage="profile">
           <div className="onboarding-card">
             <h1>Set up your profile</h1>
@@ -14361,7 +14017,7 @@ function App() {
               </select>
             </label>
             <label>
-              About Me (Optional)
+              About me (optional)
               <textarea
                 rows={3}
                 value={showWelcomeProfile ? setupBio ?? profileDetails.bio : profileDetails.bio}
@@ -14381,12 +14037,12 @@ function App() {
                 setAuthError('')
               }}>Skip for now</button>
             )}
-            {authError ? <p className="bad">{authError}</p> : null}
+            {authError ? <p role="alert" className="bad">{authError}</p> : null}
           </div>
         </AccountFrame>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated ? (
+      {authReady && currentUserId && stateHydrated && !classLookupFailed ? (
         <>
         {!needsProfileSetup && !showWelcomeProfile && appBannerSettings.enabled && appBannerSettings.message ? (
           <section
@@ -14444,160 +14100,34 @@ function App() {
           </AccountFrame>
         ) : null}
         {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
-        <div className="workspace-layout">
-          <aside className="left-taskbar">
-            <Wordmark />
-            <div className="taskbar-section">
-              <button className={isHomePage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('home')}>
-                <AppIcon name="home" className="taskbar-icon" />
-                Home
+        <div className="studio-workspace">
+          <StudioNav
+            path={currentPath} codes={sections}
+            mode={launcher}
+            disabled={deployRefreshGameActive}
+            onMode={mode => {
+              setProfileMenuOpen(false)
+              setOnlineStudyPanelOpen(false)
+              setLauncher(mode)
+            }}
+            onChoose={openDestination}
+            onCode={code => {
+              setLibraryFilter(code.codeSet)
+              setLibraryStatus('all')
+              setLibraryQuery(code.sectionNumber)
+              navigateToTab('library')
+            }}
+          >
+            <div className="studio-presence" ref={onlineStudyPanelRef}>
+              <button className="studio-online" onClick={handleOnlineStudyPanelToggle}
+                aria-expanded={onlineStudyPanelOpen} aria-controls="online-study-panel"
+                aria-label={onlineUsersCount + ' online. Show classmates'} aria-haspopup="dialog">
+                <i /><b>{onlineUsersCount}</b><span>online</span>
               </button>
-              <button className={isLeaderboardsPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('leaderboards')}>
-                <AppIcon name="leaderboards" className="taskbar-icon" />
-                Leaderboards
-              </button>
-              <button className={isLibraryPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('library')}>
-                <AppIcon name="library" className="taskbar-icon" />
-                Library
-              </button>
-              <button className={isScenariosPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('scenarios')}>
-                <AppIcon name="scenarios" className="taskbar-icon" />
-                Scenarios
-              </button>
-              <button className={isStatsPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => goToPath('/stats')}>
-                <AppIcon name="stats" className="taskbar-icon" />
-                Stats
-              </button>
-              <button className={isChatPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('chat')}>
-                <AppIcon name="chat" className="taskbar-icon" />
-                Chat
-              </button>
-            </div>
-
-            <div className="taskbar-section">
-              <button
-                className="taskbar-section-toggle"
-                type="button"
-                aria-expanded={!taskbarCollapsedGroups.study}
-                onClick={() => setTaskbarCollapsedGroups((current) => ({ ...current, study: !current.study }))}
-              >
-                <span className="taskbar-label">Study</span>
-                <span className={`taskbar-section-chevron ${taskbarCollapsedGroups.study ? 'collapsed' : ''}`} aria-hidden>
-                  ▾
-                </span>
-              </button>
-              <button className={isStudyPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('study')}>
-                <AppIcon name="study" className="taskbar-icon" />
-                Study Hub
-              </button>
-              <div className={`taskbar-submenu ${taskbarCollapsedGroups.study ? 'collapsed' : ''}`}>
-                <button
-                  className={isStudyGuidePage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={openStudyGuidePage}
-                >
-                  <AppIcon name="study" className="taskbar-sub-icon" />
-                  Study Guide
-                </button>
-                <button
-                  className={isStudyPracticeTestPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={openStudyPracticeTestPage}
-                >
-                  <AppIcon name="test" className="taskbar-sub-icon" />
-                  Practice Test
-                </button>
-                <button
-                  className={isStudyFlashcardsPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={openStudyFlashcardsPage}
-                >
-                  <AppIcon name="flashcards" className="taskbar-sub-icon" />
-                  Flashcards
-                </button>
-                <button
-                  className={isStudyTestPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={openStudyTestPage}
-                >
-                  <AppIcon name="test" className="taskbar-sub-icon" />
-                  Test
-                </button>
-              </div>
-            </div>
-
-            <div className="taskbar-section">
-              <button
-                className="taskbar-section-toggle"
-                type="button"
-                aria-expanded={!taskbarCollapsedGroups.games}
-                onClick={() => setTaskbarCollapsedGroups((current) => ({ ...current, games: !current.games }))}
-              >
-                <span className="taskbar-label">Games</span>
-                <span className={`taskbar-section-chevron ${taskbarCollapsedGroups.games ? 'collapsed' : ''}`} aria-hidden>
-                  ▾
-                </span>
-              </button>
-              <button className={isGamesPage ? 'taskbar-nav-btn active' : 'taskbar-nav-btn'} onClick={() => navigateToTab('games')}>
-                <AppIcon name="games" className="taskbar-icon" />
-                Games Hub
-              </button>
-              <div className={`taskbar-submenu ${taskbarCollapsedGroups.games ? 'collapsed' : ''}`}>
-                <button
-                  className={isGamesSpeedPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={() => {
-                    goToPath('/games/speed', { tab: 'games' })
-                  }}
-                >
-                  <AppIcon name="speed" className="taskbar-sub-icon" />
-                  Speed Test
-                </button>
-                <button
-                  className={isGamesMatchingPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={() => {
-                    goToPath('/games/matching', { tab: 'games' })
-                  }}
-                >
-                  <AppIcon name="games" className="taskbar-sub-icon" />
-                  Matching
-                </button>
-                <button
-                  className={isGamesBlasterPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={() => {
-                    goToPath('/games/blaster', { tab: 'games' })
-                  }}
-                >
-                  <AppIcon name="blaster" className="taskbar-sub-icon" />
-                  Code Blaster
-                </button>
-                <button
-                  className={isGamesDuelPage ? 'taskbar-sub-btn active' : 'taskbar-sub-btn'}
-                  onClick={() => {
-                    goToPath('/games/duel', { tab: 'games' })
-                  }}
-                >
-                  <AppIcon name="duel" className="taskbar-sub-icon" />
-                  1v1
-                </button>
-              </div>
-            </div>
-
-            <div className="taskbar-online-wrap" ref={onlineStudyPanelRef}>
-              <button
-                type="button"
-                className={`home-online-indicator taskbar-online-indicator ${onlineStudyPanelOpen ? 'is-open' : ''}`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={handleOnlineStudyPanelToggle}
-                aria-expanded={onlineStudyPanelOpen}
-                aria-controls="online-study-panel"
-                aria-haspopup="dialog"
-              >
-                <span className="online-dot"></span>
-                <span className="online-count">{onlineUsersCount}</span>
-                <span className="online-label">{activeClass ? 'class online' : 'online'}</span>
-              </button>
-
               {onlineStudyPanelOpen ? (
-                <div id="online-study-panel" className="online-study-popover" role="dialog" aria-label="Studying now">
+                <div id="online-study-panel" className="studio-pop presence-list" role="dialog" aria-label="Studying now">
                   <div className="online-study-popover-head">
                     <div>
-                      <p className="eyebrow">Who's studying</p>
                       <h3>{onlineUsersCount} online in {activeClass?.className || 'your class'}</h3>
                     </div>
                     <button
@@ -14647,17 +14177,21 @@ function App() {
             </div>
 
             {profile ? (
-              <div className="taskbar-profile-wrap" ref={profileMenuRef}>
-                <button className="taskbar-profile" onClick={() => setProfileMenuOpen((value) => !value)} aria-label="Open profile menu">
-                  <span className={`avatar-decoration-wrap taskbar-profile-avatar-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
-                    <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={activeProfileName} className="taskbar-profile-image" onError={handleAvatarImageError} />
-                    {renderAvatarDecoration(currentUserLevelProfile, profileDetails.profileDecorationKey)}
+              <div className="studio-profile" ref={profileMenuRef}>
+                <button className="studio-face" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((value) => !value)} aria-label="Open profile menu">
+                  <span className={`avatar-decoration-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
+                    <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={activeProfileName} className="studio-avatar" onError={handleAvatarImageError} />
                   </span>
-                  <span className="taskbar-profile-info">
-                    <span className={`taskbar-profile-name ${displayNameClass(profile.supporterTier, true)}`} style={displayNameStyle(profileDetails.nameStyle, profile.supporterTier)}>
-                      {profileDisplayName || 'Profile'}
-                    </span>
-                    <span className="taskbar-profile-tier">{tierLabel[activeProfileTier]} • Lv {currentUserLevelProfile.level}</span>
+                  <StudioIcon name="down" />
+                </button>
+                {profileMenuOpen && (
+                  <div className="studio-pop">
+                    <div className="studio-id">
+                      <strong className={displayNameClass(profile.supporterTier, true)} style={displayNameStyle(profileDetails.nameStyle, profile.supporterTier)}>
+                        {profileDisplayName || 'Profile'}
+                      </strong>
+                      <small>{tierLabel[activeProfileTier]} · Level {currentUserLevelProfile.level}</small>
+                      {activeClass && <small>{formatClassWorkspaceLabel(activeClass)}</small>}
                     <span className="taskbar-xp-meta">
                       <span>{currentUserLevelProfile.currentLevelXp.toLocaleString()} / {currentUserLevelProfile.nextLevelXp.toLocaleString()} XP</span>
                       <span>{currentUserLevelProfile.progressPercent}%</span>
@@ -14674,48 +14208,36 @@ function App() {
                         </span>
                       ) : null}
                     </span>
-                  </span>
-                </button>
-                {profileMenuOpen ? (
-                  <div className="profile-menu profile-menu-sidebar">
-                    <button className="profile-menu-item" onClick={() => { setProfileMenuOpen(false); openSettingsTab('profile') }}>Settings</button>
-                    <button className="profile-menu-item" onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}>Report Bug</button>
-                    <button className="profile-menu-item" onClick={() => { setProfileMenuOpen(false); goToPath('/support') }}>Support</button>
-                    <button
-                      className="profile-menu-item"
-                      onClick={() => {
-                        setProfileMenuOpen(false)
-                        void toggleDisplayMode()
-                      }}
-                    >
-                      {isUiLightMode ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                    </div>
+                    <button onClick={() => openDestination('/profile')}><StudioIcon name="settings" />Settings</button>
+                    <button onClick={() => openDestination('/stats')}><StudioIcon name="stats" />My stats</button>
+                    <button onClick={() => openDestination('/chat')}><StudioIcon name="chat" />Class chat</button>
+                    {canModerateActiveClass && <button onClick={() => openDestination('/classes/admin')}><StudioIcon name="class" />Class admin</button>}
+                    {isOwner && <button onClick={() => openDestination('/owner/classes')}><StudioIcon name="class" />Class requests</button>}
+                    <button onClick={() => { setProfileMenuOpen(false); void toggleDisplayMode() }}>
+                      <StudioIcon name="theme" />{isUiLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
                     </button>
-                    <button className="profile-menu-item danger-item" onClick={signOut}>Sign Out</button>
+                    <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}><StudioIcon name="report" />Report a bug</button>
+                    <button onClick={() => openDestination('/support')}><StudioIcon name="support" />Support</button>
+                    <button onClick={signOut}><StudioIcon name="logout" />Sign out</button>
                   </div>
-                ) : null}
+                )}
               </div>
             ) : null}
-          </aside>
+          </StudioNav>
 
-          <div className="workspace-main">
-            {!isHomePage ? (
-              <header className="top-header app-page-header">
-                <div className="header-left">
+          <div className="studio-body">
+            <main className="studio-main" key={currentPath} id="main-content">
+              {!isHomePage && !isStudyPage && !isGamesPage && (
+                <header className="page-heading">
                   <h1>{pageTitle}</h1>
                   {activeClass ? (
-                    <button className="class-status-chip" type="button" onClick={() => goToPath('/classes')}>
-                      {formatClassWorkspaceLabel(activeClass)}
-                    </button>
+                    <span className="page-context"><StudioIcon name="class" />{formatClassWorkspaceLabel(activeClass)}</span>
                   ) : (
-                    <button className="class-status-chip class-status-chip-empty" type="button" onClick={() => goToPath('/classes/join')}>
-                      Join a class
-                    </button>
+                    <button className="page-context" onClick={() => goToPath('/classes/join')}>Join a class</button>
                   )}
-                </div>
-              </header>
-            ) : null}
-
-            <main className="content-area" key={currentPath}>
+                </header>
+              )}
         {contentWarning ? <p className="muted content-warning">{contentWarning}</p> : null}
         {isClassWorkspacePage ? (
           <ClassWorkspacePages
@@ -14730,36 +14252,11 @@ function App() {
           />
         ) : null}
         {!isProfilePage && !isStatsPage && isHomePage && (
-          <section className="home-section">
-            <header className="dash-head">
-                <div>
-                  <h1>Hello, <strong className={displayNameClass(activeProfileTier, true)} style={displayNameStyle(profileDetails.nameStyle, activeProfileTier)}>{activeProfileName}</strong></h1>
-                  <p>{activeClass ? formatClassWorkspaceLabel(activeClass) : 'Study dashboard'}</p>
-                </div>
-                <div className="dash-tools">
-                  <button
-                    className={`home-whats-new-btn ${homeWhatsNewOpen ? 'active' : ''}`}
-                    onClick={() => setHomeWhatsNewOpen(true)}
-                    title="What's new" aria-label="Open what's new"
-                  >
-                    <AppIcon name="updates" className="button-icon" />
-                    <span>What's new</span>
-                  </button>
-                  <button
-                    className={`icon-menu-button home-leaderboard-gear ${homeLeaderboardSettingsOpen ? 'active' : ''}`}
-                    onClick={() => setHomeLeaderboardSettingsOpen((value) => !value)}
-                    title="Customize home leaderboards" aria-label="Customize home leaderboards"
-                    aria-expanded={homeLeaderboardSettingsOpen}
-                  >
-                    <AppIcon name="settings" className="button-icon" />
-                  </button>
-                  <button type="button" aria-label="Profile settings" onClick={() => openSettingsTab('profile')}>
-                    <img src={avatarFor(profile?.avatarUrl)} alt="" onError={handleAvatarImageError} />
-                  </button>
-                </div>
-              </header>
-            <div className="dash-body">
-              <div className="dash-overview">
+          <section className="today">
+            <SessionHero key={lastActivityKey} storageKey={lastActivityKey}
+              name={<strong className={displayNameClass(activeProfileTier, true)} style={displayNameStyle(profileDetails.nameStyle, activeProfileTier)}>{activeProfileName}</strong>}
+              className={activeClass ? formatClassWorkspaceLabel(activeClass) : 'LEO Study'}
+              onStart={() => setLauncher('start')} onOpen={openDestination} />
               {priorityTmas2Countdown ? (
                 <button className="home-tmas-cta" type="button" onClick={openPriorityTmas2PracticeTestPage}>
                   <div className="home-tmas-cta-copy">
@@ -14814,149 +14311,69 @@ function App() {
                   </span>
                 </button>
               ) : null}
-              <StudyTotals
-                time={formatStudyTime(profileDetails.stats.studySeconds)}
-                streak={profileDetails.stats.studyDayStreak}
-                cards={profileDetails.stats.flashcardsReviewed}
-                onStats={() => goToPath('/stats')}
-                onStudy={() => goToPath('/study', { tab: 'study' })}
-                onFlashcards={openStudyFlashcardsPage}
-              />
-              <ScoreHistory points={effectiveScoreTimeline} onPlay={() => goToPath('/games', { tab: 'games' })} />
-              <div className="dash-actions">
-                <button className="primary" onClick={() => { setActiveTab('study'); navigate('/study') }}>
-                  <AppIcon name="flashcards" className="button-icon" />
-                  Study
-                </button>
-                <button className="secondary" onClick={() => { setActiveTab('games'); navigate('/games') }}>
-                  <AppIcon name="games" className="button-icon" />
-                  Games
-                </button>
-                <button className="secondary" onClick={() => { setActiveTab('scenarios'); navigate('/scenarios') }}>
-                  <AppIcon name="scenarios" className="button-icon" />
-                  Scenarios
-                </button>
-                <button className="secondary" onClick={() => navigate('/support')}>
-                  <AppIcon name="support" className="button-icon" />
-                  Support
-                </button>
+            <div className="today-grid">
+              <div className="today-progress">
+                <div className="today-title">
+                  <h2>Your progress</h2>
+                  <button onClick={() => openDestination('/stats')}>View stats <StudioIcon name="diagonal" /></button>
+                </div>
+                <StudyTotals time={formatStudyTime(profileDetails.stats.studySeconds)}
+                  cards={profileDetails.stats.flashcardsReviewed}
+                  tracked={algorithmInsights.trackedCodes} accuracyPercent={statsAnalytics.overallAccuracyPercent}
+                  onStats={() => openDestination('/stats')}
+                  onFlashcards={openStudyFlashcardsPage}
+                  onLibrary={() => openDestination('/library')}
+                />
+                <ScoreHistory points={effectiveScoreTimeline} onPlay={() => navigateToTab('games')} />
               </div>
-            </div>
-            <aside className="dash-rail" aria-label="Study plan">
-              <article className="card home-guidance-card">
-                <div className="home-guidance-head">
-                  <p className="eyebrow">Progress</p>
-                  <strong>{nextStreakMilestone}-day streak goal</strong>
-                </div>
-                <p className="muted">
-                  {profileDetails.stats.studyDayStreak >= nextStreakMilestone
-                    ? 'You hit the current streak target. Keep the momentum alive.'
-                    : `${Math.max(1, nextStreakMilestone - profileDetails.stats.studyDayStreak)} more day${Math.max(1, nextStreakMilestone - profileDetails.stats.studyDayStreak) === 1 ? '' : 's'} to the next streak milestone.`}
-                </p>
-                <progress aria-label="Study streak" value={profileDetails.stats.studyDayStreak} max={nextStreakMilestone} />
-                <div className="home-guidance-metric-row">
-                  <span>Tracked codes</span>
-                  <strong>{algorithmInsights.trackedCodes}</strong>
-                </div>
-                <div className="home-guidance-metric-row">
-                  <span>Average accuracy</span>
-                  <strong>{algorithmInsights.trackedCodes ? Math.round(algorithmInsights.averageAccuracy * 100) + '%' : '—'}</strong>
-                </div>
-              </article>
-
-              <article className="card home-guidance-card">
-                <div className="home-guidance-head">
-                  <p className="eyebrow">Leaderboard Chase</p>
-                  <strong>
-                    {homeLeaderboardChase
-                      ? `${homeLeaderboardChase.game} • ${homeLeaderboardChase.duration}s • ${leaderboardCodeSetLabel(homeLeaderboardChase.filter)}`
-                      : 'No active board yet'}
-                  </strong>
-                </div>
-                {homeLeaderboardChase ? (
-                  <>
-                    <p className="muted">
-                      {homeLeaderboardChase.status === 'leading'
-                        ? `You hold #1 in this mode. Keep building separation with one more run.`
-                        : `You are ${homeLeaderboardChase.gap} points away from #1 in this mode.`}
-                    </p>
-                    <button
-                      className="primary"
-                      onClick={() => handleHomeAction(
-                        homeLeaderboardChase.game === 'Matching' ? 'games-matching' : 'games-speed',
-                        {
-                          gamePreset: {
-                            duration: homeLeaderboardChase.duration,
-                            filter: homeLeaderboardChase.filter,
-                          },
-                          forceAllTime: true,
-                        },
-                      )}
-                    >
-                      {homeLeaderboardChase.status === 'leading' ? 'Defend #1' : 'Go for #1'}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                  <p className="muted">Play Matching or Speed Test to see how close you are to first place.</p>
-                  <button className="primary" onClick={() => navigateToTab('games')}>Choose game</button>
-                </>
-                )}
-              </article>
-
-              <article className="card home-guidance-card">
-                <div className="home-guidance-head">
-                  <p className="eyebrow">Next up</p>
-                  <strong>Recommended practice</strong>
-                </div>
-                {homePersonalizedPlan.length === 0 ? (
-                  <p className="muted">Start one study session to generate personalized guidance.</p>
-                ) : (
-                  <div className="home-guidance-actions">
-                    {homePersonalizedPlan.map((item) => (
-                      <div key={`home-plan-${item.title}`} className="home-guidance-action-row">
-                        <div>
-                          <p className="home-guidance-action-title">{item.title}</p>
-                          <p className="muted tiny">{item.detail}</p>
-                        </div>
-                        <button
-                          className="secondary"
-                          onClick={() => handleHomeAction(
-                            item.target,
-                            item.gamePreset
-                              ? { gamePreset: item.gamePreset, forceAllTime: true }
-                              : undefined,
-                          )}
-                        >
-                          {item.cta}
-                        </button>
-                      </div>
-                    ))}
+              <aside className="today-plan" aria-label="Study plan">
+                <div className="streak-line">
+                  <div className="today-title">
+                    <h2><StudioIcon name="streak" />Study streak</h2>
+                    <strong>{profileDetails.stats.studyDayStreak} {profileDetails.stats.studyDayStreak === 1 ? 'day' : 'days'}</strong>
                   </div>
-                )}
-              </article>
-              <article className="card home-guidance-card dash-bot">
-                <div className="home-guidance-head">
-                  <p className="eyebrow">Private practice</p>
-                  <strong>1v1 vs a bot</strong>
+                  <progress aria-label="Study streak" value={profileDetails.stats.studyDayStreak} max={nextStreakMilestone} />
+                  <p>{Math.max(0,nextStreakMilestone - profileDetails.stats.studyDayStreak)} more {nextStreakMilestone - profileDetails.stats.studyDayStreak === 1 ? 'day' : 'days'} to reach {nextStreakMilestone} days</p>
                 </div>
-                <p className="muted">Play Quiz, Matching, or Code Blaster without waiting for an opponent.</p>
-                <button className="primary" onClick={() => handleHomeAction('games-duel-bot', { forceAllTime: true })}>
-                  <AppIcon name="duel" className="button-icon" /> Practice
-                </button>
-              </article>
-              <blockquote>“{homeDailyQuote}”</blockquote>
-            </aside>
-              <div className="dash-boards">
-            <div className="dash-boards-title">
-              <h2>Class leaderboards</h2>
-              <button type="button" onClick={() => navigateToTab('leaderboards')}>View all <AppIcon name="leaderboards" className="button-icon" /></button>
+                <div className="recommendations">
+                  <h2>Up next</h2>
+                  {homePersonalizedPlan.map(item => (
+                    <button type="button" key={item.title} title={item.cta}
+                      onClick={() => handleHomeAction(item.target, item.gamePreset ? { gamePreset: item.gamePreset, forceAllTime: true } : undefined)}>
+                      <StudioIcon name={item.target === 'study' ? 'study' : item.target === 'priorities' ? 'library' : 'leaderboard'} />
+                      <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+                      <StudioIcon name="right" />
+                    </button>
+                  ))}
+                  {!homeLeaderboardChase && (
+                    <button onClick={() => navigateToTab('games')}>
+                      <StudioIcon name="games" />
+                      <span><strong>Set your first score</strong><small>Play a game to join the class rankings.</small></span>
+                      <StudioIcon name="right" />
+                    </button>
+                  )}
+                  <button onClick={() => handleHomeAction('games-duel-bot', { forceAllTime: true })}>
+                    <StudioIcon name="duel" />
+                    <span><strong>Practice 1v1</strong><small>Play a private match against a bot.</small></span>
+                    <StudioIcon name="right" />
+                  </button>
+                </div>
+              </aside>
             </div>
+            <div className="today-boards">
+              <div className="today-title">
+                <h2>Class leaderboards</h2>
+                <div>
+                  <button aria-label="Customize home leaderboards" aria-expanded={homeLeaderboardSettingsOpen}
+                    onClick={() => setHomeLeaderboardSettingsOpen(true)}><StudioIcon name="settings" /> <span>Customize</span></button>
+                  <button onClick={() => navigateToTab('leaderboards')}>View all <StudioIcon name="diagonal" /></button>
+                </div>
+              </div>
             <div className="home-leaderboard-grid">
               {homeVisibleLeaderboardCards.length === 0 ? (
                 <div className="card leaderboard-card home-leaderboard-empty-card">
                   <h3>Home Leaderboards Hidden</h3>
-                  <p className="muted">Use the settings gear above to choose which leaderboards to show.</p>
+                  <p className="muted">Choose Customize to show your favorite leaderboards.</p>
                 </div>
               ) : null}
 
@@ -15029,7 +14446,7 @@ function App() {
                     <h3>Best Matching Score</h3>
                     <p className="leaderboard-card-subtitle">Top score by player</p>
                   </div>
-                  <button className="icon-menu-button" onClick={() => setHomeMatchingConfigOpen((value) => !value)} aria-label="Configure matching leaderboard">⋯</button>
+                  <button className="icon-menu-button" onClick={() => setHomeMatchingConfigOpen((value) => !value)} aria-label="Configure matching leaderboard"><StudioIcon name="more" /></button>
                 </div>
                 {homeMatchingConfigOpen ? (
                   <div className="home-score-config">
@@ -15098,7 +14515,7 @@ function App() {
                     <h3>Best Speed Test Score</h3>
                     <p className="leaderboard-card-subtitle">Top score by player</p>
                   </div>
-                  <button className="icon-menu-button" onClick={() => setHomeSpeedConfigOpen((value) => !value)} aria-label="Configure speed leaderboard">⋯</button>
+                  <button className="icon-menu-button" onClick={() => setHomeSpeedConfigOpen((value) => !value)} aria-label="Configure speed leaderboard"><StudioIcon name="more" /></button>
                 </div>
                 {homeSpeedConfigOpen ? (
                   <div className="home-score-config">
@@ -15167,7 +14584,7 @@ function App() {
                     <h3>Best Code Blaster Score</h3>
                     <p className="leaderboard-card-subtitle">Top score by player</p>
                   </div>
-                  <button className="icon-menu-button" onClick={() => setHomeBlasterConfigOpen((value) => !value)} aria-label="Configure Code Blaster leaderboard">⋯</button>
+                  <button className="icon-menu-button" onClick={() => setHomeBlasterConfigOpen((value) => !value)} aria-label="Configure Code Blaster leaderboard"><StudioIcon name="more" /></button>
                 </div>
                 {homeBlasterConfigOpen ? (
                   <div className="home-score-config">
@@ -15319,19 +14736,23 @@ function App() {
                 )}
               </div>
               ) : null}
-            </div>
               </div>
             </div>
+            <footer className="today-footer">
+              <blockquote>“{homeDailyQuote}”</blockquote>
+              <button aria-label="Open what's new" onClick={() => setHomeWhatsNewOpen(true)}>What's new</button>
+              <button onClick={() => openDestination('/support')}>Support</button>
+            </footer>
           </section>
         )}
 
         {!isProfilePage && !isStatsPage && isLeaderboardsPage && (
-          <section className="leaderboards-section">
+          <section className="leaderboards-section standings">
             <div className="leaderboards-overview-grid">
               <article className="card leaderboard-summary-card leaderboard-summary-card-condensed">
                 <div className="leaderboard-card-head">
-                  <h3>Top Performer This Week</h3>
-                  <p className="leaderboard-card-subtitle">Matching, Speed Test, and Code Blaster weekly boards</p>
+                  <h3>Player of the week</h3>
+                  <p className="leaderboard-card-subtitle">Across all weekly game modes</p>
                 </div>
                 {!weeklyTopPerformer ? (
                   <p className="muted">No weekly scores yet.</p>
@@ -15376,8 +14797,8 @@ function App() {
               <article className="card leaderboard-summary-card">
                 <div className="card-menu-head">
                   <div className="leaderboard-card-head">
-                    <h3>Best Department This Week</h3>
-                    <p className="leaderboard-card-subtitle">Ranked by normalized Top-K player performance (fair by department size)</p>
+                    <h3>Departments this week</h3>
+                    <p className="leaderboard-card-subtitle">Ratings reflect the top players in each department.</p>
                   </div>
                   <button
                     className="assisted-learning-info-button"
@@ -15389,7 +14810,7 @@ function App() {
                 </div>
                 {departmentRankingInfoOpen ? (
                   <div className="home-mastery-help">
-                    <strong>How department ranking works:</strong>
+                    <strong>How department ratings work</strong>
                     <ul>
                       <li>Each game mode is normalized independently using percentile rank, so high-scoring modes do not outweigh others.</li>
                       <li>Each player gets a performance score from their top mode results.</li>
@@ -15416,24 +14837,26 @@ function App() {
               </article>
             </div>
 
-            <article className="card leaderboard-block-card">
+            <article className="card leaderboard-block-card ranking-table">
               <div className="card-menu-head">
                 <div className="leaderboard-card-head">
-                  <h3>{leaderboardsScope === 'weekly' ? 'Weekly Leaderboards' : 'All-Time Leaderboards'}</h3>
+                  <h3>Game rankings</h3>
                   <p className="leaderboard-card-subtitle">
                     {leaderboardsScope === 'weekly'
-                      ? 'Matching, Speed Test, and Code Blaster boards by mode • resets every Monday at 12:00 AM'
-                      : 'Matching, Speed Test, and Code Blaster boards by mode'}
+                      ? 'Weekly scores reset on Monday at midnight.'
+                      : 'Best scores for each player in this class.'}
                   </p>
                 </div>
                 <div className="segmented compact-segmented leaderboards-scope-switch">
                   <button
+                    aria-pressed={leaderboardsScope === 'weekly'}
                     className={leaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
                     onClick={() => setLeaderboardsScope('weekly')}
                   >
                     Weekly
                   </button>
                   <button
+                    aria-pressed={leaderboardsScope === 'alltime'}
                     className={leaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
                     onClick={() => setLeaderboardsScope('alltime')}
                   >
@@ -15441,6 +14864,7 @@ function App() {
                   </button>
                 </div>
               </div>
+              {leaderboardError && <p className="bad" role="alert">{leaderboardError}</p>}
               {visibleLeaderboardBoards.length === 0 ? (
                 <p className="muted">{leaderboardsScope === 'weekly' ? 'No weekly game scores yet.' : 'No all-time game scores yet.'}</p>
               ) : (
@@ -15448,18 +14872,21 @@ function App() {
                   <div className="leaderboards-toolbar">
                     <div className="segmented compact-segmented leaderboards-game-switch">
                       <button
+                        aria-pressed={leaderboardViewGame === 'Matching'}
                         className={leaderboardViewGame === 'Matching' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setLeaderboardViewGame('Matching')}
                       >
                         Matching
                       </button>
                       <button
+                        aria-pressed={leaderboardViewGame === 'Speed Test'}
                         className={leaderboardViewGame === 'Speed Test' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setLeaderboardViewGame('Speed Test')}
                       >
                         Speed Test
                       </button>
                       <button
+                        aria-pressed={leaderboardViewGame === 'Code Blaster'}
                         className={leaderboardViewGame === 'Code Blaster' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setLeaderboardViewGame('Code Blaster')}
                       >
@@ -15468,48 +14895,34 @@ function App() {
                     </div>
                   </div>
 
-                  <div className="leaderboards-mode-matrix">
-                    {leaderboardModeMatrix.map((group) => (
-                      <div key={`leaderboard-mode-group-${group.duration}`} className="leaderboards-duration-group">
-                        <p className="leaderboards-duration-label">
-                          {leaderboardViewGame === 'Code Blaster' ? 'Fixed Run' : `${group.duration}s`}
-                        </p>
-                        <div className="leaderboards-duration-modes">
-                          {group.modes.map(({ filter, stat }) => {
-                            const isSelected = Boolean(
-                              leaderboardSelectedBoard &&
-                                leaderboardSelectedBoard.duration === group.duration &&
-                                leaderboardSelectedBoard.filter === filter &&
-                                leaderboardSelectedBoard.game === leaderboardViewGame,
-                            )
-                            return (
-                              <button
-                                key={`leaderboard-mode-${leaderboardViewGame}-${group.duration}-${filter}`}
-                                type="button"
-                                className={
-                                  isSelected
-                                    ? 'leaderboards-mode-chip leaderboards-mode-chip-active'
-                                    : stat
-                                      ? 'leaderboards-mode-chip'
-                                      : 'leaderboards-mode-chip leaderboards-mode-chip-empty'
-                                }
-                                disabled={!stat}
-                                onClick={() => {
-                                  if (!stat) return
-                                  setLeaderboardViewDuration(group.duration)
-                                  setLeaderboardViewFilter(filter)
-                                }}
-                              >
-                                <span>{leaderboardCodeSetLabel(filter)}</span>
-                                <small>{stat ? `${stat.attempts} run${stat.attempts === 1 ? '' : 's'}` : 'No scores'}</small>
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
+                  {leaderboardSelectedBoard && (
+                    <div className="rank-mode">
+                      <select aria-label="Leaderboard mode" value={leaderboardSelectedBoard.duration + '|' + leaderboardSelectedBoard.filter}
+                        onChange={event => {
+                          const stat = leaderboardModeStatMap.get(event.target.value)
+                          if (!stat) return
+                          setLeaderboardViewDuration(stat.duration)
+                          setLeaderboardViewFilter(stat.filter)
+                        }}>
+                        {leaderboardModeMatrix.map(group => (
+                          <optgroup key={group.duration} label={leaderboardViewGame === 'Code Blaster' ? 'Fixed run' : group.duration + ' seconds'}>
+                            {group.modes.map(({filter, stat}) => (
+                              <option key={filter} value={group.duration + '|' + filter} disabled={!stat}>
+                                {leaderboardViewGame === 'Code Blaster' ? '' : group.duration + 's · '}
+                                {filter === 'all' ? 'All codes' : leaderboardCodeSetLabel(filter)}
+                                {stat ? ' · ' + stat.attempts + (stat.attempts === 1 ? ' run' : ' runs') : ' · No scores'}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <button className="secondary" onClick={() => {
+                        setGameModeLeaderboardsScope(leaderboardsScope)
+                        handleHomeAction(leaderboardViewGame === 'Matching' ? 'games-matching' : leaderboardViewGame === 'Speed Test' ? 'games-speed' : 'games-blaster',
+                          { gamePreset: { duration: leaderboardSelectedBoard.duration, filter: leaderboardSelectedBoard.filter } })
+                      }}>Play this mode <StudioIcon name="arrow" /></button>
+                    </div>
+                  )}
                   <div className="leaderboards-mode-card">
                     <div className="leaderboards-mode-head">
                       <strong>{leaderboardViewGame}</strong>
@@ -15524,7 +14937,7 @@ function App() {
                     {leaderboardSelectedEntries.length > 0 ? (
                       <div
                         key={`leaderboard-selected-${leaderboardsScope}-${leaderboardViewGame}-${leaderboardSelectedBoard?.duration}-${leaderboardSelectedBoard?.filter}`}
-                        className="leaderboards-mode-list"
+                        className="leaderboards-mode-list" aria-live="polite"
                       >
                         {leaderboardSelectedEntries.map((entry, index) => (
                           <button
@@ -15582,19 +14995,17 @@ function App() {
 
         {!isProfilePage && !isStatsPage && isSupportPage && profile ? (
           <section className="support-section">
-            <div className="card support-intro">
-              <h2>Choose a Supporter Tier</h2>
-              <p className="muted">Support helps us keep building features, question banks, and new training tools.</p>
-              <p className="muted">Current tier: {tierLabel[activeProfileTier]}</p>
+            <div className="support-intro">
+              <p>Your support helps us add practice questions and build new study tools.</p>
+              <span>Current plan · {tierLabel[activeProfileTier]}</span>
             </div>
 
             <div className="support-grid">
               <article className={tierRank(activeProfileTier) >= tierRank('tier2') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>$2 Supporter</h3>
+                <h3>Supporter</h3><strong className="plan-price">$2</strong>
                 <ul>
                   <li>Support the project and roadmap</li>
                   <li>Supporter badge on your account</li>
-                  <li>More perks planned soon</li>
                 </ul>
                 <button className="primary" onClick={() => startTierCheckout('tier2')} disabled={tierRank(activeProfileTier) >= tierRank('tier2')}>
                   {tierRank(activeProfileTier) >= tierRank('tier2') ? 'Included' : 'Upgrade'}
@@ -15602,12 +15013,11 @@ function App() {
               </article>
 
               <article className={tierRank(activeProfileTier) >= tierRank('tier5') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>$5 Supporter+</h3>
+                <h3>Supporter+</h3><strong className="plan-price">$5</strong>
                 <ul>
                   <li>Everything in $2 tier</li>
                   <li>Unlock all website themes</li>
                   <li>Priority access to upcoming features</li>
-                  <li>More perks planned soon</li>
                 </ul>
                 <button className="primary" onClick={() => startTierCheckout('tier5')} disabled={tierRank(activeProfileTier) >= tierRank('tier5')}>
                   {tierRank(activeProfileTier) >= tierRank('tier5') ? 'Included' : 'Upgrade'}
@@ -15615,11 +15025,10 @@ function App() {
               </article>
 
               <article className={tierRank(activeProfileTier) >= tierRank('tier10') ? 'card support-card tier-locked' : 'card support-card'}>
-                <h3>$10 Pro Supporter</h3>
+                <h3>Pro Supporter</h3><strong className="plan-price">$10</strong>
                 <ul>
                   <li>Everything in $2 and $5 tiers</li>
                   <li>Name customization (color, font, glow)</li>
-                  <li>More perks planned soon</li>
                 </ul>
                 <button className="primary" onClick={() => startTierCheckout('tier10')} disabled={tierRank(activeProfileTier) >= tierRank('tier10')}>
                   {tierRank(activeProfileTier) >= tierRank('tier10') ? 'Current Tier' : 'Upgrade'}
@@ -15630,19 +15039,49 @@ function App() {
         ) : null}
 
         {!isProfilePage && !isStatsPage && !isHomePage && !isSupportPage && isLibraryPage && (
-          <section>
-            <div className="segmented">
-              {(['penal', 'hs', 'vehicle'] as CodeSet[]).map((filter) => (
-                <button
-                  key={filter}
-                  className={libraryFilter === filter ? 'seg active' : 'seg'}
-                  onClick={() => setLibraryFilter(filter)}
-                >
-                  {codeSetLabel[filter]}
-                </button>
-              ))}
+          <section className="reference-library">
+            <div className="library-tools">
+              <div className="segmented" role="group" aria-label="Code category">
+                {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map(filter => (
+                  <button key={filter} className={libraryFilter === filter ? 'seg active' : 'seg'}
+                    aria-pressed={libraryFilter === filter} onClick={() => {
+                      const subject = qualifiedCodeSet(libraryQuery)
+                      if (filter !== 'all' && subject && filter !== subject) setLibraryQuery('')
+                      setLibraryFilter(filter)
+                    }}>
+                    {filter === 'all' ? 'All' : filter === 'hs' ? 'Health & Safety' : codeSetLabel[filter]}
+                  </button>
+                ))}
+              </div>
+              <label className="library-search">
+                <StudioIcon name="search" />
+                <input type="search" aria-label="Search codes" placeholder="Search codes"
+                  value={libraryQuery} onChange={event => {
+                    const query = event.target.value
+                    const subject = qualifiedCodeSet(query)
+                    if (libraryFilter !== 'all' && subject) setLibraryFilter(subject)
+                    setLibraryQuery(query)
+                  }} />
+              </label>
+              <select aria-label="Mastery status" value={libraryStatus} onChange={e => setLibraryStatus(e.target.value)}>
+                <option value="all">All levels</option>
+                <option value="priority">Priority codes</option>
+                {['New','Needs Work','Getting There','On Track','Almost Mastered','Mastered'].map(level => <option key={level}>{level}</option>)}
+              </select>
             </div>
-            <div className="list">
+            <div className="library-summary">
+              <span role="status">{filteredSections.length} of {sections.length} codes</span>
+              <button onClick={() => { setStudyFlashFilter(libraryFilter); openStudyFlashcardsPage() }}>
+                <StudioIcon name="cards" />Review {libraryFilter === 'all' ? 'all' : codeSetLabel[libraryFilter]} flashcards
+              </button>
+            </div>
+            <div className="library-rows">
+              {filteredSections.length === 0 && (
+                <div className="library-empty">
+                  <h2>No codes found</h2>
+                  <button className="secondary" onClick={() => { setLibraryQuery(''); setLibraryFilter('all'); setLibraryStatus('all') }}>Clear filters</button>
+                </div>
+              )}
               {filteredSections.map((section) => {
                 const stats = performance[performanceKey(section.codeSet, section.sectionNumber)]
                 const correct = stats?.correctCount ?? 0
@@ -15651,16 +15090,19 @@ function App() {
                 const accuracy = attempts > 0 ? Math.round((correct / attempts) * 100) : null
                 const status = mastery(stats)
                 return (
-                  <article key={section.id} className="section-row">
+                  <details key={section.id} className="code-entry" open={Boolean(libraryQuery.trim()) && filteredSections.length === 1}>
+                    <summary>
+                      <strong>{section.sectionNumber}</strong>
+                      <span className="library-code-title">{section.title}</span>
+                      <small>{accuracy === null ? 'No attempts' : accuracy + '% · ' + attempts + (attempts === 1 ? ' attempt' : ' attempts')}</small>
+                      <span className={status ? masteryBadgeClass(status) : 'new-code'}>{status || 'New'}</span>
+                      <StudioIcon name="down" />
+                    </summary>
                     <div>
-                      <h3>{section.sectionNumber}</h3>
-                      <p>{section.title}</p>
-                      <p className="section-row-meta">
-                        Accuracy: {accuracy === null ? '--' : `${accuracy}%`} • Attempts: {attempts}
-                      </p>
+                      <p>{section.text || section.title}</p>
+                      <small>{correct} correct · {incorrect} incorrect · {stats?.correctStreak ?? 0} in a row</small>
                     </div>
-                    {status ? <span className={`badge ${masteryBadgeClass(status)}`}>{status}</span> : null}
-                  </article>
+                  </details>
                 )
               })}
             </div>
@@ -15669,49 +15111,17 @@ function App() {
 
         {!isProfilePage && !isStatsPage && !isHomePage && !isSupportPage && isStudyHubPage && (
           <section className="study-section study-hub">
-            <div className="study-actions-grid">
-              <button className="card study-action-card" onClick={openStudyGuidePage}>
-                <div className="study-action-icon">
-                  <AppIcon name="study" className="button-icon" />
-                </div>
-                <div>
-                  <h3>Study Guide</h3>
-                  <p className="muted">Review the uploaded TMAS guides by full module or by individual learning domain.</p>
-                </div>
-              </button>
-              <button className="card study-action-card" onClick={openStudyPracticeTestPage}>
-                <div className="study-action-icon">
-                  <AppIcon name="test" className="button-icon" />
-                </div>
-                <div>
-                  <h3>Practice Test</h3>
-                  <p className="muted">Run the TMAS-style scenario-based practice exam and review your LD breakdown after each attempt.</p>
-                </div>
-              </button>
-              <button className="card study-action-card" onClick={openStudyFlashcardsPage}>
-                <div className="study-action-icon">
-                  <AppIcon name="flashcards" className="button-icon" />
-                </div>
-                <div>
-                  <h3>Flashcards</h3>
-                  <p className="muted">Open a full-screen flashcard session with smart ordering.</p>
-                </div>
-              </button>
-              <button className="card study-action-card" onClick={openStudyTestPage}>
-                <div className="study-action-icon">
-                  <AppIcon name="test" className="button-icon" />
-                </div>
-                <div>
-                  <h3>Test</h3>
-                  <p className="muted">Build a full-screen test by subject, mode, and length.</p>
-                </div>
-              </button>
-            </div>
+            <ActivityMenu section="study" actions={{
+              guide: openStudyGuidePage,
+              exam: openStudyPracticeTestPage,
+              cards: openStudyFlashcardsPage,
+              test: openStudyTestPage,
+            }} />
 
             <article className="card study-focus-block">
               <div className="study-focus-head">
-                <h3>What To Focus On</h3>
-                <p className="muted">Average correct percentage by category.</p>
+                <h3>Accuracy by subject</h3>
+                <p className="muted">Review your lowest scores first.</p>
               </div>
               <div className="study-focus-grid">
                 {studyNeedsSummary.map((item, index) => (
@@ -15720,9 +15130,7 @@ function App() {
                     <div>
                       <p className="study-focus-title">{codeSetLabel[item.codeSet]}</p>
                       <p className="study-focus-meta">
-                        {item.attempts > 0
-                          ? `Average correct: ${item.accuracyPercent}%`
-                          : 'Average correct: --'}
+                        {item.attempts > 0 ? `${item.accuracyPercent}% · ${item.attempts} attempts` : 'No answers yet'}
                       </p>
                     </div>
                   </div>
@@ -15733,7 +15141,7 @@ function App() {
             <article className="card study-momentum-card">
               <div className="study-momentum-head">
                 <div>
-                  <h3>Study Momentum</h3>
+                  <h3>Score history</h3>
                   <p className="muted">
                     Score trend over the last {studyInsightWindowDays} days.
                   </p>
@@ -15742,6 +15150,7 @@ function App() {
                   {([7, 14, 30] as const).map((days) => (
                     <button
                       key={`study-window-${days}`}
+                      aria-pressed={studyInsightWindowDays === days}
                       className={studyInsightWindowDays === days ? 'seg active compact-seg' : 'seg compact-seg'}
                       onClick={() => setStudyInsightWindowDays(days)}
                     >
@@ -15752,13 +15161,13 @@ function App() {
               </div>
               <InteractiveTrendChart
                 chartId={`study-momentum-${studyInsightWindowDays}`}
-                values={studyMomentumTrendValues}
+                values={studyHubInsights.trendValues}
                 ariaLabel="Study momentum trend"
                 pointLabel="Day"
                 valueSuffix=" pts"
                 className="study-momentum-chart"
-                emptyMessage="Complete more sessions to build your trend graph."
-                describePoint={(index, total) => `Day ${index + 1} of ${total}`}
+                emptyMessage="No scores in this period. Play a game or select a longer range."
+                describePoint={index => new Date(studyHubInsights.trendDates[index]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
               />
               <div className="study-momentum-metrics">
                 <div className="study-momentum-item">
@@ -15812,13 +15221,13 @@ function App() {
               </article>
 
               <article className="card study-priority-card">
-                <h3>Mastery Pipeline</h3>
+                <h3>Code mastery</h3>
                 <p className="muted">How your tracked codes are progressing through each level.</p>
                 <div className="stats-bar-list">
                   {(['Needs Work', 'Getting There', 'On Track', 'Almost Mastered', 'Mastered'] as Array<Exclude<MasteryStatus, ''>>).map((status) => {
                     const count = statsAnalytics.masteryCounts[status]
                     const tracked = statsAnalytics.totalTrackedCodes
-                    const width = tracked > 0 ? Math.max(4, Math.round((count / tracked) * 100)) : 0
+                    const width = tracked > 0 ? (count / tracked) * 100 : 0
                     return (
                       <div
                         key={`study-mastery-${status}`}
@@ -15855,21 +15264,29 @@ function App() {
           </section>
         )}
 
+        {(isStudyGuidePage || isStudyPracticeTestPage || isStudyFlashcardsPage || isStudyTestPage) && (
+          <ActivityBack section="study" />
+        )}
+
         {isStudyGuidePage ? (
-          <StudyGuidePage
-            onOpenFlashcards={openStudyFlashcardsPage}
-            onOpenTest={openStudyTestPage}
-            onStudyActivity={() => markStudyActivity('study_guide')}
-          />
+          <ScreenContent name="the study guide">
+            <StudyGuidePage
+              onOpenFlashcards={openStudyFlashcardsPage}
+              onOpenTest={openStudyTestPage}
+              onStudyActivity={() => markStudyActivity('study_guide')}
+            />
+          </ScreenContent>
         ) : null}
 
         {isStudyPracticeTestPage ? (
-          <StudyPracticeTestPage
-            onStudyActivity={() => markStudyActivity('study_practice')}
-            onSessionStateChange={handleStudyPracticeSessionStateChange}
-            onSessionComplete={handlePracticeTestComplete}
-            sessionXpReward={studyPracticeSessionState.complete ? renderSessionXpReward() : null}
-          />
+          <ScreenContent name="the practice test">
+            <StudyPracticeTestPage
+              onStudyActivity={() => markStudyActivity('study_practice')}
+              onSessionStateChange={handleStudyPracticeSessionStateChange}
+              onSessionComplete={handlePracticeTestComplete}
+              sessionXpReward={studyPracticeSessionState.complete ? renderSessionXpReward() : null}
+            />
+          </ScreenContent>
         ) : null}
 
         {isStudyFlashcardsPage ? (
@@ -15877,7 +15294,7 @@ function App() {
             <div className="study-session-shell study-session-shell-page">
               <div className={`study-session-top study-session-top-compact study-session-top-rich ${studyFlashSessionOpen ? 'study-session-top-flash-open' : ''}`}>
                 <div className="study-session-top-copy">
-                  <strong>{studyFlashSessionOpen ? 'Flashcards Session' : 'Flashcards Setup'}</strong>
+                  <h1>{studyFlashSessionOpen ? 'Flashcards Session' : 'Flashcards Setup'}</h1>
                   <small>
                     {studyFlashSessionOpen
                       ? `${studyFlashSessionFilter === 'all' ? 'All Codes' : codeSetLabel[studyFlashSessionFilter]} • ${orderedStudyFlashSessionCards.length > 0 ? studyFlashSessionIndex + 1 : 0}/${orderedStudyFlashSessionCards.length}`
@@ -15968,6 +15385,7 @@ function App() {
                   <button
                     tabIndex={0}
                     className="study-session-flashcard"
+                    aria-pressed={studyFlashSessionFlipped}
                     onClick={(e) => {
                       e.stopPropagation()
                       markStudyActivity('flashcards')
@@ -15975,8 +15393,8 @@ function App() {
                     }}
                   >
                     <div className={studyFlashSessionFlipped ? 'study-session-flashcard-inner flipped' : 'study-session-flashcard-inner'}>
-                      <div className="study-session-face study-session-face-front">{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.front}</div>
-                      <div className="study-session-face study-session-face-back">{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.back}</div>
+                      <div className="study-session-face study-session-face-front" aria-hidden={studyFlashSessionFlipped}>{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.front}</div>
+                      <div className="study-session-face study-session-face-back" aria-hidden={!studyFlashSessionFlipped}>{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.back}</div>
                     </div>
                   </button>
                   <div className="study-session-actions">
@@ -16033,7 +15451,7 @@ function App() {
             <div className="study-session-shell study-session-shell-page study-test-shell">
               <div className="study-session-top study-session-top-compact study-session-top-rich">
                 <div className="study-session-top-copy">
-                  <strong>{studyTestSessionOpen ? 'Study Test Session' : 'Test Setup'}</strong>
+                  <h1>{studyTestSessionOpen ? 'Study Test Session' : 'Test Setup'}</h1>
                   <small>
                     {studyTestSessionOpen
                       ? `${studyTestSessionFilter === 'all' ? 'All Codes' : codeSetLabel[studyTestSessionFilter]} • ${studyTestSessionAnswered}/${studyTestSessionTotal}`
@@ -16247,52 +15665,24 @@ function App() {
 
         {!isProfilePage && !isStatsPage && !isHomePage && !isSupportPage && isGamesPage && (
           <section className="games-section">
+            {!isGamesHubPage && <ActivityBack section="games" />}
             {isGamesHubPage ? (
               <>
-                <div className="games-hub-grid">
-                  <button
-                    type="button"
-                    className="card compact game-mode-card games-hub-game-card"
-                    onClick={() => {
-                      navigate('/games/matching')
-                    }}
-                  >
-                    <span className="game-mode-title"><AppIcon name="games" className="button-icon" /> Matching</span>
-                    <span className="muted tiny">Match code sections fast</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="card compact game-mode-card games-hub-game-card"
-                    onClick={() => {
-                      navigate('/games/speed')
-                    }}
-                  >
-                    <span className="game-mode-title"><AppIcon name="study" className="button-icon" /> Speed Test</span>
-                    <span className="muted tiny">Answer as many as possible</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="card compact game-mode-card games-hub-game-card"
-                    onClick={() => {
-                      navigate('/games/blaster')
-                    }}
-                  >
-                    <span className="game-mode-title"><AppIcon name="blaster" className="button-icon" /> Code Blaster</span>
-                    <span className="muted tiny">Blast the right code in space</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="card compact game-mode-card games-hub-game-card"
-                    onClick={() => {
-                      navigate('/games/duel')
-                    }}
-                  >
-                    <span className="game-mode-title"><AppIcon name="duel" className="button-icon" /> 1v1</span>
-                    <span className="muted tiny">Realtime head-to-head</span>
-                  </button>
+                <ActivityMenu section="games" actions={{
+                  matching: () => navigate('/games/matching'),
+                  speed: () => navigate('/games/speed'),
+                  blaster: () => navigate('/games/blaster'),
+                  duel: () => navigate('/games/duel'),
+                }} />
+                <div className="games-boards-header">
+                  <h2 className="activity-standings">Class leaderboards</h2>
+                  <select aria-label="Select a leaderboard" className="games-board-switch"
+                    value={hubBoard} onChange={event => setHubBoard(event.target.value as typeof hubBoard)}>
+                    {hubBoards.map(({ game }) => <option key={game}>{game}</option>)}
+                  </select>
                 </div>
 
-                <div className="card games-hub-filter-card">
+                <div className="card games-hub-filter-card" data-board={hubBoard}>
                   <div className="game-leaderboard-filters">
                     <div className="game-filter-group">
                       <span className="game-filter-label">Time</span>
@@ -16325,19 +15715,21 @@ function App() {
                   </div>
                 </div>
 
+                {leaderboardError && <p className="bad" role="alert">{leaderboardError}</p>}
                 <div className="games-hub-leaderboards">
-                  <article className="card leaderboard-card game-leader-panel">
-                    {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                    <div className="leaderboard-card-head">
-                      <h3>Matching Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">Top scores for the selected mode</p>
-                    </div>
-                    {matchingLeaderboard.length === 0 ? (
-                      <p className="muted">No matching scores submitted yet.</p>
-                    ) : (
-                      matchingLeaderboard.map((entry, index) => (
+                  {hubBoards.map(({ game, entries }) => (
+                    <article key={game} data-selected={game === hubBoard} className="card leaderboard-card game-leader-panel">
+                      <div className="leaderboard-card-head">
+                        <h3>{game} Leaderboard</h3>
+                        <p className="leaderboard-card-subtitle">
+                          {game === '1v1' ? 'Most wins and current streaks' : 'All-time best by player'}
+                        </p>
+                      </div>
+                      {entries.length === 0 ? (
+                        <p className="muted">{game === '1v1' ? 'Play a duel to get ranked.' : 'No scores for this mode yet.'}</p>
+                      ) : entries.map((entry, index) => (
                         <button
-                          key={`hub-matching-${entry.id}`}
+                          key={entry.userId}
                           type="button"
                           className="leader-row leader-row-button game-leader-row leader-row-rich"
                           onClick={() => {
@@ -16351,118 +15743,29 @@ function App() {
                             <LeaderboardPlayerName entry={entry} />
                           </span>
                           <span className="leader-result">
-                            <small>{leaderboardEntryModeMeta(entry)}</small>
-                            <strong>{entry.score} pts</strong>
+                            {game === '1v1' ? (
+                              <>
+                                <strong>{entry.duelWins}–{entry.duelLosses}</strong>
+                                <small>{entry.duelCurrentWinStreak > 0 ? `${entry.duelCurrentWinStreak} streak` : 'No streak'}</small>
+                              </>
+                            ) : (
+                              <>
+                                <strong>{entry.score} pts</strong>
+                                <small>{leaderboardEntryModeMeta(entry)}</small>
+                              </>
+                            )}
                           </span>
                         </button>
-                      ))
-                    )}
-                  </article>
-
-                  <article className="card leaderboard-card game-leader-panel">
-                    {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                    <div className="leaderboard-card-head">
-                      <h3>Speed Test Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">Top scores for the selected mode</p>
-                    </div>
-                    {speedLeaderboard.length === 0 ? (
-                      <p className="muted">No speed test scores submitted yet.</p>
-                    ) : (
-                      speedLeaderboard.map((entry, index) => (
-                        <button
-                          key={`hub-speed-${entry.id}`}
-                          type="button"
-                          className="leader-row leader-row-button game-leader-row leader-row-rich"
-                          onClick={() => {
-                            setSelectedLeaderboardEntry(entry)
-                            setSelectedLeaderboardIsTop(index === 0)
-                          }}
-                        >
-                          <span className="leader-rank">#{index + 1}</span>
-                          <span className="leader-player">
-                            {renderLeaderboardAvatar(entry, index === 0)}
-                            <LeaderboardPlayerName entry={entry} />
-                          </span>
-                          <span className="leader-result">
-                            <small>{leaderboardEntryModeMeta(entry)}</small>
-                            <strong>{entry.score} pts</strong>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </article>
-
-                  <article className="card leaderboard-card game-leader-panel">
-                    {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                    <div className="leaderboard-card-head">
-                      <h3>Code Blaster Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">Top scores for the selected mode</p>
-                    </div>
-                    {blasterLeaderboard.length === 0 ? (
-                      <p className="muted">No Code Blaster scores submitted yet.</p>
-                    ) : (
-                      blasterLeaderboard.map((entry, index) => (
-                        <button
-                          key={`hub-blaster-${entry.id}`}
-                          type="button"
-                          className="leader-row leader-row-button game-leader-row leader-row-rich"
-                          onClick={() => {
-                            setSelectedLeaderboardEntry(entry)
-                            setSelectedLeaderboardIsTop(index === 0)
-                          }}
-                        >
-                          <span className="leader-rank">#{index + 1}</span>
-                          <span className="leader-player">
-                            {renderLeaderboardAvatar(entry, index === 0)}
-                            <LeaderboardPlayerName entry={entry} />
-                          </span>
-                          <span className="leader-result">
-                            <small>{leaderboardEntryModeMeta(entry)}</small>
-                            <strong>{entry.score} pts</strong>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </article>
-
-                  <article className="card leaderboard-card game-leader-panel">
-                    <div className="leaderboard-card-head">
-                      <h3>1v1 Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">Most wins and current streaks</p>
-                    </div>
-                    {duelHubLeaderboard.length === 0 ? (
-                      <p className="muted">No 1v1 records yet. Play a duel to get ranked.</p>
-                    ) : (
-                      duelHubLeaderboard.map((entry, index) => (
-                        <button
-                          key={`hub-duel-${entry.userId}-${index}`}
-                          type="button"
-                          className="leader-row leader-row-button game-leader-row leader-row-rich"
-                          onClick={() => {
-                            setSelectedLeaderboardEntry(entry)
-                            setSelectedLeaderboardIsTop(index === 0)
-                          }}
-                        >
-                          <span className="leader-rank">#{index + 1}</span>
-                          <span className="leader-player">
-                            {renderLeaderboardAvatar(entry, index === 0)}
-                            <LeaderboardPlayerName entry={entry} />
-                          </span>
-                          <span className="leader-result">
-                            <small>{entry.duelCurrentWinStreak > 0 ? `🔥 ${entry.duelCurrentWinStreak} streak` : 'No active streak'}</small>
-                            <strong>{entry.duelWins}-{entry.duelLosses}</strong>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </article>
+                      ))}
+                    </article>
+                  ))}
                 </div>
               </>
             ) : null}
 
             {isGamesMatchingPage ? (
               <>
-            <h2>Matching</h2>
+            <h1>Matching</h1>
             {!matchRunning && !matchDone ? (
               <div className="games-mode-layout">
                 <div className="card leaderboard-card game-leader-panel">
@@ -16478,12 +15781,14 @@ function App() {
                     </div>
                     <div className="segmented compact-segmented game-mode-scope-switch">
                       <button
+                        aria-pressed={gameModeLeaderboardsScope === 'weekly'}
                         className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setGameModeLeaderboardsScope('weekly')}
                       >
                         Weekly
                       </button>
                       <button
+                        aria-pressed={gameModeLeaderboardsScope === 'alltime'}
                         className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setGameModeLeaderboardsScope('alltime')}
                       >
@@ -16577,26 +15882,10 @@ function App() {
                     .filter(Boolean)
                     .join(' ')}
                 >
-                  {matchRunning ? (
-                    <>
-                  <div className="match-session-top">
-                    <span>Time: {matchRemaining}s</span>
-                    <span>Round: {matchRound}</span>
-                    <span>Score: {matchScore}</span>
-                  </div>
-                  <div className="match-session-controls">
-                    <button
-                      className="secondary match-exit-button"
-                      onClick={() => {
-                        const confirmed = window.confirm('Exit current matching game? This round will end.')
-                        if (confirmed) exitMatchingSession()
-                      }}
-                    >
-                      Exit Match
-                    </button>
-                  </div>
-                    </>
-                  ) : null}
+                  {matchRunning && (
+                    <GameToolbar game="Matching" exitClass="match-exit-button" onExit={exitMatchingSession}
+                      metrics={[['Time', matchRemaining + 's'], ['Round', matchRound], ['Score', matchScore]]} />
+                  )}
                   {matchRunning ? (
                     <div className="match-grid match-grid-session">
                       {matchCards.map((card) => {
@@ -16612,7 +15901,7 @@ function App() {
                               handleMatchCardSelect(card.id)
                             }}
                           >
-                            <small>{card.kind === 'code' ? 'Penal code' : 'Definition'}</small>
+                            <small>{card.kind === 'code' ? 'Code' : 'Definition'}</small>
                             <strong>{card.text}</strong>
                           </button>
                         )
@@ -16623,8 +15912,8 @@ function App() {
                     <div className="card session-card session-result-card">
                       <div className="session-result-hero">
                         <div className="session-result-title">
-                          <span className="session-result-kicker">Matching Complete</span>
-                          <h3>Session Complete</h3>
+                          <span className="session-result-kicker">Matching complete</span>
+                          <h3>{matchScore} {matchScore === 1 ? 'point' : 'points'}</h3>
                         </div>
                         {renderSessionXpReward()}
                       </div>
@@ -16642,7 +15931,7 @@ function App() {
                       )}
                       <div className="actions-row">
                         <button className="primary" onClick={startMatching}>
-                          Retry
+                          Replay
                         </button>
                         <button className="secondary" onClick={exitMatchingSession}>
                           Exit
@@ -16658,7 +15947,7 @@ function App() {
 
             {isGamesSpeedPage ? (
               <>
-            <h2>Speed Test</h2>
+            <h1>Speed Test</h1>
             {!speedRunning && !speedDone ? (
               <div className="games-mode-layout">
                 <div className="card leaderboard-card game-leader-panel">
@@ -16674,12 +15963,14 @@ function App() {
                     </div>
                     <div className="segmented compact-segmented game-mode-scope-switch">
                       <button
+                        aria-pressed={gameModeLeaderboardsScope === 'weekly'}
                         className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setGameModeLeaderboardsScope('weekly')}
                       >
                         Weekly
                       </button>
                       <button
+                        aria-pressed={gameModeLeaderboardsScope === 'alltime'}
                         className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
                         onClick={() => setGameModeLeaderboardsScope('alltime')}
                       >
@@ -16767,26 +16058,10 @@ function App() {
             {(speedRunning || speedDone) ? (
               <div className="speed-session-overlay">
                 <div className={speedDone && !speedRunning ? 'speed-session-shell speed-session-shell-done' : 'speed-session-shell'}>
-                  {speedRunning ? (
-                    <>
-                      <div className="speed-session-controls">
-                        <button
-                          className="secondary speed-exit-button"
-                          onClick={() => {
-                            const confirmed = window.confirm('Exit current speed test? This session will end.')
-                            if (confirmed) exitSpeedSession()
-                          }}
-                        >
-                          Exit Test
-                        </button>
-                      </div>
-                      <div className="speed-session-top">
-                        <span>Time: {speedRemaining}s</span>
-                        <span>Score: {speedScore}</span>
-                        <span>Answered: {speedAnsweredCount}</span>
-                      </div>
-                    </>
-                  ) : null}
+                  {speedRunning && (
+                    <GameToolbar game="Speed Test" exitClass="speed-exit-button" onExit={exitSpeedSession}
+                      metrics={[['Time', speedRemaining + 's'], ['Score', speedScore], ['Answered', speedAnsweredCount]]} />
+                  )}
                   {speedRunning && speedCurrentQuestion ? (
                     <div className="card quiz-card speed-session-card" data-remaining-questions={speedDeck.length}>
                       <h3>{speedCurrentQuestion.prompt}</h3>
@@ -16812,8 +16087,8 @@ function App() {
                     <div className="card session-card session-result-card">
                       <div className="session-result-hero">
                         <div className="session-result-title">
-                          <span className="session-result-kicker">Speed Test Complete</span>
-                          <h3>Session Complete</h3>
+                          <span className="session-result-kicker">Speed Test complete</span>
+                          <h3>{speedScore} {speedScore === 1 ? 'point' : 'points'}</h3>
                         </div>
                         {renderSessionXpReward()}
                       </div>
@@ -16842,7 +16117,7 @@ function App() {
 
             {isGamesBlasterPage ? (
               <>
-                <h2>Code Blaster</h2>
+                <h1>Code Blaster</h1>
                 {!blasterRunning && !blasterDone ? (
                   <div className="games-mode-layout">
                     <div className="card leaderboard-card game-leader-panel">
@@ -16858,12 +16133,14 @@ function App() {
                         </div>
                         <div className="segmented compact-segmented game-mode-scope-switch">
                           <button
+                            aria-pressed={gameModeLeaderboardsScope === 'weekly'}
                             className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
                             onClick={() => setGameModeLeaderboardsScope('weekly')}
                           >
                             Weekly
                           </button>
                           <button
+                            aria-pressed={gameModeLeaderboardsScope === 'alltime'}
                             className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
                             onClick={() => setGameModeLeaderboardsScope('alltime')}
                           >
@@ -16939,21 +16216,16 @@ function App() {
                     <div className={blasterDone && !blasterRunning ? 'blaster-session-shell blaster-session-shell-done' : 'blaster-session-shell'}>
                       {blasterRunning ? (
                         <>
-                          <div className="blaster-starfield" aria-hidden>
-                            <span></span><span></span><span></span><span></span><span></span>
-                          </div>
                           {blasterLevelPopup ? (
                             <div className="blaster-level-popup" aria-live="polite">
                               Level {blasterLevelPopup}
                             </div>
                           ) : null}
-                          <div className="blaster-hud">
-                            <span>Time: {blasterRemaining}s</span>
-                            <span>Level: {blasterLevel}</span>
-                            <span>Score: {blasterScore}</span>
-                            <span>Lives: {'♥'.repeat(Math.max(0, blasterLives))}</span>
-                            <span>Next: {blasterNextLevelScore(blasterLevel)} pts</span>
-                          </div>
+                          <GameToolbar game="Code Blaster" exitClass="blaster-exit-button" onExit={exitBlasterSession}
+                            metrics={[
+                              ['Time', blasterRemaining + 's'], ['Level', blasterLevel], ['Score', blasterScore],
+                              ['Lives', '♥'.repeat(Math.max(0, blasterLives))], ['Next', blasterNextLevelScore(blasterLevel)],
+                            ]} />
                           <div className="blaster-level-progress" aria-label={`Level ${blasterLevel} progress`}>
                             <span
                               style={{
@@ -16969,15 +16241,6 @@ function App() {
                               }}
                             />
                           </div>
-                          <button
-                            className="secondary blaster-exit-button"
-                            onClick={() => {
-                              const confirmed = window.confirm('Exit Code Blaster? This run will end.')
-                              if (confirmed) exitBlasterSession()
-                            }}
-                          >
-                            Exit
-                          </button>
                           <div className="blaster-prompt-card">
                             <p className="muted tiny">Blast the matching code section</p>
                             <h3>{blasterPrompt?.title || 'Incoming code'}</h3>
@@ -16990,10 +16253,9 @@ function App() {
                                 type="button"
                                 className="blaster-target"
                                 style={{
-                                  left: `${target.x}%`,
-                                  top: `${target.y}%`,
-                                  width: `${target.size}px`,
-                                  height: `${target.size}px`,
+                                  '--target-x': `${target.x}%`,
+                                  '--target-y': `${target.y}%`,
+                                  '--target-size': `${target.size}px`,
                                   '--float-x': `${target.floatX}px`,
                                   '--float-y': `${target.floatY}px`,
                                   '--rotation': `${target.rotation}deg`,
@@ -17030,8 +16292,8 @@ function App() {
                         <div className="card session-card session-result-card blaster-results-card">
                           <div className="session-result-hero">
                             <div className="session-result-title">
-                              <span className="session-result-kicker">Code Blaster Complete</span>
-                              <h3>Mission Complete</h3>
+                              <span className="session-result-kicker">Code Blaster complete</span>
+                              <h3>{blasterScore} {blasterScore === 1 ? 'point' : 'points'}</h3>
                             </div>
                             {renderSessionXpReward()}
                           </div>
@@ -17060,28 +16322,30 @@ function App() {
             ) : null}
 
             {isGamesDuelPage ? (
-              <OneVsOnePanel
-                currentUserId={currentUserId}
-                currentUsername={profileDisplayName || 'You'}
-                activeClassId={activeClassId}
-                isOwner={isOwner}
-                externalJoinRoomId={duelInviteJoinRoomId}
-                onExternalJoinHandled={() => setDuelInviteJoinRoomId(null)}
-                invitePreset={duelInvitePreset}
-                onInvitePresetHandled={() => setDuelInvitePreset(null)}
-                onStudyActivity={() => markStudyActivity('duel')}
-                onActiveMatchChange={setDuelMatchActive}
-                onDuelPerformanceReward={awardDuelMilestoneXp}
-                sessionXpReward={renderSessionXpReward()}
-                connect4Enabled={connect4Enabled}
-              />
+              <ScreenContent name="1v1">
+                <OneVsOnePanel
+                  currentUserId={currentUserId}
+                  currentUsername={profileDisplayName || 'You'}
+                  activeClassId={activeClassId}
+                  isOwner={isOwner}
+                  externalJoinRoomId={duelInviteJoinRoomId}
+                  onExternalJoinHandled={() => setDuelInviteJoinRoomId(null)}
+                  invitePreset={duelInvitePreset}
+                  onInvitePresetHandled={() => setDuelInvitePreset(null)}
+                  onStudyActivity={() => markStudyActivity('duel')}
+                  onActiveMatchChange={setDuelMatchActive}
+                  onDuelPerformanceReward={awardDuelMilestoneXp}
+                  sessionXpReward={renderSessionXpReward()}
+                  connect4Enabled={connect4Enabled}
+                />
+              </ScreenContent>
             ) : null}
           </section>
         )}
 
         {!isProfilePage && !isStatsPage && !isHomePage && !isSupportPage && isScenariosPage && (
-          <section className="scenario-section">
-            <div className="card compact scenario-section-switcher">
+          <section className="scenario-section studio-scenarios">
+            <div className="scenario-picker">
               <div className="segmented compact-segmented">
                 <button
                   className={scenarioTrainingSection === 'tmas1' ? 'seg active' : 'seg'}
@@ -17144,12 +16408,12 @@ function App() {
               {scenarioFireLevel > 0 ? (
                 <div className="quiz-fire-line-glow" aria-hidden />
               ) : null}
-              <div className="card scenario-card">
+              <div className="card scenario-card" key={scenarioCurrentQuestion?.id}>
                 {scenarioCurrentQuestion ? (
                   <>
                     <div className="quiz-top">
-                      <span>Scenario Streak: {scenarioStreak}</span>
-                      <span>{scenarioCurrentQuestion.scenarioTitle}</span>
+                      <strong>{scenarioCurrentQuestion.scenarioTitle}</strong>
+                      <span><StudioIcon name="streak" />{scenarioStreak} in a row</span>
                     </div>
                     {scenarioCurrentQuestion.questionCount > 1 ? (
                       <>
@@ -17167,7 +16431,7 @@ function App() {
                         <h3 ref={scenarioPromptRef}>{scenarioCurrentQuestion.prompt}</h3>
                       </>
                     )}
-                    <div className="scenario-actions">
+                    <div className="scenario-actions" role="group" aria-label="Choose an answer">
                       <span className="choice-hint">{scenarioChoiceHint}</span>
                       {scenarioCurrentQuestion.choices.map((choice, index) => (
                         <button
@@ -17191,7 +16455,7 @@ function App() {
                         </button>
                       ))}
                     </div>
-                    {scenarioResult ? <p className={scenarioResult.startsWith('Correct') ? 'good' : 'bad'}>{scenarioResult}</p> : null}
+                    {scenarioResult ? <p role="status" className={scenarioResult.startsWith('Correct') ? 'good' : 'bad'}>{scenarioResult}</p> : null}
                     {scenarioResult ? (
                       <div className="card compact">
                         <p><strong>Answer:</strong> {scenarioCurrentQuestion.choices[scenarioCurrentQuestion.correctIndex]}</p>
@@ -17199,7 +16463,7 @@ function App() {
                       </div>
                     ) : null}
                     <div className="scenario-next-wrap" ref={scenarioNextRef}>
-                      <button className="secondary scenario-next" onClick={() => nextScenarioQuestion(undefined, scenarioCurrentQuestion.id)}>
+                      <button className={scenarioResult ? "primary scenario-next" : "secondary scenario-next"} onClick={() => nextScenarioQuestion(undefined, scenarioCurrentQuestion.id)}>
                         {scenarioNextButtonLabel}
                       </button>
                     </div>
@@ -17213,377 +16477,179 @@ function App() {
         )}
 
         {isStatsPage && profile ? (
-          <section>
-            <div className="card profile-page-card">
-              <div className="stats-heading">
-                <span className="stats-heading-icon" aria-hidden>
-                  <StatsIcon name="overview" className="stats-icon-svg" />
-                </span>
-                <h3>Study Stats</h3>
-              </div>
-              <p className="muted">Track your progress across study, games, and scenarios with detailed coaching analytics.</p>
-              <div className="stats-grid">
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="time" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Total Study Time</p>
-                  <p className="stats-value">{formatStudyTime(profileDetails.stats.studySeconds)}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="words" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Words Mastered</p>
-                  <p className="stats-value">{masteredWordsCount}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="penal" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Penal Codes Mastered</p>
-                  <p className="stats-value">{penalMasteredCount}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="flashcards" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Flashcards Reviewed</p>
-                  <p className="stats-value">{profileDetails.stats.flashcardsReviewed}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="scenarios" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Scenarios Completed</p>
-                  <p className="stats-value">{profileDetails.stats.scenariosReviewed}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="streak" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Best Quiz Streak</p>
-                  <p className="stats-value">{bestStreak}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="overview" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Overall Accuracy</p>
-                  <p className="stats-value">{statsAnalytics.overallAccuracyPercent}%</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="studyset" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Codes Tracked</p>
-                  <p className="stats-value">{statsAnalytics.totalTrackedCodes}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="game" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Total Answers</p>
-                  <p className="stats-value">{statsAnalytics.totalAttempts}</p>
-                </article>
-                <article className="stats-item">
-                  <p className="stats-icon" aria-hidden>
-                    <StatsIcon name="words" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Unattempted Codes</p>
-                  <p className="stats-value">{statsAnalytics.unattemptedCodes}</p>
-                </article>
-              </div>
-              <div className="stats-highlight-row">
-                <article className="stats-highlight">
-                  <p className="stats-highlight-icon" aria-hidden>
-                    <StatsIcon name="game" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Most Played Game</p>
-                  <p className="stats-value">
-                    {mostPlayedGame && mostPlayedGame[1] > 0
-                      ? `${mostPlayedGame[0] === 'speed' ? 'Speed Test' : mostPlayedGame[0] === 'blaster' ? 'Code Blaster' : 'Matching'} (${mostPlayedGame[1]} plays)`
-                      : 'No games yet'}
-                  </p>
-                </article>
-                <article className="stats-highlight">
-                  <p className="stats-highlight-icon" aria-hidden>
-                    <StatsIcon name="studyset" className="stats-icon-svg" />
-                  </p>
-                  <p className="stats-label">Most Studied Set</p>
-                  <p className="stats-value">
-                    {mostStudiedMode && mostStudiedMode[1] > 0
-                      ? `${mostStudiedMode[0] === 'all' ? 'All' : codeSetLabel[mostStudiedMode[0] as CodeSet]} (${mostStudiedMode[1]} quiz answers)`
-                      : 'No study data yet'}
-                  </p>
-                </article>
-              </div>
-              <div className="stats-analytics-grid">
-                <article className="card compact stats-chart-card">
-                  <div className="stats-chart-head">
-                    <h4>Recent Score Trend</h4>
-                    <p className="stats-focus-meta">Latest session scores across all study and game modes</p>
+          <Statistics panels={{
+            Overview: (
+              <>
+                <dl className="statistics-totals">
+                  <div>
+                    <dt><StatsIcon name="time" />Study time</dt>
+                    <dd>{formatStudyTime(profileDetails.stats.studySeconds)}</dd>
                   </div>
-                  <InteractiveTrendChart
-                    chartId="stats-recent-accuracy"
-                    values={statsRecentTrendValues}
-                    ariaLabel="Recent score trend"
-                    pointLabel="Attempt"
-                    valueSuffix=" pts"
-                    className="stats-trend-chart"
-                    emptyMessage="Complete more sessions to unlock trend analytics."
-                  />
-                </article>
-
-                <article className="card compact stats-chart-card">
-                  <div className="stats-chart-head">
-                    <h4>Accuracy by Code Set</h4>
-                    <p className="stats-focus-meta">Shows where you should focus next</p>
+                  <div>
+                    <dt><StudioIcon name="target" />Accuracy</dt>
+                    <dd>{statsAnalytics.totalAttempts ? statsAnalytics.overallAccuracyPercent + '%' : '—'}</dd>
                   </div>
-                  <div className="stats-bar-list">
-                    {statsAnalytics.codeSetBreakdown.map((item) => (
-                      <div
-                        key={`stats-codeset-${item.codeSet}`}
-                        className="stats-bar-row"
-                        title={`${codeSetLabel[item.codeSet]}: ${item.accuracyPercent}% accuracy • ${item.attempts} attempts • ${item.trackedCodes} codes`}
-                      >
-                        <div className="stats-bar-meta">
-                          <strong>{codeSetLabel[item.codeSet]}</strong>
-                          <small>{item.accuracyPercent}% • {item.attempts} attempts • {item.trackedCodes} codes</small>
-                        </div>
-                        <div className="stats-bar-track">
-                          <div className="stats-bar-fill" style={{ width: `${Math.max(4, item.accuracyPercent)}%` }} />
-                        </div>
-                      </div>
+                  <div>
+                    <dt><StudioIcon name="test" />Total answers</dt>
+                    <dd>{statsAnalytics.totalAttempts.toLocaleString()}</dd>
+                  </div>
+                  <div>
+                    <dt><StatsIcon name="streak" />Best quiz streak</dt>
+                    <dd>{bestStreak.toLocaleString()}</dd>
+                  </div>
+                </dl>
+                <div className="statistics-overview">
+                  <ScoreHistory points={effectiveScoreTimeline} onPlay={() => navigateToTab('games')} />
+                  <article className="statistics-panel">
+                    <h2>Accuracy by code set</h2>
+                    {statsAnalytics.codeSetBreakdown.map(item => (
+                      <MetricBar key={item.codeSet}
+                        label={codeSetLabel[item.codeSet]}
+                        value={item.attempts ? item.accuracyPercent + '%' : '—'}
+                        percent={item.accuracyPercent}
+                        detail={item.attempts
+                          ? `${item.attempts.toLocaleString()} ${item.attempts === 1 ? 'attempt' : 'attempts'} · ${item.trackedCodes} ${item.trackedCodes === 1 ? 'code' : 'codes'}`
+                          : 'No attempts yet'} />
                     ))}
-                  </div>
-                  <p className="stats-focus-meta">
-                    {statsAnalytics.weakestCategory
-                      ? `Needs attention: ${codeSetLabel[statsAnalytics.weakestCategory.codeSet]} (${statsAnalytics.weakestCategory.accuracyPercent}% average).`
-                      : 'No category data yet.'}
-                  </p>
-                </article>
-
-                <article className="card compact stats-chart-card">
-                  <div className="stats-chart-head">
-                    <h4>Mastery Progress</h4>
-                    <p className="stats-focus-meta">Distribution of your current code mastery levels</p>
-                  </div>
-                  <div className="stats-bar-list">
-                    {(['Needs Work', 'Getting There', 'On Track', 'Almost Mastered', 'Mastered'] as Array<Exclude<MasteryStatus, ''>>).map((status) => {
-                      const count = statsAnalytics.masteryCounts[status]
-                      const width = statsAnalytics.totalTrackedCodes > 0 ? Math.max(4, Math.round((count / statsAnalytics.totalTrackedCodes) * 100)) : 0
-                      return (
-                        <div
-                          key={`stats-mastery-${status}`}
-                          className="stats-bar-row"
-                          title={`${status}: ${count} code${count === 1 ? '' : 's'} (${statsAnalytics.totalTrackedCodes > 0 ? Math.round((count / statsAnalytics.totalTrackedCodes) * 100) : 0}%)`}
-                        >
-                          <div className="stats-bar-meta">
-                            <strong>{status}</strong>
-                            <small>{count} code{count === 1 ? '' : 's'}</small>
-                          </div>
-                          <div className="stats-bar-track">
-                            <div className={`stats-bar-fill stats-bar-fill-${status.toLowerCase().replace(/\s+/g, '-')}`} style={{ width: `${width}%` }} />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </article>
-
-                <article className="card compact stats-chart-card">
-                  <div className="stats-chart-head">
-                    <h4>Mode Performance</h4>
-                    <p className="stats-focus-meta">Average and best score by mode</p>
-                  </div>
-                  <div className="stats-mode-grid">
-                    {statsAnalytics.modePerformance.map((mode) => (
-                      <div key={`stats-mode-${mode.mode}`} className="stats-mode-item">
-                        <p className="stats-mode-title">{sessionModeLabel(mode.mode)}</p>
-                        <p className="stats-mode-metric">
-                          <strong>{mode.averageScore} pts</strong> avg • {mode.bestScore} pts best
-                        </p>
-                        <p className="stats-mode-meta">
-                          {mode.runs} runs • {mode.scoreDelta >= 0 ? '+' : ''}{mode.scoreDelta} pts trend
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              </div>
-
-              <div className="stats-code-list-grid">
-                <article className="card compact stats-focus-card">
-                  <h4>Needs Work First</h4>
-                  <p className="stats-focus-meta">Lowest-accuracy codes the algorithm recommends reviewing now.</p>
-                  <div className="stats-code-list">
-                    {statsAnalytics.needsWorkCodes.length === 0 ? (
-                      <p className="muted">No weak codes identified yet.</p>
-                    ) : (
-                      statsAnalytics.needsWorkCodes.map((item) => (
-                        <article key={`stats-needs-${item.section.id}`} className="stats-code-item">
-                          <div>
-                            <p className="stats-code-title">{item.section.sectionNumber} • {item.section.title}</p>
-                            <p className="stats-code-meta">{codeSetLabel[item.section.codeSet]} • {item.attempts} attempts</p>
-                          </div>
-                          <span className="badge badge-work">{item.accuracyPercent}%</span>
-                        </article>
-                      ))
+                    {statsAnalytics.weakestCategory && (
+                      <p>Review {codeSetLabel[statsAnalytics.weakestCategory.codeSet]} first. Your accuracy is {statsAnalytics.weakestCategory.accuracyPercent}%.</p>
                     )}
-                  </div>
-                </article>
-
-                <article className="card compact stats-focus-card">
-                  <h4>Strongest Codes</h4>
-                  <p className="stats-focus-meta">Codes you currently know best, based on accuracy and attempts.</p>
-                  <div className="stats-code-list">
-                    {statsAnalytics.strongestCodes.length === 0 ? (
-                      <p className="muted">No strong-code data yet.</p>
-                    ) : (
-                      statsAnalytics.strongestCodes.map((item) => (
-                        <article key={`stats-strong-${item.section.id}`} className="stats-code-item">
-                          <div>
-                            <p className="stats-code-title">{item.section.sectionNumber} • {item.section.title}</p>
-                            <p className="stats-code-meta">{codeSetLabel[item.section.codeSet]} • {item.attempts} attempts</p>
-                          </div>
-                          <span className="badge badge-mastered">{item.accuracyPercent}%</span>
-                        </article>
-                      ))
-                    )}
-                  </div>
-                </article>
-              </div>
-
-              <div className="card compact stats-focus-card">
-                <h4>Assisted Learning Insights</h4>
-                <p className="muted">
-                  Assisted Learning increases exposure to weaker codes and eases repetition on stabilized/mastered codes to keep you progressing across the full library.
-                </p>
-                <div className="stats-focus-list">
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Codes tracked by algorithm</p>
-                      <p className="stats-focus-meta">Codes with at least one attempt</p>
-                    </div>
-                    <span className="badge">{algorithmInsights.trackedCodes}</span>
-                  </article>
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Current average accuracy</p>
-                      <p className="stats-focus-meta">Across all tracked codes</p>
-                    </div>
-                    <span className="badge">{Math.round(algorithmInsights.averageAccuracy * 100)}%</span>
-                  </article>
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Active focus codes</p>
-                      <p className="stats-focus-meta">High-priority “needs work” items</p>
-                    </div>
-                    <span className="badge badge-work">{algorithmInsights.needsMoreWorkCount}</span>
-                  </article>
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Stabilized codes</p>
-                      <p className="stats-focus-meta">Strong accuracy or streak performance</p>
-                    </div>
-                    <span className="badge badge-mastered">{algorithmInsights.stabilizedCount}</span>
-                  </article>
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Mastered codes</p>
-                      <p className="stats-focus-meta">20+ correct streak achieved</p>
-                    </div>
-                    <span className="badge badge-mastered">{algorithmInsights.masteredCount}</span>
-                  </article>
-                  <article className="stats-focus-item">
-                    <div>
-                      <p className="stats-focus-title">Focus load</p>
-                      <p className="stats-focus-meta">Share of attempts spent on weak codes</p>
-                    </div>
-                    <span className="badge">{Math.round(algorithmInsights.focusLoadPercent)}%</span>
                   </article>
                 </div>
-                <p className="stats-focus-meta">
-                  Current top focus: {algorithmInsights.topFocusCodes.length > 0 ? algorithmInsights.topFocusCodes.join(', ') : 'No current weak-code targets'}
-                </p>
-                <p className="stats-focus-meta">{statsAnalytics.recommendation}</p>
-              </div>
-            </div>
-          </section>
+                <article className="statistics-panel">
+                  <h2>Study activity</h2>
+                  <MetricList rows={[
+                    ['Flashcards reviewed', profileDetails.stats.flashcardsReviewed],
+                    ['Scenarios completed', profileDetails.stats.scenariosReviewed],
+                    ['Words mastered', masteredWordsCount],
+                    ['Penal codes mastered', penalMasteredCount],
+                  ]} />
+                </article>
+                <article className="statistics-panel">
+                  <h2>Most practiced</h2>
+                  <MetricList rows={[
+                    ['Game', mostPlayedGame?.[1] > 0 ? sessionModeLabel(mostPlayedGame[0]) : 'No games yet',
+                      mostPlayedGame?.[1] > 0 ? mostPlayedGame[1].toLocaleString() + (mostPlayedGame[1] === 1 ? ' play' : ' plays') : ''],
+                    ['Code set', mostStudiedMode?.[1] > 0 ? (mostStudiedMode[0] === 'all' ? 'All' : codeSetLabel[mostStudiedMode[0]]) : 'No quizzes yet',
+                      mostStudiedMode?.[1] > 0 ? mostStudiedMode[1].toLocaleString() + (mostStudiedMode[1] === 1 ? ' quiz answer' : ' quiz answers') : ''],
+                  ]} />
+                </article>
+              </>
+            ),
+            Scores: (
+              <ScoreBreakdown
+                scores={effectiveScoreTimeline.length ? statsRecentTrendValues : []}
+                modes={statsAnalytics.modePerformance.map(item => ({ ...item, label: sessionModeLabel(item.mode) }))}
+                renderChart={(values, label) => (
+                  <InteractiveTrendChart key={label} chartId="stats-recent-accuracy"
+                    values={values} ariaLabel={label + ' score trend'} pointLabel="Score" valueSuffix=" pts"
+                    describeSuggestion={(_, delta) => delta === null ? 'First recorded score.' :
+                      delta > 0 ? 'Your score improved from the previous session.' :
+                      delta < 0 ? 'Review missed questions before your next session.' : 'Your score held steady.'}
+                  />
+                )}
+              />
+            ),
+            Codes: (
+              <>
+                <article className="statistics-panel statistics-mastery">
+                  <h2>Mastery progress</h2>
+                  {Object.entries(statsAnalytics.masteryCounts).map(([label, count]) => {
+                    const percent = statsAnalytics.totalTrackedCodes ? 100 * count / statsAnalytics.totalTrackedCodes : 0
+                    return <MetricBar key={label} label={label} percent={percent}
+                      value={count.toLocaleString() + (count === 1 ? ' code' : ' codes') + (statsAnalytics.totalTrackedCodes ? ' · ' + Math.round(percent) + '%' : '')} />
+                  })}
+                </article>
+                <article className="statistics-panel">
+                  <h2>Code coverage</h2>
+                  <MetricList rows={[
+                    ['Codes tracked', statsAnalytics.totalTrackedCodes],
+                    ['Not attempted', statsAnalytics.unattemptedCodes],
+                    ['Correct answers', statsAnalytics.totalCorrect],
+                    ['Incorrect answers', statsAnalytics.totalIncorrect],
+                  ]} />
+                  <Link className="primary" to="/library">Browse codes <StudioIcon name="arrow" /></Link>
+                </article>
+                <CodeRanking title="Review first" empty="No codes need review yet."
+                  codes={statsAnalytics.needsWorkCodes.map(item => ({ ...item, set: codeSetLabel[item.section.codeSet] }))} />
+                <CodeRanking title="Strongest codes" empty="Answer a code twice to see it here."
+                  codes={statsAnalytics.strongestCodes.map(item => ({ ...item, set: codeSetLabel[item.section.codeSet] }))} />
+              </>
+            ),
+            Coaching: (
+              <>
+                <article className="statistics-panel">
+                  <h2>What to practice next</h2>
+                  <p className="statistics-advice">{statsAnalytics.recommendation}</p>
+                  <h2>Assisted learning priorities</h2>
+                  {algorithmInsights.topFocusCodes.length ? (
+                    <ol className="statistics-priorities">
+                      {algorithmInsights.topFocusCodes.map(section => (
+                        <li key={section.id}>
+                          <b>{section.sectionNumber}</b><span>{section.title}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : <p>No priority codes right now.</p>}
+                  {algorithmInsights.topFocusCodes.length > 0 && (
+                    <button className="secondary" onClick={() => handleHomeAction('priorities')}>Review priority codes</button>
+                  )}
+                  <Link className="primary" to="/study">Choose a study activity <StudioIcon name="arrow" /></Link>
+                </article>
+                <article className="statistics-panel">
+                  <h2>Assisted learning</h2>
+                  <p>Assisted learning repeats the codes you miss more often and spaces out the ones you know.</p>
+                  <MetricList rows={[
+                    ['Tracked codes', algorithmInsights.trackedCodes, 'At least one answer'],
+                    ['Average per code', algorithmInsights.trackedCodes ? Math.round(algorithmInsights.averageAccuracy * 100) + '%' : '—', 'Each tracked code counts equally'],
+                    ['Priority codes', algorithmInsights.needsMoreWorkCount, 'Codes selected for extra practice'],
+                    ['Stabilized codes', algorithmInsights.stabilizedCount, 'At least 80% accuracy or 5 correct in a row'],
+                    ['Mastered codes', algorithmInsights.masteredCount, 'At least 20 correct in a row'],
+                    ['Focus load', algorithmInsights.trackedCodes ? Math.round(algorithmInsights.focusLoadPercent) + '%' : '—', 'Share of answers on priority codes'],
+                  ]} />
+                </article>
+              </>
+            ),
+          }} />
         ) : null}
 
         {isProfilePage && profile && (
           <section>
-            <div className="card profile-page-shell">
-              <aside className="settings-sidebar">
-                <button className={settingsTab === 'profile' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('profile')}>
-                  Profile
-                </button>
-                <button className={settingsTab === 'progression' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('progression')}>
-                  Level & Rewards
-                </button>
-                <button className={settingsTab === 'customization' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('customization')}>
-                  Customization
-                </button>
-                <button className={settingsTab === 'bug_report' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('bug_report')}>
-                  Report Bug
-                </button>
-                {isOwner ? (
-                  <button className={settingsTab === 'admin_panel' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('admin_panel')}>
-                    Admin Panel
-                  </button>
-                ) : null}
-                {isOwner ? (
-                  <button className={settingsTab === 'editor' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('editor')}>
-                    Content Editor
-                  </button>
-                ) : null}
-                {canManageAgencySettings ? (
-                  <button className={settingsTab === 'agencies' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('agencies')}>
-                    {activeClassId ? 'Class Agencies' : 'Agencies'}
-                  </button>
-                ) : null}
-                {canManageClassAccess ? (
-                  <button className={settingsTab === 'class_access' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('class_access')}>
-                    Class Access
-                  </button>
-                ) : null}
-                {isOwner ? (
-                  <button className={settingsTab === 'banner' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('banner')}>
-                    Site Banner
-                  </button>
-                ) : null}
-                {isOwner ? (
-                  <button className={settingsTab === 'bug_inbox' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('bug_inbox')}>
-                    Bug Inbox
-                  </button>
-                ) : null}
-                {isOwner ? (
-                  <button className={settingsTab === 'class_requests' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('class_requests')}>
-                    Class Requests
-                  </button>
-                ) : null}
-                <button className={settingsTab === 'support' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('support')}>
-                  Support
-                </button>
-                <button className={settingsTab === 'security' ? 'settings-nav-btn active' : 'settings-nav-btn'} onClick={() => setSettingsTab('security')}>
-                  Account Security
-                </button>
-              </aside>
-
-              <div className="settings-panel">
+            <div className="preferences">
+              <nav className="preferences-nav" aria-label="Settings">
+                {settingsLinks.filter(link => !link.management).map(link => (
+                  <button key={link.id} aria-current={settingsTab === link.id ? 'page' : undefined}
+                    onClick={() => setSettingsTab(link.id)}>{link.label}</button>
+                ))}
+                {settingsLinks.some(link => link.management) && (
+                  <select aria-label="Management" onChange={event => setSettingsTab(event.target.value as SettingsTab)}
+                    value={settingsLinks.some(link => link.id === settingsTab && link.management) ? settingsTab : ''}>
+                    <option value="" disabled>Manage</option>
+                    {settingsLinks.filter(link => link.management).map(link => (
+                      <option value={link.id} key={link.id}>{link.label}</option>
+                    ))}
+                  </select>
+                )}
+              </nav>
+              <select className="preferences-picker" value={settingsTab} aria-label="Settings section"
+                onChange={event => setSettingsTab(event.target.value as SettingsTab)}>
+                {settingsLinks.map(link => <option value={link.id} key={link.id}>{link.label}</option>)}
+              </select>
+              <div className="settings-panel" key={settingsTab}>
               {settingsTab === 'profile' ? (
-                <div className="settings-section-card">
+                <div className="settings-section-card profile-form">
+                  <div className="identity-preview">
                   <div className={`avatar-frame avatar-decoration-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
                     <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={profile.username} className="avatar" onError={handleAvatarImageError} />
                     {renderAvatarDecoration(currentUserLevelProfile, profileDetails.profileDecorationKey)}
                   </div>
                   <div className="profile-level-preview">
+                    <strong>{profileDisplayName}</strong>
                     {renderLevelBadge(currentUserLevelProfile)}
                     <span>{currentUserLevelProfile.totalXp.toLocaleString()} XP • {selectedProfileDecoration.title}</span>
                   </div>
                   {isOwner ? <p className="owner-pill">Owner</p> : null}
+                  </div>
                   <label>
                     Username
                     <input
@@ -17670,7 +16736,7 @@ function App() {
                     </div>
                   ) : null}
                   <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
-                    Save Profile Details
+                    Save profile
                   </button>
                   {authSuccess ? <p className="saved-pill">{authSuccess}</p> : null}
                   {authError ? <p className="bad">{authError}</p> : null}
@@ -18626,7 +17692,9 @@ function App() {
               {settingsTab === 'admin_panel' ? (
                 isOwner ? (
                   <div className="settings-section-card settings-class-requests-card">
-                    <OwnerAdminPanel onRefreshMemberships={refreshClassWorkspace} />
+                    <ScreenContent name="the admin panel">
+                      <OwnerAdminPanel onRefreshMemberships={refreshClassWorkspace} />
+                    </ScreenContent>
                   </div>
                 ) : (
                   <div className="settings-section-card">
@@ -18752,12 +17820,12 @@ function App() {
       </main>
 
       {homeLeaderboardSettingsOpen ? (
-        <div className="profile-modal-overlay home-leaderboard-settings-overlay" onClick={closeHomeLeaderboardSettings}>
+        <StudioOverlay title="Customize home leaderboards" className="profile-modal-overlay home-leaderboard-settings-overlay" dismiss={closeHomeLeaderboardSettings}>
           <div className="card home-leaderboard-settings-modal home-leaderboard-settings-modal-modern" onClick={(event) => event.stopPropagation()}>
             <div className="home-leaderboard-settings-topbar">
               <div className="home-leaderboard-settings-head">
-                <h3>Customize Home Leaderboards</h3>
-                <small>Live preview is active. Save to make it persistent.</small>
+                <h3>Home leaderboards</h3>
+                <small>Choose the boards shown on your dashboard.</small>
               </div>
               <button className="secondary" onClick={closeHomeLeaderboardSettings} disabled={homeLeaderboardSettingsSaving}>
                 Cancel
@@ -18766,7 +17834,7 @@ function App() {
 
             <div className="home-leaderboard-mode-row">
               <div className="home-leaderboard-mode-card">
-                <p className="home-leaderboard-mode-title">1v1 Most Wins Source</p>
+                <p className="home-leaderboard-mode-title">Most 1v1 wins</p>
                 <div className="mini-chip-row">
                   {duelLeaderboardModeOrder.map((mode) => (
                     <button
@@ -18780,7 +17848,7 @@ function App() {
                 </div>
               </div>
               <div className="home-leaderboard-mode-card">
-                <p className="home-leaderboard-mode-title">1v1 Streak Source</p>
+                <p className="home-leaderboard-mode-title">1v1 win streak</p>
                 <div className="mini-chip-row">
                   {duelLeaderboardModeOrder.map((mode) => (
                     <button
@@ -18827,6 +17895,7 @@ function App() {
                   <button
                     key={`home-leaderboard-card-${card}`}
                     className={selected ? 'home-leaderboard-toggle home-leaderboard-toggle-active' : 'home-leaderboard-toggle'}
+                    aria-pressed={selected}
                     onClick={() => toggleHomeLeaderboardDraftCard(card)}
                   >
                     <span className="home-leaderboard-toggle-top">
@@ -18850,15 +17919,14 @@ function App() {
               </button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {homeWhatsNewOpen ? (
-        <div className="profile-modal-overlay home-whats-new-overlay" onClick={() => setHomeWhatsNewOpen(false)}>
+        <StudioOverlay title="What’s new" className="profile-modal-overlay home-whats-new-overlay" dismiss={() => setHomeWhatsNewOpen(false)}>
           <div className="card home-whats-new-modal" onClick={(event) => event.stopPropagation()}>
             <div className="home-whats-new-head">
               <div className="home-whats-new-title-wrap">
-                <p className="eyebrow">Release Notes</p>
                 <h3>What’s new</h3>
               </div>
               <button className="secondary" onClick={() => setHomeWhatsNewOpen(false)}>
@@ -18869,7 +17937,7 @@ function App() {
               <article className="home-whats-new-card release-current">
                 <h4>Your study dashboard</h4>
                 <ul>
-                  <li>Open your stats, flashcards, or study hub from the three totals on Home.</li>
+                  <li>Start a session from Home or return to your last activity. Use the search button to jump to a page or find a code.</li>
                   <li>Explore saved scores and the average of up to five scores at a time. Drag across the chart or use the arrow keys.</li>
                   <li>New classmates can add a profile picture after joining their class.</li>
                 </ul>
@@ -18877,12 +17945,6 @@ function App() {
               <h4 className="release-previous">Earlier updates · v0.62</h4>
               {releaseNotesV062.map((group) => (
                 <article key={`v062-note-${group.title}`} className="home-whats-new-card">
-                  <div className={`home-whats-new-visual home-whats-new-visual-${group.visual}`} aria-hidden>
-                    <span className="home-whats-new-visual-screen" />
-                    <span className="home-whats-new-visual-main" />
-                    <span className="home-whats-new-visual-chip home-whats-new-visual-chip-a" />
-                    <span className="home-whats-new-visual-chip home-whats-new-visual-chip-b" />
-                  </div>
                   <h4>{group.title}</h4>
                   <ul>
                     {group.items.map((item) => (
@@ -18893,13 +17955,13 @@ function App() {
               ))}
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showResetConfirmModal ? (
-        <div
+        <StudioOverlay title="Confirm reset"
           className="profile-modal-overlay"
-          onClick={() => {
+          dismiss={() => {
             if (authLoading) return
             setShowResetConfirmModal(false)
             setResetConfirmText('')
@@ -18940,11 +18002,11 @@ function App() {
               </button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showAssistedLearningInfo ? (
-        <div className="profile-modal-overlay assisted-info-overlay" onClick={() => setShowAssistedLearningInfo(false)}>
+        <StudioOverlay title="Assisted learning" className="profile-modal-overlay assisted-info-overlay" dismiss={() => setShowAssistedLearningInfo(false)}>
           <div className="card profile-modal-card" onClick={(event) => event.stopPropagation()}>
             <div className="quiz-top">
               <h3>Assisted Learning</h3>
@@ -18960,13 +18022,13 @@ function App() {
               <li>This applies to Quick Quiz and Flashcards.</li>
             </ul>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showDevNotice && currentUserId ? (
-        <div
+        <StudioOverlay title="Development notice"
           className="profile-modal-overlay dev-notice-overlay"
-          onClick={() => {
+          dismiss={() => {
             window.localStorage.setItem(`dev_notice_dismissed_${currentUserId}`, '1')
             setShowDevNotice(false)
           }}
@@ -19000,14 +18062,14 @@ function App() {
               Got it
             </button>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {selectedLeaderboardEntry ? (
-        <div
+        <StudioOverlay title="Player profile"
           className="profile-modal-overlay leaderboard-profile-overlay leaderboard-profile-overlay-themed"
           style={selectedLeaderboardThemeStyle}
-          onClick={() => {
+          dismiss={() => {
             setSelectedLeaderboardEntry(null)
             setSelectedLeaderboardIsTop(false)
           }}
@@ -19027,7 +18089,7 @@ function App() {
             </div>
             <div className="leader-player">
               <span className="leader-avatar-wrap">
-                {selectedLeaderboardIsTop ? <span className="leader-crown leader-crown-modal" aria-label="Top Player">👑</span> : null}
+                {selectedLeaderboardIsTop ? <span className="leader-crown leader-crown-modal" aria-label="Top Player"><StudioIcon name="leaderboard" /></span> : null}
                 <span className={`${leaderAvatarFrameClass(selectedLeaderboardEntry.userId, 'modal-avatar')} avatar-decoration-wrap`}>
                   <img src={avatarFor(selectedLeaderboardEntry.avatarUrl)} alt={selectedLeaderboardEntry.playerName} className="leader-avatar" loading="lazy" decoding="async" onError={handleAvatarImageError} />
                   {renderAvatarDecoration(selectedLeaderboardLevelProfile, selectedLeaderboardEntry.profileDecorationKey)}
@@ -19097,7 +18159,7 @@ function App() {
                   {selectedLeaderboardEntry.duelWins}-{selectedLeaderboardEntry.duelLosses}
                   {selectedLeaderboardEntry.duelCurrentWinStreak > 0 ? (
                     <span className="leader-record-streak-inline">
-                      <span className="leader-win-streak-icon" aria-hidden>🔥</span>
+                      <span className="leader-win-streak-icon" aria-hidden><StudioIcon name="streak" /></span>
                       {selectedLeaderboardEntry.duelCurrentWinStreak}
                     </span>
                   ) : null}
@@ -19129,7 +18191,7 @@ function App() {
               <p className="leader-theme-pill">Theme: {selectedLeaderboardTheme.name}</p>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {celebration ? (
@@ -19162,7 +18224,7 @@ function App() {
       ) : null}
 
       {showMatchSetupModal ? (
-        <div className="profile-modal-overlay game-setup-overlay" onClick={() => setShowMatchSetupModal(false)}>
+        <StudioOverlay title="Matching settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowMatchSetupModal(false)}>
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
             <h3>Matching Settings</h3>
             <label className="game-control">
@@ -19190,11 +18252,11 @@ function App() {
               <button className="primary" onClick={beginMatchingFromSetup}>Start</button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showSpeedSetupModal ? (
-        <div className="profile-modal-overlay game-setup-overlay" onClick={() => setShowSpeedSetupModal(false)}>
+        <StudioOverlay title="Speed Test settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowSpeedSetupModal(false)}>
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
             <h3>Speed Test Settings</h3>
             <label className="game-control">
@@ -19222,152 +18284,16 @@ function App() {
               <button className="primary" onClick={beginSpeedFromSetup} disabled={speedQuestionBank.length === 0}>Start</button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
           </div>
         </div>
-        ) : null}
-        {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileQuickLinks.length > 0 ? (
-          <div className="mobile-quick-strip" aria-label="Mobile quick shortcuts">
-            <div className="mobile-quick-strip-track">
-              {mobileQuickLinks.map((link) => (
-                <button key={link.key} className={link.active ? 'mobile-quick-chip active' : 'mobile-quick-chip'} onClick={link.onClick}>
-                  <AppIcon name={link.icon} className="mobile-bottom-icon" />
-                  <span>{link.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {!showWelcomeProfile && !needsProfileSetup && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-          <button className={isStudyPage ? 'mobile-bottom-tab active' : 'mobile-bottom-tab'} onClick={() => navigateToTab('study')}>
-            <AppIcon name="study" className="mobile-bottom-icon" />
-            <span>Study</span>
-          </button>
-          <button className={isGamesPage ? 'mobile-bottom-tab active' : 'mobile-bottom-tab'} onClick={() => navigateToTab('games')}>
-            <AppIcon name="games" className="mobile-bottom-icon" />
-            <span>Games</span>
-          </button>
-          <button className={isHomePage ? 'mobile-bottom-tab active' : 'mobile-bottom-tab'} onClick={() => navigateToTab('home')}>
-            <AppIcon name="home" className="mobile-bottom-icon" />
-            <span>Home</span>
-          </button>
-          <button className={isScenariosPage ? 'mobile-bottom-tab active' : 'mobile-bottom-tab'} onClick={() => navigateToTab('scenarios')}>
-            <AppIcon name="scenarios" className="mobile-bottom-icon" />
-            <span>Scenarios</span>
-          </button>
-          <button
-            className={
-              mobileNavMenuOpen ||
-              isLibraryPage ||
-              isProfilePage ||
-              isStatsPage ||
-              isSupportPage ||
-              isLeaderboardsPage ||
-              isChatPage ||
-              isClassWorkspacePage
-                ? 'mobile-bottom-tab active'
-                : 'mobile-bottom-tab'
-            }
-            aria-expanded={mobileNavMenuOpen}
-            aria-controls={mobileNavMenuOpen ? 'mobile-menu' : undefined}
-            onClick={() => setMobileNavMenuOpen((value) => !value)}
-          >
-            <AppIcon name="settings" className="mobile-bottom-icon" />
-            <span>Menu</span>
-          </button>
-        </nav>
-        ) : null}
-        {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage && mobileNavMenuOpen ? (
-          <div className="mobile-nav-backdrop" onClick={() => setMobileNavMenuOpen(false)}>
-            <div id="mobile-menu" className="mobile-nav-sheet card" onClick={(event) => event.stopPropagation()}>
-              <div className="mobile-nav-sheet-head">
-                <h3>Quick Access</h3>
-                <button className="secondary" onClick={() => setMobileNavMenuOpen(false)}>Close</button>
-              </div>
-              <div className="mobile-nav-grid">
-                <button className={isLibraryPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => navigateToTab('library')}>
-                  <AppIcon name="library" className="mobile-bottom-icon" />
-                  <span>Library</span>
-                </button>
-                <button className={isLeaderboardsPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => navigateToTab('leaderboards')}>
-                  <AppIcon name="leaderboards" className="mobile-bottom-icon" />
-                  <span>Leaderboards</span>
-                </button>
-                <button className={isStatsPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/stats') }}>
-                  <AppIcon name="stats" className="mobile-bottom-icon" />
-                  <span>Stats</span>
-                </button>
-                <button className={isChatPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => navigateToTab('chat')}>
-                  <AppIcon name="chat" className="mobile-bottom-icon" />
-                  <span>Chat</span>
-                </button>
-                <button className={isProfilePage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/profile') }}>
-                  <AppIcon name="settings" className="mobile-bottom-icon" />
-                  <span>Settings</span>
-                </button>
-                <button className={isSupportPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/support') }}>
-                  <AppIcon name="support" className="mobile-bottom-icon" />
-                  <span>Support</span>
-                </button>
-              </div>
-
-              <p className="mobile-nav-group-label">Study</p>
-              <div className="mobile-nav-grid mobile-nav-grid-sub">
-                <button className={isStudyHubPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => navigateToTab('study')}>
-                  <AppIcon name="study" className="mobile-bottom-icon" />
-                  <span>Study Hub</span>
-                </button>
-                <button className={isStudyGuidePage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); openStudyGuidePage() }}>
-                  <AppIcon name="study" className="mobile-bottom-icon" />
-                  <span>Study Guide</span>
-                </button>
-                <button className={isStudyPracticeTestPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); openStudyPracticeTestPage() }}>
-                  <AppIcon name="test" className="mobile-bottom-icon" />
-                  <span>Practice Test</span>
-                </button>
-                <button className={isStudyFlashcardsPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); openStudyFlashcardsPage() }}>
-                  <AppIcon name="flashcards" className="mobile-bottom-icon" />
-                  <span>Flashcards</span>
-                </button>
-                <button className={isStudyTestPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); openStudyTestPage() }}>
-                  <AppIcon name="test" className="mobile-bottom-icon" />
-                  <span>Test</span>
-                </button>
-              </div>
-
-              <p className="mobile-nav-group-label">Games</p>
-              <div className="mobile-nav-grid mobile-nav-grid-sub">
-                <button className={isGamesHubPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => navigateToTab('games')}>
-                  <AppIcon name="games" className="mobile-bottom-icon" />
-                  <span>Games Hub</span>
-                </button>
-                <button className={isGamesSpeedPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/games/speed', { tab: 'games' }) }}>
-                  <AppIcon name="speed" className="mobile-bottom-icon" />
-                  <span>Speed Test</span>
-                </button>
-                <button className={isGamesMatchingPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/games/matching', { tab: 'games' }) }}>
-                  <AppIcon name="games" className="mobile-bottom-icon" />
-                  <span>Matching</span>
-                </button>
-                <button className={isGamesBlasterPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/games/blaster', { tab: 'games' }) }}>
-                  <AppIcon name="blaster" className="mobile-bottom-icon" />
-                  <span>Blaster</span>
-                </button>
-                <button className={isGamesDuelPage ? 'mobile-nav-action active' : 'mobile-nav-action'} onClick={() => { setMobileNavMenuOpen(false); goToPath('/games/duel', { tab: 'games' }) }}>
-                  <AppIcon name="duel" className="mobile-bottom-icon" />
-                  <span>1v1</span>
-                </button>
-              </div>
-            </div>
-          </div>
         ) : null}
         </>
       ) : null}
 
       {avatarCropOpen ? (
-        <div className="profile-modal-overlay" onClick={cancelAvatarCrop}>
+        <StudioOverlay title="Crop profile picture" className="profile-modal-overlay" dismiss={cancelAvatarCrop}>
           <div className="card avatar-crop-card" onClick={(event) => event.stopPropagation()}>
             <h3>Crop Profile Picture</h3>
             <div className="avatar-crop-frame">
@@ -19399,10 +18325,10 @@ function App() {
               <button className="primary" onClick={applyAvatarCrop}>Use This Crop</button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
+      {authReady && currentUserId && stateHydrated && !classLookupFailed && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <GlobalChatWidget
           currentUserId={currentUserId}
           currentUsername={profileDisplayName || 'You'}

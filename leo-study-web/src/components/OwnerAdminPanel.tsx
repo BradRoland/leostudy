@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useConfirmation } from '../hooks/useConfirmation'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import {
   loadClassDepartments,
   loadCreatedClasses,
@@ -129,9 +130,11 @@ export function OwnerAdminPanel({ onRefreshMemberships }: { onRefreshMemberships
     void refreshClasses()
   }, [])
 
+  const onClassSelected = useEffectEvent((id: string) => {
+    void refreshSelectedClass(id)
+  })
   useEffect(() => {
-    if (!selectedClass?.id) return
-    void refreshSelectedClass(selectedClass.id)
+    if (selectedClass?.id) onClassSelected(selectedClass.id)
   }, [selectedClass?.id])
 
   const createClass = async () => {
@@ -236,8 +239,13 @@ export function OwnerAdminPanel({ onRefreshMemberships }: { onRefreshMemberships
     }
   }
 
+  const { confirmAction, confirmation } = useConfirmation()
   const removeMember = async (member: OwnerClassMember) => {
-    const confirmed = window.confirm(`Remove ${displayMember(member)} from this class?`)
+    const confirmed = await confirmAction({
+      title: 'Remove class member?',
+      description: displayMember(member) + ' will lose access to this class.',
+      action: 'Remove member',
+    })
     if (!confirmed) return
     setSaving(true)
     setError('')
@@ -256,6 +264,7 @@ export function OwnerAdminPanel({ onRefreshMemberships }: { onRefreshMemberships
 
   return (
     <div className="owner-admin-panel">
+      {confirmation}
       <div className="settings-inline-head">
         <div>
           <h3>Owner Admin Panel</h3>

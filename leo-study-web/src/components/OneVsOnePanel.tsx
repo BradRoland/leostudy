@@ -1,3 +1,5 @@
+import { useConfirmation } from '../hooks/useConfirmation'
+import { StudioOverlay } from './StudioOverlay'
 import { type CSSProperties, type MouseEvent, type ReactNode, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type RealtimeChannel } from '@supabase/supabase-js'
 import { loadLocalContentBundle, type ContentBankItem } from '../content'
@@ -6,9 +8,11 @@ import { applyConnect4Move, chooseConnect4BotMove, connect4Columns, connect4Rows
 import { getEffectiveProfileDecorationForLevel } from '../lib/profileDecorationData'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
 import { supabase } from '../lib/supabase'
+import { ActivityIcon } from './ActivityMenu'
+import './DuelSession.css'
 
-type DuelGameType = 'quiz' | 'matching' | 'blaster' | 'connect4'
-type DuelCategory = 'all' | 'pc' | 'vc' | 'hs' | 'scenarios'
+import { duelCategoryLabel, duelGameTypeLabels, type DuelCategory, type DuelGameType } from '../lib/duelDisplay'
+
 type DuelRoomStatus = 'waiting' | 'in_progress' | 'completed' | 'cancelled'
 type DuelBlasterMode = 'timed' | 'death'
 
@@ -463,17 +467,11 @@ const ropeBlasterWorkerUrl = String(
   import.meta.env.VITE_CLOUDFLARE_ROPE_BLASTER_URL ||
   defaultRopeBlasterWorkerUrl,
 ).replace(/\/+$/, '')
-const duelGameTypeLabels: Record<DuelGameType, string> = {
-  quiz: 'Quiz',
-  matching: 'Matching',
-  blaster: 'Code Blaster',
-  connect4: 'Connect 4',
-}
 const duelGameTypeOptions: Array<{ value: DuelGameType; label: string; subtitle: string }> = [
   { value: 'quiz', label: '1v1 Quiz', subtitle: 'Classic question duel' },
   { value: 'matching', label: '1v1 Matching', subtitle: 'Pair codes and definitions' },
-  { value: 'blaster', label: 'Rope Blaster', subtitle: 'Timed code blasts or rope KO' },
-  { value: 'connect4', label: 'Connect 4', subtitle: 'Drop discs and connect four' },
+  { value: 'blaster', label: duelGameTypeLabels.blaster, subtitle: 'Timed code blasts or rope KO' },
+  { value: 'connect4', label: duelGameTypeLabels.connect4, subtitle: 'Drop discs and connect four' },
 ]
 const duelBotDifficultyOptions: Array<{ value: DuelBotDifficulty; label: string; subtitle: string }> = [
   { value: 'adaptive', label: 'Adaptive', subtitle: 'Targets your weak codes' },
@@ -806,6 +804,31 @@ function getDuelBlasterDisruptionMeta(key: DuelBlasterDisruptionKey) {
   if (key === 'paperwork') return { label: 'Paperwork Storm', icon: '📄', durationMs: 1850 }
   if (key === 'speedtrap') return { label: 'Pursuit Panic', icon: '🚓', durationMs: 1650 }
   return { label: 'Code 3 Shockwave', icon: '🚨', durationMs: 720 }
+}
+
+function PrivateRoomCode({ code }: { code: string }) {
+  const [status, setStatus] = useState('')
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setStatus('Copied')
+    } catch {
+      setStatus('Select the code to copy it manually.')
+    }
+  }
+
+  return (
+    <div className="duel-code">
+      <span>Private room code</span>
+      <strong>{code}</strong>
+      <button type="button" className="secondary" onClick={() => void copy()}>Copy</button>
+      {status && <small role="status">{status}</small>}
+    </div>
+  )
+}
+
+function formatPoints(points: number) {
+  return String(points) + (points === 1 ? ' pt' : ' pts')
 }
 
 function formatElapsed(ms: number) {
@@ -1200,14 +1223,6 @@ function contentCategoryToDuelCategory(item: ContentBankItem): DuelCategory {
   if (item.category === 'vc') return 'vc'
   if (item.category === 'hs') return 'hs'
   return 'all'
-}
-
-function duelCategoryLabel(category: DuelCategory) {
-  if (category === 'pc') return 'Penal Codes'
-  if (category === 'vc') return 'Vehicle Codes'
-  if (category === 'hs') return 'HS Codes'
-  if (category === 'scenarios') return 'Scenarios'
-  return 'All Codes'
 }
 
 function codeItemSection(item: ContentBankItem) {
@@ -1895,6 +1910,7 @@ export function OneVsOnePanel(props: {
 
   const [publicRooms, setPublicRooms] = useState<LobbyRoomItem[]>([])
   const [joinCodeInput, setJoinCodeInput] = useState('')
+  const [joinCodeError, setJoinCodeError] = useState('')
   const [roomId, setRoomId] = useState<string | null>(null)
   const [showCreateRoomModal, setShowCreateRoomModal] = useState(false)
   const [showChangeModeModal, setShowChangeModeModal] = useState(false)
@@ -1928,6 +1944,7 @@ export function OneVsOnePanel(props: {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const { confirmAction, confirmation } = useConfirmation()
   const [deletingRoomId, setDeletingRoomId] = useState<string | null>(null)
   const [waitingChatMessages, setWaitingChatMessages] = useState<WaitingRoomMessage[]>([])
   const [waitingChatInput, setWaitingChatInput] = useState('')
@@ -2199,7 +2216,7 @@ export function OneVsOnePanel(props: {
         profileDecorationKey: 'auto',
         last_active: lastActive,
       }
-    }).filter((row) => row.user_id)
+    }).filter((row) => row.user_id && row.user_id !== currentUserId)
 
     const userIds = baseUsers.map((user) => user.user_id)
     if (userIds.length === 0) {
@@ -2240,7 +2257,7 @@ export function OneVsOnePanel(props: {
       profileDecorationKey: detailsMap[user.user_id]?.profileDecorationKey || user.profileDecorationKey,
     })))
     setOnlineInviteLoading(false)
-  }, [activeDuelClassId, isSignedIn])
+  }, [activeDuelClassId, currentUserId, isSignedIn])
 
   const loadDuelLeaderboards = useCallback(async () => {
     if (!supabase || !isSignedIn) return
@@ -4944,18 +4961,19 @@ export function OneVsOnePanel(props: {
   }
 
   const joinByCode = async () => {
-    if (!supabase || !isSignedIn) return
+    if (!supabase || !isSignedIn || loading) return
     const code = joinCodeInput.trim()
     if (!/^[0-9]{6}$/.test(code)) {
-      setError('Enter a valid 6-digit room code.')
+      setJoinCodeError('Enter a valid 6-digit room code.')
       return
     }
     setLoading(true)
     setError('')
+    setJoinCodeError('')
     const { data, error: rpcError } = await supabase.rpc('join_1v1_room', { p_join_code: code })
     setLoading(false)
     if (rpcError) {
-      setError(rpcError.message || 'Could not join room.')
+      setJoinCodeError(rpcError.message || 'Could not join room.')
       return
     }
     setRoomId(String(data || ''))
@@ -5358,12 +5376,17 @@ export function OneVsOnePanel(props: {
   }, [])
 
   const confirmLeaveMatch = async () => {
-    if (!room || room.status !== 'in_progress') {
+    if (!room || room.status !== 'in_progress' || isSpectator) {
       leaveRoom()
       return
     }
-    const confirmed = window.confirm('Leave this match? Leaving now will count as a forfeit.')
-    if (!confirmed) return
+    const confirmed = await confirmAction({
+      title: 'Leave match?',
+      description: 'The match continues while you decide. Leaving now counts as a forfeit.',
+      cancel: 'Keep playing',
+      action: 'Forfeit match',
+    })
+    if (!confirmed || activeRoomIdRef.current !== roomId || liveRoomRef.current?.status !== 'in_progress') return
     if (supabase && roomId) {
       const { error: rpcError } = await supabase.rpc('forfeit_1v1_match', { p_room_id: roomId })
       if (rpcError) {
@@ -5419,7 +5442,11 @@ export function OneVsOnePanel(props: {
   const deleteRoomById = useCallback(async (targetRoomId: string, options?: { skipConfirm?: boolean; quiet?: boolean }) => {
     if (!supabase || !targetRoomId) return
     if (!options?.skipConfirm) {
-      const confirmed = window.confirm('Delete this room? This cannot be undone.')
+      const confirmed = await confirmAction({
+        title: 'Delete room?',
+        description: 'This will permanently close the room for both players.',
+        action: 'Delete room',
+      })
       if (!confirmed) return
     }
 
@@ -5448,7 +5475,7 @@ export function OneVsOnePanel(props: {
     if (!options?.quiet) {
       setNotice('Room deleted.')
     }
-  }, [leaveRoom, loadPublicRooms, roomId])
+  }, [confirmAction, leaveRoom, loadPublicRooms, roomId])
 
   const roomPlayerRowsSorted = useMemo(() => {
     if (room?.status === 'completed' && results.length > 0) {
@@ -6459,8 +6486,47 @@ export function OneVsOnePanel(props: {
     )
   }
 
+  const duelScoreboard = room?.status === 'in_progress' && (room.game_type === 'quiz' || room.game_type === 'matching') ? (
+    <header className="duel-scoreboard" aria-label="Match status">
+      <div className="duel-timing">
+        <button type="button" className="secondary onevone-leave-button" onClick={() => void confirmLeaveMatch()}>
+          {isSpectator ? 'Stop spectating' : 'Leave match'}
+        </button>
+        <dl>
+          <div><dt>Round</dt><dd>{isSpectator ? room.current_round : myRoundHud}/{room.rounds}</dd></div>
+          <div><dt>Elapsed</dt><dd>{formatClock(elapsedMs)}</dd></div>
+          {!isSpectator && (
+            <div><dt>Time left</dt><dd>{Math.max(0, room.game_type === 'quiz' ? quizRoundRemainingSeconds : matchingRoundRemainingSeconds)}s</dd></div>
+          )}
+        </dl>
+      </div>
+      <div className="duel-scores">
+        {[0, 1].map(index => {
+          const player = players[index]
+          const name = getPlayerName(player?.user_id, index === 0 ? 'Player 1' : 'Player 2')
+          return (
+            <div key={index} className={player?.user_id === currentUserId ? 'is-you' : undefined}>
+              <span title={name}>{name}</span>
+              <strong>{formatPoints(player?.score ?? 0)}</strong>
+              {isSpectator && <small>Round {player?.current_round || 1}/{room.rounds}</small>}
+            </div>
+          )
+        })}
+      </div>
+      {!isSpectator && (
+        <div className="duel-progress">
+          <span>Opponent {opponentRoundsCompleted}/{room.rounds}</span>
+          <progress aria-label="Opponent progress" value={opponentProgressPercent} max={100} />
+          <span>{opponentRoundStatus}</span>
+          {spectatorCount > 0 && <span>{spectatorCount} watching</span>}
+        </div>
+      )}
+    </header>
+  ) : null
+
   return (
     <div className="onevone-wrap">
+      {confirmation}
       {isJoiningRoom ? (
         <div className="card onevone-card onevone-joining-card">
           <h2>Joining 1v1 Room…</h2>
@@ -6477,10 +6543,10 @@ export function OneVsOnePanel(props: {
             <div className="connect4-session-shell">
               <div className="connect4-topbar">
                 <button className="secondary onevone-leave-button" onClick={exitBotMatch}>
-                  Leave Bot Match
+                  Leave<span className="duel-wide-label"> bot match</span>
                 </button>
                 <div className="connect4-title">
-                  <span className="muted tiny">1v1 vs Bot · Connect 4</span>
+                  <span className="muted tiny"><span className="duel-wide-label">1v1 vs Bot · </span>Connect 4</span>
                   <strong>
                     {connect4BotMatch.state.winner === 'P1'
                       ? 'You connected four'
@@ -6603,11 +6669,14 @@ export function OneVsOnePanel(props: {
             <div className="blaster-session-shell onevone-blaster-shell">
               <div className="onevone-blaster-topbar">
                 <button className="secondary blaster-exit-button onevone-leave-button" onClick={exitBotMatch}>
-                  Leave Bot Match
+                  Leave<span className="duel-wide-label"> bot match</span>
                 </button>
                 <div className="onevone-blaster-title">
                   <span className="muted tiny">1v1 vs Bot · {botGameLabel}</span>
-                  <strong>{botDifficultyDisplay(botMatch.difficulty, botMatch.resolvedDifficulty)} · {duelCategoryLabel(botMatch.category)}{botMatch.gameType === 'blaster' && botMatch.powerupsEnabled ? ' · Power-ups' : ''}</strong>
+                  <strong>
+                    {botDifficultyDisplay(botMatch.difficulty, botMatch.resolvedDifficulty)}
+                    <span className="duel-wide-label"> · {duelCategoryLabel(botMatch.category)}{botMatch.gameType === 'blaster' && botMatch.powerupsEnabled ? ' · Power-ups' : ''}</span>
+                  </strong>
                   <span className="onevone-bot-note">{botMatch.coachingNote}</span>
                 </div>
                 <div className="onevone-blaster-clock">
@@ -6623,7 +6692,7 @@ export function OneVsOnePanel(props: {
                 <div className={`onevone-tug-panel ${botTugStateClass}`}>
                   {botCatchupActive ? (
                     <div className="onevone-bot-catchup-pill" aria-live="polite">
-                      <strong>🤖 Bot adapting</strong>
+                      <strong>Bot adapting</strong>
                       <span>Your hot streak triggered a quick catch-up burst.</span>
                     </div>
                   ) : null}
@@ -6650,35 +6719,32 @@ export function OneVsOnePanel(props: {
                     ) : null}
                     <span className="onevone-tug-midline" />
                     <span className="onevone-tug-rope" style={botTugRopeStyle} />
-                    <span className="onevone-tug-handle onevone-tug-bomb" style={botTugHandleStyle} aria-hidden>
-                      <span className="onevone-bomb-core" />
-                      <span className="onevone-bomb-fuse"><i /></span>
-                    </span>
+                    <span className="onevone-tug-handle" style={botTugHandleStyle} aria-hidden />
                   </div>
                   <div className="onevone-tug-scores">
-                    <span>{botMatch.userScore} pts</span>
+                    <span>{formatPoints(botMatch.userScore)}</span>
                     <span>{botSuddenDeathActive ? 'Sudden Rope' : 'Rope'} {botRopeRemainingPercent}%</span>
-                    <span>{botMatch.botScore} pts</span>
+                    <span>{formatPoints(botMatch.botScore)}</span>
                   </div>
                 </div>
               ) : (
                 <div className={`onevone-bot-duel-panel${botCatchupActive ? ' onevone-bot-catchup-active' : ''}`}>
                   {botCatchupActive ? (
                     <div className="onevone-bot-catchup-pill" aria-live="polite">
-                      <strong>🤖 Bot adapting</strong>
+                      <strong>Bot adapting</strong>
                       <span>Your hot streak made the bot speed up for a short catch-up burst.</span>
                     </div>
                   ) : null}
                   <div className="onevone-bot-score-row">
                     <article>
                       <small>You</small>
-                      <strong>{botMatch.userScore} pts</strong>
+                      <strong>{formatPoints(botMatch.userScore)}</strong>
                       <span>Round {Math.min(botMatch.userRound, botMatch.rounds)}/{botMatch.rounds}</span>
                     </article>
                     <div className="onevone-bot-versus">VS</div>
                     <article>
                       <small>{botMatch.botName}</small>
-                      <strong>{botMatch.botScore} pts</strong>
+                      <strong>{formatPoints(botMatch.botScore)}</strong>
                       <span>Round {Math.min(botMatch.botRound, botMatch.rounds)}/{botMatch.rounds}</span>
                     </article>
                   </div>
@@ -6691,7 +6757,7 @@ export function OneVsOnePanel(props: {
 
               {isQuizRound(botCurrentRound) ? (
                 <div className="card quiz-card speed-session-card onevone-quiz-card onevone-bot-quiz-card">
-                  <p className="muted tiny">Bot round {botMatch.userRound}/{botMatch.rounds} · Beat {botMatch.botName}</p>
+                  <p className="muted tiny">Round {botMatch.userRound} of {botMatch.rounds} · {botMatch.botName}</p>
                   <h3>{botCurrentRound.prompt}</h3>
                   {botCurrentRound.sourceLabel ? <p className="muted tiny">{botCurrentRound.sourceLabel}</p> : null}
                   <div className="choices">
@@ -6713,7 +6779,7 @@ export function OneVsOnePanel(props: {
                 </div>
               ) : isMatchingRound(botCurrentRound) ? (
                 <div className="onevone-round onevone-match-round onevone-bot-match-round">
-                  <p className="muted tiny">Bot set {botMatch.userRound}/{botMatch.rounds} · Match all 3 pairs before {botMatch.botName}</p>
+                  <p className="muted tiny">Set {botMatch.userRound} of {botMatch.rounds} · {botMatch.botName}</p>
                   <div className="match-grid match-grid-session">
                     {matchingCards.map((card) => {
                       const selected = selectedMatchingCards.includes(card.id)
@@ -6825,11 +6891,11 @@ export function OneVsOnePanel(props: {
               <div className="onevone-result-summary onevone-bot-result-summary">
                 <article className="onevone-result-summary-chip">
                   <span className="muted tiny">Your Score</span>
-                  <strong>{botMatch.userScore} pts</strong>
+                  <strong>{formatPoints(botMatch.userScore)}</strong>
                 </article>
                 <article className="onevone-result-summary-chip">
                   <span className="muted tiny">Bot Score</span>
-                  <strong>{botMatch.botScore} pts</strong>
+                  <strong>{formatPoints(botMatch.botScore)}</strong>
                 </article>
                 <article className="onevone-result-summary-chip">
                   <span className="muted tiny">Difficulty</span>
@@ -6871,7 +6937,7 @@ export function OneVsOnePanel(props: {
         )
       ) : !inRoom ? (
         <>
-          <h2>1v1 Multiplayer</h2>
+          <h1>1v1 Multiplayer</h1>
           <div className="onevone-lobby-layout">
             <aside className="onevone-leaderboard-rail">
               <div className="card onevone-card onevone-rail-card">
@@ -6931,7 +6997,7 @@ export function OneVsOnePanel(props: {
 	                        </div>
 	                      </div>
 	                      <span className="onevone-streak-chip">
-	                        <span className="onevone-streak-fire" aria-hidden>🔥</span>
+	                        <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
 	                        {topCurrentStreakEntry.current_win_streak}
 	                      </span>
 	                    </button>
@@ -6963,7 +7029,7 @@ export function OneVsOnePanel(props: {
                             </span>
                             {entry.current_win_streak > 0 ? (
                               <span className="onevone-inline-streak" aria-label={`Current win streak ${entry.current_win_streak}`}>
-                                <span className="onevone-streak-fire" aria-hidden>🔥</span>
+                                <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
                                 {entry.current_win_streak}
                               </span>
                             ) : null}
@@ -6998,7 +7064,7 @@ export function OneVsOnePanel(props: {
 	                            </span>
 	                          </span>
 	                          <span className="onevone-streak-chip">
-	                            <span className="onevone-streak-fire" aria-hidden>🔥</span>
+	                            <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
 	                            {entry.current_win_streak}
 	                          </span>
 	                        </button>
@@ -7044,8 +7110,9 @@ export function OneVsOnePanel(props: {
                     onClick={() => setShowCreateRoomModal(true)}
                     disabled={loading || !supabase}
                   >
+                    <ActivityIcon name="room" />
                     <span>Create your own room</span>
-                    <small>Choose game mode, category, privacy, and question count.</small>
+                    <small>Pick a game and set your own rules.</small>
                   </button>
                   <button
                     className="secondary onevone-invite-cta"
@@ -7053,33 +7120,39 @@ export function OneVsOnePanel(props: {
                     onClick={() => openInviteModal()}
                     disabled={loading || !supabase}
                   >
+                    <ActivityIcon name="invite" />
                     <span>Invite a Classmate</span>
-                    <small>Send a direct 1v1 invite to someone online in your class.</small>
+                    <small>Challenge someone online in your class.</small>
                   </button>
                   <button
                     className="secondary onevone-invite-cta onevone-bot-cta"
                     type="button"
                     onClick={() => openBotSetupModal()}
                   >
+                    <ActivityIcon name="bot" />
                     <span>1v1 Versus Bot</span>
-                    <small>Practice Quiz, Matching, Rope Blaster, or Connect 4 with adaptive bots.</small>
+                    <small>Practice privately at your own difficulty.</small>
                   </button>
-                  <div className="onevone-join-block">
-                    <p className="muted tiny">Join Private Room</p>
+                  <form className="onevone-join-block" onSubmit={event => {
+                    event.preventDefault()
+                    void joinByCode()
+                  }}>
+                    <label htmlFor="private-room-code">Join private room</label>
                     <div className="onevone-join-row">
                       <input
-                        value={joinCodeInput}
-                        maxLength={6}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        onChange={(event) => setJoinCodeInput(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="6-digit code"
+                        id="private-room-code" value={joinCodeInput} inputMode="numeric" enterKeyHint="go"
+                        autoComplete="off" required aria-invalid={Boolean(joinCodeError)}
+                        aria-describedby={joinCodeError ? 'join-code-error' : undefined}
+                        onChange={event => {
+                          setJoinCodeInput(event.target.value.replace(/\D/g, '').slice(0, 6))
+                          setJoinCodeError('')
+                        }}
+                        placeholder="6-digit code" aria-label="Private room code"
                       />
-                      <button className="primary" onClick={joinByCode} disabled={loading || !supabase}>
-                        Join
-                      </button>
+                      <button className="primary" type="submit" disabled={loading || !supabase}>Join</button>
                     </div>
-                  </div>
+                    {joinCodeError && <p id="join-code-error" className="bad" role="alert">{joinCodeError}</p>}
+                  </form>
                 </div>
               </div>
 
@@ -7102,7 +7175,7 @@ export function OneVsOnePanel(props: {
 
                     // Build player display
                     const playerDisplay = playersList.map(p => p.display_name).join(' vs ') || 'Waiting for players'
-                    const statusLabel = isActive ? '🔴 Live' : '🟢 Waiting'
+                    const statusLabel = isActive ? 'Live' : 'Waiting'
 
                     return (
                       <div key={item.id} className={`onevone-public-item ${isActive ? 'active-room' : ''}`}>
@@ -7143,19 +7216,20 @@ export function OneVsOnePanel(props: {
       ) : null}
 
       {!inRoom && showCreateRoomModal ? (
-        <div
+        <StudioOverlay title="Create a room"
           className="profile-modal-overlay game-setup-overlay"
-          onClick={() => setShowCreateRoomModal(false)}
+          dismiss={() => setShowCreateRoomModal(false)}
         >
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
             <h3>Create Room</h3>
-            <label className="game-control">
-              Game Mode
+            <div className="game-control" role="group" aria-label="Game Mode">
+              <h4>Game Mode</h4>
               <div className="segmented onevone-mode-segmented">
                 {availableDuelGameTypeOptions.map((option) => (
                   <button
                     key={`duel-mode-${option.value}`}
                     type="button"
+                    aria-pressed={selectedGameType === option.value}
                     className={selectedGameType === option.value ? 'seg active' : 'seg'}
                     onClick={() => {
                       setSelectedGameType(option.value)
@@ -7168,20 +7242,20 @@ export function OneVsOnePanel(props: {
                   </button>
                 ))}
               </div>
-            </label>
-            <label className="game-control">
-              Visibility
+            </div>
+            <div className="game-control" role="group" aria-label="Visibility">
+              <h4>Visibility</h4>
               <div className="segmented">
-                <button type="button" className={isPublicRoom ? 'seg active' : 'seg'} onClick={() => setIsPublicRoom(true)}>
+                <button type="button" aria-pressed={isPublicRoom} className={isPublicRoom ? 'seg active' : 'seg'} onClick={() => setIsPublicRoom(true)}>
                   Public
                 </button>
-                <button type="button" className={!isPublicRoom ? 'seg active' : 'seg'} onClick={() => setIsPublicRoom(false)}>
+                <button type="button" aria-pressed={!isPublicRoom} className={!isPublicRoom ? 'seg active' : 'seg'} onClick={() => setIsPublicRoom(false)}>
                   Private (Code)
                 </button>
               </div>
-            </label>
-            <label className="game-control">
-              Category
+            </div>
+            <div className="game-control" role="group" aria-label="Category">
+              <h4>Category</h4>
               <div className="segmented">
                 {duelCategoryOptions
                   .filter((option) => selectedGameType === 'connect4' ? option.value === 'all' : !(selectedGameType !== 'quiz' && option.quizOnly))
@@ -7189,6 +7263,7 @@ export function OneVsOnePanel(props: {
                     <button
                       key={`duel-category-${option.value}`}
                       type="button"
+                      aria-pressed={selectedCategory === option.value}
                       className={selectedCategory === option.value ? 'seg active' : 'seg'}
                       onClick={() => setSelectedCategory(option.value)}
                     >
@@ -7196,15 +7271,16 @@ export function OneVsOnePanel(props: {
                     </button>
                   ))}
               </div>
-            </label>
+            </div>
             {selectedGameType === 'quiz' ? (
-              <label className="game-control">
-                Questions
+              <div className="game-control" role="group" aria-label="Questions">
+                <h4>Questions</h4>
                 <div className="segmented">
                   {duelQuizRoundOptions.map((count) => (
                     <button
                       key={`duel-rounds-${count}`}
                       type="button"
+                      aria-pressed={selectedQuizRounds === count}
                       className={selectedQuizRounds === count ? 'seg active' : 'seg'}
                       onClick={() => setSelectedQuizRounds(count)}
                     >
@@ -7212,17 +7288,18 @@ export function OneVsOnePanel(props: {
                     </button>
                   ))}
                 </div>
-              </label>
+              </div>
             ) : null}
             {selectedGameType === 'blaster' ? (
               <>
-                <label className="game-control">
-                  Win Condition
+                <div className="game-control" role="group" aria-label="Win Condition">
+                  <h4>Win Condition</h4>
                   <div className="segmented onevone-win-condition-segmented">
                     {duelBlasterDurationOptions.map((seconds) => (
                       <button
                         key={`duel-blaster-duration-${seconds}`}
                         type="button"
+                        aria-pressed={selectedBlasterMode === 'timed' && selectedBlasterDurationSeconds === seconds}
                         className={selectedBlasterMode === 'timed' && selectedBlasterDurationSeconds === seconds ? 'seg active' : 'seg'}
                         onClick={() => {
                           setSelectedBlasterMode('timed')
@@ -7234,6 +7311,7 @@ export function OneVsOnePanel(props: {
                     ))}
                     <button
                       type="button"
+                      aria-pressed={selectedBlasterMode === 'death'}
                       className={selectedBlasterMode === 'death' ? 'seg active' : 'seg'}
                       onClick={() => setSelectedBlasterMode('death')}
                     >
@@ -7244,7 +7322,7 @@ export function OneVsOnePanel(props: {
                     <button className="secondary onevone-glossary-button" type="button" onClick={() => setShowPowerupGlossary(true)}>
                       View Power-Up Glossary
                     </button>
-	                </label>
+	                </div>
                 <label className={`game-control onevone-powerup-toggle ${selectedPowerupsEnabled ? 'is-enabled' : 'is-disabled'}`}>
                   <span>
                     Enable Power-Ups
@@ -7310,13 +7388,13 @@ export function OneVsOnePanel(props: {
               </button>
             </div>
 	          </div>
-	        </div>
+	        </StudioOverlay>
 	      ) : null}
 
       {inRoom && room && showChangeModeModal ? (
-        <div
+        <StudioOverlay title="Change game mode"
           className="profile-modal-overlay game-setup-overlay onevone-change-mode-overlay"
-          onClick={() => {
+          dismiss={() => {
             if (!lobbySettingsSaving) setShowChangeModeModal(false)
           }}
         >
@@ -7355,8 +7433,8 @@ export function OneVsOnePanel(props: {
               </span>
             </div>
 
-            <label className="game-control">
-              Game Mode
+            <div className="game-control" role="group" aria-label="Game Mode">
+              <h4>Game Mode</h4>
               <div className="segmented onevone-mode-segmented">
                 {availableDuelGameTypeOptions.map((option) => (
                   <button
@@ -7374,9 +7452,9 @@ export function OneVsOnePanel(props: {
                   </button>
                 ))}
               </div>
-            </label>
-            <label className="game-control">
-              Category
+            </div>
+            <div className="game-control" role="group" aria-label="Category">
+              <h4>Category</h4>
               <div className="segmented">
                 {duelCategoryOptions
                   .filter((option) => lobbyEditGameType === 'connect4' ? option.value === 'all' : !(lobbyEditGameType !== 'quiz' && option.quizOnly))
@@ -7391,10 +7469,10 @@ export function OneVsOnePanel(props: {
                     </button>
                   ))}
               </div>
-            </label>
+            </div>
             {lobbyEditGameType === 'quiz' ? (
-              <label className="game-control">
-                Questions
+              <div className="game-control" role="group" aria-label="Questions">
+                <h4>Questions</h4>
                 <div className="segmented">
                   {duelQuizRoundOptions.map((count) => (
                     <button
@@ -7407,12 +7485,12 @@ export function OneVsOnePanel(props: {
                     </button>
                   ))}
                 </div>
-              </label>
+              </div>
             ) : null}
             {lobbyEditGameType === 'blaster' ? (
               <>
-                <label className="game-control">
-                  Win Condition
+                <div className="game-control" role="group" aria-label="Win Condition">
+                  <h4>Win Condition</h4>
                   <div className="segmented onevone-win-condition-segmented">
                     {duelBlasterDurationOptions.map((seconds) => (
                       <button
@@ -7439,7 +7517,7 @@ export function OneVsOnePanel(props: {
                   <button className="secondary onevone-glossary-button" type="button" onClick={() => setShowPowerupGlossary(true)}>
                     View Power-Up Glossary
                   </button>
-                </label>
+                </div>
                 <label className={`game-control onevone-powerup-toggle ${lobbyEditPowerupsEnabled ? 'is-enabled' : 'is-disabled'}`}>
                   <span>
                     Enable Power-Ups
@@ -7512,20 +7590,18 @@ export function OneVsOnePanel(props: {
               </button>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showPowerupGlossary ? (
-        <div
+        <StudioOverlay title="Power-ups"
           className="profile-modal-overlay game-setup-overlay onevone-powerup-glossary-overlay"
-          onClick={() => setShowPowerupGlossary(false)}
+          dismiss={() => setShowPowerupGlossary(false)}
         >
           <div className="card game-settings-modal onevone-powerup-glossary-modal" onClick={(event) => event.stopPropagation()}>
             <div className="onevone-glossary-head">
               <div>
-                <p className="onevone-glossary-kicker">Rope Blaster</p>
-                <h3>Power-Up Glossary</h3>
-                <span>Know what each boost does before the match starts.</span>
+                <h3>Rope Blaster power-ups</h3>
               </div>
               <button className="secondary onevone-glossary-close" type="button" onClick={() => setShowPowerupGlossary(false)}>
                 Close
@@ -7549,104 +7625,32 @@ export function OneVsOnePanel(props: {
               ))}
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {showBotSetupModal ? (
-        <div
+        <StudioOverlay title="Practice against a bot"
           className="profile-modal-overlay game-setup-overlay onevone-bot-setup-overlay"
-          onClick={() => setShowBotSetupModal(false)}
+          dismiss={() => { if (!botStarting) setShowBotSetupModal(false) }}
         >
           <div className="card game-settings-modal onevone-bot-setup-modal" onClick={(event) => event.stopPropagation()}>
             <div className="onevone-bot-setup-head">
-              <div className="onevone-bot-title-lockup">
-                <p className="muted tiny">Bot match setup</p>
-                <h3>1v1 Versus Bot</h3>
-                <div className="onevone-bot-header-pills" aria-label="Current bot match settings">
-                  <span>{duelGameTypeLabels[inviteGameType]}</span>
-                  <span>{botSetupDifficultyOption.label}</span>
-                  <span>{botSetupRuleLabel}</span>
-                </div>
-              </div>
+              <h3>Practice against a bot</h3>
               <button className="secondary onevone-bot-close-button" type="button" onClick={() => setShowBotSetupModal(false)} disabled={botStarting} aria-label="Close bot match setup">
                 Close
               </button>
             </div>
             <div className="onevone-bot-setup-body">
-              <section className="onevone-bot-lab onevone-bot-command-panel">
-                <div className="onevone-bot-lab-head">
-                  <span className="onevone-bot-icon" aria-hidden>🤖</span>
-                  <div>
-                    <strong>Bot Training Room</strong>
-                    <p className="muted tiny">Tune the bot pressure, then build a quick private match around the codes you want to sharpen.</p>
-                  </div>
-                </div>
-                <div className="onevone-bot-difficulty-grid" aria-label="Bot difficulty">
-                  {duelBotDifficultyOptions.map((option) => (
-                    <button
-                      key={`bot-modal-difficulty-${option.value}`}
-                      type="button"
-                      className={botDifficulty === option.value ? 'onevone-bot-difficulty active' : 'onevone-bot-difficulty'}
-                      onClick={() => setBotDifficulty(option.value)}
-                    >
-                      <strong>{option.label}</strong>
-                      <small>{option.subtitle}</small>
-                    </button>
-                  ))}
-                </div>
-                <div className="onevone-bot-scouting">
-                  <span>Adaptive scout</span>
-                  <strong>{duelCategoryLabel(botSkillSnapshot.weakCategory)}</strong>
-                  <div className="onevone-bot-scout-metrics" aria-label="Bot practice profile">
-                    <span>
-                      <small>Study</small>
-                      <strong>{Math.round(botSkillSnapshot.studySeconds / 60)}m</strong>
-                    </span>
-                    <span>
-                      <small>Wins</small>
-                      <strong>{botSkillSnapshot.blasterWins}</strong>
-                    </span>
-                    <span>
-                      <small>Mastered</small>
-                      <strong>{botSkillSnapshot.masteredCodes}</strong>
-                    </span>
-                  </div>
-                  <small>
-                    Focus: {botSetupFocusLabel}
-                  </small>
-                </div>
-              </section>
-
               <section className="onevone-bot-builder-panel">
-                <div className="onevone-bot-builder-head">
-                  <div>
-                    <p className="muted tiny">Match builder</p>
-                    <strong>{duelGameTypeLabels[inviteGameType]} practice</strong>
-                  </div>
-                  <span>{duelCategoryLabel(inviteCategory)}</span>
-                </div>
-                <div className="onevone-bot-summary-strip" aria-label="Bot match summary">
-                  <span>
-                    <small>Mode</small>
-                    <strong>{duelGameTypeLabels[inviteGameType]}</strong>
-                  </span>
-                  <span>
-                    <small>Rules</small>
-                    <strong>{botSetupRuleLabel}</strong>
-                  </span>
-                  <span>
-                    <small>Assist</small>
-                    <strong>{botSetupAssistLabel}</strong>
-                  </span>
-                </div>
                 <div className="onevone-invite-settings onevone-bot-settings">
-                  <label className="game-control">
-                    Game Mode
+                  <div className="game-control" role="group" aria-label="Game Mode">
+                    <h4>Game Mode</h4>
                     <div className="segmented onevone-mode-segmented">
                       {availableDuelGameTypeOptions.map((option) => (
                         <button
                           key={`bot-mode-${option.value}`}
                           type="button"
+                          aria-pressed={inviteGameType === option.value}
                           className={inviteGameType === option.value ? 'seg active' : 'seg'}
                           onClick={() => {
                             setInviteGameType(option.value)
@@ -7659,9 +7663,9 @@ export function OneVsOnePanel(props: {
                         </button>
                       ))}
                     </div>
-                  </label>
-                  <label className="game-control">
-                    Category
+                  </div>
+                  <div className="game-control" role="group" aria-label="Category">
+                    <h4>Category</h4>
                     <div className="segmented">
                     {duelCategoryOptions
                         .filter((option) => inviteGameType === 'connect4' ? option.value === 'all' : !(inviteGameType !== 'quiz' && option.quizOnly))
@@ -7669,6 +7673,7 @@ export function OneVsOnePanel(props: {
                           <button
                             key={`bot-category-${option.value}`}
                             type="button"
+                            aria-pressed={inviteCategory === option.value}
                             className={inviteCategory === option.value ? 'seg active' : 'seg'}
                             onClick={() => setInviteCategory(option.value)}
                           >
@@ -7676,15 +7681,16 @@ export function OneVsOnePanel(props: {
                           </button>
                         ))}
                     </div>
-                  </label>
+                  </div>
                   {inviteGameType === 'quiz' ? (
-                    <label className="game-control">
-                      Questions
+                    <div className="game-control" role="group" aria-label="Questions">
+                      <h4>Questions</h4>
                       <div className="segmented">
                         {duelQuizRoundOptions.map((count) => (
                           <button
                             key={`bot-rounds-${count}`}
                             type="button"
+                            aria-pressed={inviteQuizRounds === count}
                             className={inviteQuizRounds === count ? 'seg active' : 'seg'}
                             onClick={() => setInviteQuizRounds(count)}
                           >
@@ -7692,17 +7698,18 @@ export function OneVsOnePanel(props: {
                           </button>
                         ))}
                       </div>
-                    </label>
+                    </div>
                   ) : null}
                   {inviteGameType === 'blaster' ? (
                     <>
-                      <label className="game-control">
-                        Win Condition
+                      <div className="game-control" role="group" aria-label="Win Condition">
+                        <h4>Win Condition</h4>
                         <div className="segmented onevone-win-condition-segmented">
                           {duelBlasterDurationOptions.map((seconds) => (
                             <button
                               key={`bot-blaster-duration-${seconds}`}
                               type="button"
+                              aria-pressed={inviteBlasterMode === 'timed' && inviteBlasterDurationSeconds === seconds}
                               className={inviteBlasterMode === 'timed' && inviteBlasterDurationSeconds === seconds ? 'seg active' : 'seg'}
                               onClick={() => {
                                 setInviteBlasterMode('timed')
@@ -7714,6 +7721,7 @@ export function OneVsOnePanel(props: {
                           ))}
                           <button
                             type="button"
+                            aria-pressed={inviteBlasterMode === 'death'}
                             className={inviteBlasterMode === 'death' ? 'seg active' : 'seg'}
                             onClick={() => setInviteBlasterMode('death')}
                           >
@@ -7724,7 +7732,7 @@ export function OneVsOnePanel(props: {
                         <button className="secondary onevone-glossary-button" type="button" onClick={() => setShowPowerupGlossary(true)}>
                           View Power-Up Glossary
                         </button>
-                      </label>
+                      </div>
                       <label className={`game-control onevone-powerup-toggle ${invitePowerupsEnabled ? 'is-enabled' : 'is-disabled'}`}>
                         <span>
                           Enable Power-Ups
@@ -7783,11 +7791,49 @@ export function OneVsOnePanel(props: {
                   ) : null}
                 </div>
               </section>
+              <section className="onevone-bot-lab onevone-bot-command-panel">
+                <h4>Difficulty</h4>
+                <div className="onevone-bot-difficulty-grid" role="group" aria-label="Bot difficulty">
+                  {duelBotDifficultyOptions.map((option) => (
+                    <button
+                      key={`bot-modal-difficulty-${option.value}`}
+                      type="button"
+                      aria-pressed={botDifficulty === option.value}
+                      className={botDifficulty === option.value ? 'onevone-bot-difficulty active' : 'onevone-bot-difficulty'}
+                      onClick={() => setBotDifficulty(option.value)}
+                    >
+                      <strong>{option.label}</strong>
+                      <small>{option.subtitle}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="onevone-bot-scouting">
+                  <span>Practice focus</span>
+                  <strong>{duelCategoryLabel(botSkillSnapshot.weakCategory)}</strong>
+                  <div className="onevone-bot-scout-metrics" aria-label="Bot practice profile">
+                    <span>
+                      <small>Study</small>
+                      <strong>{Math.round(botSkillSnapshot.studySeconds / 60)}m</strong>
+                    </span>
+                    <span>
+                      <small>Blaster wins</small>
+                      <strong>{botSkillSnapshot.blasterWins}</strong>
+                    </span>
+                    <span>
+                      <small>Mastered</small>
+                      <strong>{botSkillSnapshot.masteredCodes}</strong>
+                    </span>
+                  </div>
+                  <small>
+                    {botSetupFocusLabel}
+                  </small>
+                </div>
+              </section>
             </div>
             <div className="actions-row onevone-bot-setup-actions">
               <div className="onevone-bot-start-summary">
-                <strong>{duelGameTypeLabels[inviteGameType]} vs Bot</strong>
-                <span>{duelCategoryLabel(inviteCategory)} | {botSetupRuleLabel} | {botSetupAssistLabel}</span>
+                <strong>{botSetupDifficultyOption.label} · {duelGameTypeLabels[inviteGameType]}</strong>
+                <span>{inviteGameType !== 'connect4' && duelCategoryLabel(inviteCategory) + ' · '}{botSetupRuleLabel} · {botSetupAssistLabel}</span>
               </div>
               <div className="onevone-bot-action-buttons">
                 <button className="secondary" type="button" onClick={() => setShowBotSetupModal(false)} disabled={botStarting}>
@@ -7804,75 +7850,31 @@ export function OneVsOnePanel(props: {
               </div>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
 	      {showInviteModal ? (
-	        <div
+	        <StudioOverlay title="Invite a classmate"
 	          className="profile-modal-overlay game-setup-overlay"
-          onClick={() => setShowInviteModal(false)}
+          dismiss={() => { if (!inviteSendingUserId) setShowInviteModal(false) }}
         >
           <div className="card game-settings-modal onevone-invite-modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Invite a Classmate</h3>
+            <div className="quiz-top">
+              <h3>Invite a classmate</h3>
+              <button className="secondary" type="button" onClick={() => setShowInviteModal(false)} disabled={Boolean(inviteSendingUserId)}>
+                Close
+              </button>
+            </div>
             <div className="onevone-invite-modal-body">
-              <div className="onevone-online-list-wrap">
-                <div className="onevone-online-list-head">
-                  <p className="muted tiny">Class Online Now ({onlineInviteUsers.length})</p>
-                  <button className="secondary" type="button" onClick={() => void loadOnlineInviteUsers()} disabled={onlineInviteLoading}>
-                    Refresh
-                  </button>
-                </div>
-
-                <div className="onevone-online-list">
-                  {onlineInviteUsers.length === 0 ? (
-                    <p className="muted tiny onevone-online-empty">
-                      {onlineInviteLoading ? 'Loading online classmates…' : 'No classmates are online right now.'}
-                    </p>
-                  ) : (
-                    <>
-                    {onlineInviteUsers.map((user) => (
-                      <article key={`online-user-${user.user_id}`} className="onevone-online-row">
-                        <div className="onevone-online-user">
-                          {renderOnlineInviteAvatar(user)}
-                          <div className="onevone-online-copy">
-                            <strong>{user.username}</strong>
-                            <span className="muted tiny">
-                              Invite: {inviteGameLabel} • {inviteCategoryLabel}
-                              {inviteGameType === 'quiz' ? ` • ${inviteQuizRounds} rounds` : ''}
-	                              {inviteGameType === 'blaster'
-	                                ? ` • ${inviteBlasterMode === 'death' ? 'To the Death' : `${inviteBlasterDurationSeconds}s`}`
-	                                : ''}
-	                              {inviteGameType === 'blaster' && invitePowerupsEnabled ? ' • Power-ups' : ''}
-	                              {inviteGameType === 'blaster' ? ` • OT ${inviteBlasterOvertimeEnabled ? `${inviteBlasterOvertimeAfterSeconds}s` : 'Off'}` : ''}
-	                            </span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="primary"
-                          onClick={() => void sendInvite(user)}
-                          disabled={Boolean(inviteSendingUserId)}
-                        >
-                          {inviteSendingUserId === user.user_id ? 'Sending…' : 'Send Invite'}
-                        </button>
-                      </article>
-                    ))}
-                    </>
-                  )}
-                </div>
-              </div>
-
               <div className="onevone-invite-settings">
-                <p className="muted tiny">
-                  Pick game settings, then send an invite to someone currently online in your class.
-                </p>
-                <label className="game-control">
-                  Game Mode
+                <div className="game-control" role="group" aria-label="Game Mode">
+                  <h4>Game Mode</h4>
                   <div className="segmented onevone-mode-segmented">
                     {availableDuelGameTypeOptions.map((option) => (
                       <button
                         key={`invite-mode-${option.value}`}
                         type="button"
+                        aria-pressed={inviteGameType === option.value}
                         className={inviteGameType === option.value ? 'seg active' : 'seg'}
                         onClick={() => {
                           setInviteGameType(option.value)
@@ -7884,9 +7886,9 @@ export function OneVsOnePanel(props: {
                       </button>
                     ))}
                   </div>
-                </label>
-                <label className="game-control">
-                  Category
+                </div>
+                <div className="game-control" role="group" aria-label="Category">
+                  <h4>Category</h4>
                   <div className="segmented">
                     {duelCategoryOptions
                       .filter((option) => inviteGameType === 'connect4' ? option.value === 'all' : !(inviteGameType !== 'quiz' && option.quizOnly))
@@ -7894,6 +7896,7 @@ export function OneVsOnePanel(props: {
                         <button
                           key={`invite-category-${option.value}`}
                           type="button"
+                          aria-pressed={inviteCategory === option.value}
                           className={inviteCategory === option.value ? 'seg active' : 'seg'}
                           onClick={() => setInviteCategory(option.value)}
                         >
@@ -7901,15 +7904,16 @@ export function OneVsOnePanel(props: {
                         </button>
                       ))}
                   </div>
-                </label>
+                </div>
                 {inviteGameType === 'quiz' ? (
-                  <label className="game-control">
-                    Questions
+                  <div className="game-control" role="group" aria-label="Questions">
+                    <h4>Questions</h4>
                     <div className="segmented">
                       {duelQuizRoundOptions.map((count) => (
                         <button
                           key={`invite-rounds-${count}`}
                           type="button"
+                          aria-pressed={inviteQuizRounds === count}
                           className={inviteQuizRounds === count ? 'seg active' : 'seg'}
                           onClick={() => setInviteQuizRounds(count)}
                         >
@@ -7917,17 +7921,18 @@ export function OneVsOnePanel(props: {
                         </button>
                       ))}
                     </div>
-                  </label>
+                  </div>
                 ) : null}
                 {inviteGameType === 'blaster' ? (
                   <>
-                    <label className="game-control">
-                      Win Condition
+                    <div className="game-control" role="group" aria-label="Win Condition">
+                      <h4>Win Condition</h4>
                       <div className="segmented onevone-win-condition-segmented">
                         {duelBlasterDurationOptions.map((seconds) => (
                           <button
                             key={`invite-blaster-duration-${seconds}`}
                             type="button"
+                            aria-pressed={inviteBlasterMode === 'timed' && inviteBlasterDurationSeconds === seconds}
                             className={inviteBlasterMode === 'timed' && inviteBlasterDurationSeconds === seconds ? 'seg active' : 'seg'}
                             onClick={() => {
                               setInviteBlasterMode('timed')
@@ -7939,6 +7944,7 @@ export function OneVsOnePanel(props: {
                         ))}
                         <button
                           type="button"
+                          aria-pressed={inviteBlasterMode === 'death'}
                           className={inviteBlasterMode === 'death' ? 'seg active' : 'seg'}
                           onClick={() => setInviteBlasterMode('death')}
                         >
@@ -7949,7 +7955,7 @@ export function OneVsOnePanel(props: {
                         <button className="secondary onevone-glossary-button" type="button" onClick={() => setShowPowerupGlossary(true)}>
                           View Power-Up Glossary
                         </button>
-	                    </label>
+	                    </div>
                     <label className={`game-control onevone-powerup-toggle ${invitePowerupsEnabled ? 'is-enabled' : 'is-disabled'}`}>
                       <span>
                         Enable Power-Ups
@@ -8007,15 +8013,51 @@ export function OneVsOnePanel(props: {
                   </>
                 ) : null}
               </div>
-            </div>
+              <div className="onevone-online-list-wrap">
+                <div className="onevone-online-list-head">
+                  <h4>Online classmates ({onlineInviteUsers.length})</h4>
+                  <button className="secondary" type="button" onClick={() => void loadOnlineInviteUsers()} disabled={onlineInviteLoading}>
+                    Refresh
+                  </button>
+                </div>
 
-            <div className="actions-row">
-              <button className="secondary" type="button" onClick={() => setShowInviteModal(false)} disabled={Boolean(inviteSendingUserId)}>
-                Close
-              </button>
+                <p className="invite-summary" aria-live="polite">
+                  {inviteGameLabel}{inviteGameType !== 'connect4' && ' · ' + inviteCategoryLabel} · {botSetupRuleLabel}
+                  {inviteGameType === 'blaster' && ' · ' + botSetupAssistLabel}
+                </p>
+                <div className="onevone-online-list">
+                  {onlineInviteUsers.length === 0 ? (
+                    <p className="muted tiny onevone-online-empty">
+                      {onlineInviteLoading ? 'Loading online classmates…' : 'No classmates are online right now.'}
+                    </p>
+                  ) : (
+                    <>
+                    {onlineInviteUsers.map((user) => (
+                      <article key={`online-user-${user.user_id}`} className="onevone-online-row">
+                        <div className="onevone-online-user">
+                          {renderOnlineInviteAvatar(user)}
+                          <div className="onevone-online-copy">
+                            <strong>{user.username}</strong>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="primary"
+                          aria-label={`Send invite to ${user.username}`}
+                          onClick={() => void sendInvite(user)}
+                          disabled={Boolean(inviteSendingUserId)}
+                        >
+                          {inviteSendingUserId === user.user_id ? 'Sending…' : 'Invite'}
+                        </button>
+                      </article>
+                    ))}
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {inRoom && room ? (
@@ -8043,26 +8085,19 @@ export function OneVsOnePanel(props: {
             <div className="onevone-waiting-room">
               <div className="onevone-waiting-title">
                 <h2>1v1 {duelGameTypeLabels[room.game_type]}</h2>
-                <p className="muted">{roomRuleLabel} · {roomCategoryLabel}</p>
-                <div className="onevone-lobby-settings-strip" aria-label="Current lobby settings">
-                  <span>
-                    <small>Players</small>
-                    <strong>{lobbyPlayerCount}/2</strong>
-                  </span>
-                  <span>
-                    <small>Mode</small>
-                    <strong>{duelGameTypeLabels[room.game_type]}</strong>
-                  </span>
-                  <span>
-                    <small>Rules</small>
-                    <strong>{roomRuleLabel}</strong>
-                  </span>
-                  {canHostChangeLobbyMode ? (
+                <div className="duel-lobby-rules">
+                  <span>{roomCategoryLabel}</span>
+                  <span>{roomRuleLabel}</span>
+                  <span>{lobbyPlayerCount}/2 players</span>
+                  {canHostChangeLobbyMode && (
                     <button className="secondary onevone-change-mode-button" type="button" onClick={openChangeModeModal}>
-                      Change Mode
+                      Change mode
                     </button>
-                  ) : null}
+                  )}
                 </div>
+                {isRoomHost && !room.is_public && room.join_code && (
+                  <PrivateRoomCode key={room.id} code={room.join_code} />
+                )}
               </div>
 
               <div className="onevone-waiting-players">
@@ -8103,7 +8138,7 @@ export function OneVsOnePanel(props: {
 
               <div className="onevone-waiting-footer">
                 {lobbyReadyCount < 2 ? (
-                  <p className="muted">Waiting for both players to ready up...</p>
+                  <p className="muted">{!opponentPlayer ? 'Waiting for a second player.' : myPlayer?.is_ready ? 'Waiting for your opponent.' : 'Ready to play?'}</p>
                 ) : (
                   <p className="good">Match starting soon!</p>
                 )}
@@ -8118,12 +8153,12 @@ export function OneVsOnePanel(props: {
                 </div>
                 <div className="onevone-waiting-chat">
                   <div className="onevone-waiting-chat-head">
-                    <strong>Room Chat</strong>
-                    <span className="muted tiny">Only you and your opponent can see this.</span>
+                    <strong>Room chat</strong>
+                    <span className="muted tiny">You and your opponent</span>
                   </div>
                   <div className="onevone-waiting-chat-list">
                     {waitingChatMessages.length === 0 ? (
-                      <p className="onevone-waiting-chat-empty muted tiny">No messages yet. Say hi before the match starts.</p>
+                      <p className="onevone-waiting-chat-empty muted tiny">Say hi before the match starts.</p>
                     ) : waitingChatMessages.map((entry) => {
                       const isMine = entry.user_id === currentUserId
                       return (
@@ -8168,88 +8203,7 @@ export function OneVsOnePanel(props: {
           {room.status === 'in_progress' && room.game_type === 'quiz' ? (
             <div className="speed-session-overlay onevone-quiz-overlay">
               <div className="speed-session-shell onevone-quiz-shell">
-                {isSpectator && (
-                  <div className="onevone-spectator-banner">
-                    <span>👁️ You are spectating</span>
-                    <span className="muted tiny">{players[0] ? usernameByUserId[players[0].user_id] || 'Player 1' : 'Player 1'} vs {players[1] ? usernameByUserId[players[1].user_id] || 'Player 2' : 'Player 2'}</span>
-                  </div>
-                )}
-                {/* Dual player live view for spectators */}
-                {isSpectator && players.length === 2 && (
-                  <div className="onevone-dual-player-view">
-                    <div className="onevone-player-live-card">
-                      <div className="onevone-player-live-header">
-                        <strong>{getPlayerName(players[0]?.user_id, 'Player 1')}</strong>
-                        <span className="muted tiny">Round {players[0]?.current_round || 1}/{room.rounds}</span>
-                      </div>
-                      <div className="onevone-player-live-score">
-                        <span>{players[0]?.score ?? 0} pts</span>
-                      </div>
-                    </div>
-                    <div className="onevone-player-live-card">
-                      <div className="onevone-player-live-header">
-                        <strong>{getPlayerName(players[1]?.user_id, 'Player 2')}</strong>
-                        <span className="muted tiny">Round {players[1]?.current_round || 1}/{room.rounds}</span>
-                      </div>
-                      <div className="onevone-player-live-score">
-                        <span>{players[1]?.score ?? 0} pts</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                <div className="speed-session-controls onevone-session-controls">
-                  <button className="secondary speed-exit-button onevone-leave-button" onClick={() => void confirmLeaveMatch()}>
-                    {isSpectator ? 'Stop Spectating' : 'Leave Match'}
-                  </button>
-                </div>
-                <div className="onevone-hud-grid">
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Round</small>
-                    <strong>{isSpectator ? `Round ${room.current_round}` : `${myRoundHud}/${room.rounds}`} / {room.rounds}</strong>
-                  </div>
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Scores</small>
-                    <strong>{getPlayerName(players[0]?.user_id, 'P1')}: {players[0]?.score ?? 0} • {getPlayerName(players[1]?.user_id, 'P2')}: {players[1]?.score ?? 0}</strong>
-                  </div>
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Elapsed</small>
-                    <strong>{formatClock(elapsedMs)}</strong>
-                  </div>
-                  {!isSpectator ? (
-                    <div className="onevone-hud-chip">
-                      <small className="muted">Question Timer</small>
-                      <strong>{quizRoundRemainingSeconds > 0 ? `${quizRoundRemainingSeconds}s` : '0s'}</strong>
-                    </div>
-                  ) : null}
-                  {!isSpectator && spectatorCount > 0 && (
-                    <div className="onevone-hud-chip spectator-count">
-                      <small className="muted">Watchers</small>
-                      <strong>👁 {spectatorCount}</strong>
-                    </div>
-                  )}
-                  {isSpectator ? (
-                    <div className="onevone-hud-chip">
-                      <small className="muted">Progress</small>
-                      <div className="onevone-progress-row">
-                        <strong>{players[0]?.current_round || 1}/{room.rounds}</strong>
-                        <span className="muted tiny">vs</span>
-                        <strong>{players[1]?.current_round || 1}/{room.rounds}</strong>
-                      </div>
-                    </div>
-                  ) : (
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Opponent Progress</small>
-                    <div className="onevone-progress-row">
-                      <strong>{opponentRoundsCompleted}/{room.rounds}</strong>
-                      <span className="muted tiny">{opponentRoundStatus}</span>
-                    </div>
-                    <div className="onevone-progress-track" aria-hidden>
-                      <span style={{ width: `${opponentProgressPercent}%` }} />
-                    </div>
-                  </div>
-                  )}
-                </div>
-
+                {duelScoreboard}
                 {countdownActive ? (
                   <div className="onevone-countdown">
                     <small className="muted">
@@ -8312,87 +8266,7 @@ export function OneVsOnePanel(props: {
           {room.status === 'in_progress' && room.game_type === 'matching' ? (
             <div className="match-session-overlay onevone-match-overlay">
               <div className="match-session-shell onevone-match-shell">
-                {isSpectator && (
-                  <div className="onevone-spectator-banner">
-                    <span>👁️ You are spectating</span>
-                    <span className="muted tiny">{players[0] ? usernameByUserId[players[0].user_id] || 'Player 1' : 'Player 1'} vs {players[1] ? usernameByUserId[players[1].user_id] || 'Player 2' : 'Player 2'}</span>
-                  </div>
-                )}
-                {/* Dual player live view for spectators */}
-                {isSpectator && players.length === 2 && (
-                  <div className="onevone-dual-player-view">
-                    <div className="onevone-player-live-card">
-                      <div className="onevone-player-live-header">
-                        <strong>{getPlayerName(players[0]?.user_id, 'Player 1')}</strong>
-                        <span className="muted tiny">Round {players[0]?.current_round || 1}/{room.rounds}</span>
-                      </div>
-                      <div className="onevone-player-live-score">
-                        <span>{players[0]?.score ?? 0} pts</span>
-                      </div>
-                    </div>
-                    <div className="onevone-player-live-card">
-                      <div className="onevone-player-live-header">
-                        <strong>{getPlayerName(players[1]?.user_id, 'Player 2')}</strong>
-                        <span className="muted tiny">Round {players[1]?.current_round || 1}/{room.rounds}</span>
-                      </div>
-                      <div className="onevone-player-live-score">
-                        <span>{players[1]?.score ?? 0} pts</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                <div className="onevone-hud-grid">
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Round</small>
-                    <strong>{isSpectator ? `Round ${room.current_round}` : `${myRoundHud}/${room.rounds}`} / {room.rounds}</strong>
-                  </div>
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Scores</small>
-                    <strong>{getPlayerName(players[0]?.user_id, 'P1')}: {players[0]?.score ?? 0} • {getPlayerName(players[1]?.user_id, 'P2')}: {players[1]?.score ?? 0}</strong>
-                  </div>
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Elapsed</small>
-                    <strong>{formatClock(elapsedMs)}</strong>
-                  </div>
-                  {!isSpectator ? (
-                    <div className="onevone-hud-chip">
-                      <small className="muted">Round Timer</small>
-                      <strong>{matchingRoundRemainingSeconds > 0 ? `${matchingRoundRemainingSeconds}s` : '0s'}</strong>
-                    </div>
-                  ) : null}
-                  {!isSpectator && spectatorCount > 0 && (
-                    <div className="onevone-hud-chip spectator-count">
-                      <small className="muted">Watchers</small>
-                      <strong>👁 {spectatorCount}</strong>
-                    </div>
-                  )}
-                  {isSpectator ? (
-                    <div className="onevone-hud-chip">
-                      <small className="muted">Progress</small>
-                      <div className="onevone-progress-row">
-                        <strong>{players[0]?.current_round || 1}/{room.rounds}</strong>
-                        <span className="muted tiny">vs</span>
-                        <strong>{players[1]?.current_round || 1}/{room.rounds}</strong>
-                      </div>
-                    </div>
-                  ) : (
-                  <div className="onevone-hud-chip">
-                    <small className="muted">Opponent Progress</small>
-                    <div className="onevone-progress-row">
-                      <strong>{opponentRoundsCompleted}/{room.rounds}</strong>
-                      <span className="muted tiny">{opponentRoundStatus}</span>
-                    </div>
-                    <div className="onevone-progress-track" aria-hidden>
-                      <span style={{ width: `${opponentProgressPercent}%` }} />
-                    </div>
-                  </div>
-                  )}
-                </div>
-                <div className="match-session-controls onevone-session-controls onevone-match-controls">
-                  <button className="secondary match-exit-button onevone-leave-button" onClick={() => void confirmLeaveMatch()}>
-                    {isSpectator ? 'Stop Spectating' : 'Leave Match'}
-                  </button>
-                </div>
+                {duelScoreboard}
                 {countdownActive ? (
                   <div className="onevone-countdown">
                     <small className="muted">
@@ -8514,15 +8388,12 @@ export function OneVsOnePanel(props: {
                     ) : null}
                     <span className="onevone-tug-midline" />
                     <span className="onevone-tug-rope" style={tugRopeStyle} />
-                    <span className="onevone-tug-handle onevone-tug-bomb" style={tugHandleStyle} aria-hidden>
-                      <span className="onevone-bomb-core" />
-                      <span className="onevone-bomb-fuse"><i /></span>
-                    </span>
+                    <span className="onevone-tug-handle" style={tugHandleStyle} aria-hidden />
                   </div>
                   <div className="onevone-tug-scores">
-                    <span>{myPlayer?.score || 0} pts</span>
+                    <span>{formatPoints(myPlayer?.score || 0)}</span>
                     <span>{blasterSuddenDeathActive ? 'Sudden Rope' : 'Rope'} {blasterRopeRemainingPercent}%</span>
-                    <span>{opponentPlayer?.score || 0} pts</span>
+                    <span>{formatPoints(opponentPlayer?.score || 0)}</span>
                   </div>
                 </div>
 
@@ -8637,17 +8508,17 @@ export function OneVsOnePanel(props: {
               <div className="connect4-session-shell">
                 <div className="connect4-topbar">
                   <button className="secondary onevone-leave-button" onClick={() => void confirmLeaveMatch()}>
-                    {isSpectator ? 'Stop Spectating' : 'Leave Match'}
+                    {isSpectator ? 'Stop watching' : <>Leave<span className="duel-wide-label"> match</span></>}
                   </button>
                   <div className="connect4-title">
-                    <span className="muted tiny">1v1 Connect 4</span>
+                    <span className="muted tiny">Connect 4</span>
                     <strong>
                       {connect4State.winner
                         ? `${connect4WinnerName || 'Winner'} connects four`
                         : connect4State.draw
                           ? 'Board filled: draw'
                           : countdownActive
-                            ? 'Starting together'
+                            ? (syncingBeforeCountdown ? 'Syncing…' : 'Starting in ' + countdownRemaining)
                             : isSpectator
                               ? `${connect4State.currentTurn === 'P1' ? getPlayerName(connect4PlayerOne?.user_id || '', 'Player 1') : getPlayerName(connect4PlayerTwo?.user_id || '', 'Player 2')} to move`
                               : connect4IsMyTurn
@@ -8681,22 +8552,6 @@ export function OneVsOnePanel(props: {
                   </div>
                 </div>
 
-                {countdownActive ? (
-                  <div className="onevone-countdown">
-                    <small className="muted">
-                      {syncingBeforeCountdown ? 'Syncing with opponent' : 'Starting together'}
-                    </small>
-                    {syncingBeforeCountdown ? (
-                      <strong className="onevone-syncing-dots">•••</strong>
-                    ) : (
-                      <strong>{countdownRemaining}</strong>
-                    )}
-                    <p className="muted tiny">
-                      {syncingBeforeCountdown ? 'Locking the shared start time...' : 'Connect 4 starts in...'}
-                    </p>
-                  </div>
-                ) : null}
-
                 <div className="connect4-board-wrap">
                   <div className="connect4-column-actions" aria-label="Drop a disc by column">
                     {Array.from({ length: connect4Columns }, (_, columnIndex) => {
@@ -8725,7 +8580,7 @@ export function OneVsOnePanel(props: {
                 </div>
 
                 <p className="connect4-status muted" aria-live="polite">
-                  {connect4State.winner
+                  {countdownActive ? 'Connect four discs in a row to win.' : connect4State.winner
                     ? `${connect4WinnerName || 'Winner'} won this match.`
                     : connect4State.draw
                       ? 'The board is full. This match is a draw.'
@@ -8748,12 +8603,7 @@ export function OneVsOnePanel(props: {
                     <span className="muted tiny">You were spectating</span>
                   </div>
                 )}
-                <h3>{isSpectator ? 'Match Results' : 'Match Results'}</h3>
-                {!isSpectator && (
-                <p className="muted tiny onevone-tiebreak-order">
-                  Tie-break order: <strong>Score</strong> → <strong>Finish first</strong> → <strong>Answer time</strong> → <strong>Fastest single round</strong> → <strong>Draw</strong>
-                </p>
-                )}
+                <h3>Match results</h3>
                 <div
                   className={
                     room.winner_user_id
@@ -8771,7 +8621,7 @@ export function OneVsOnePanel(props: {
                 </div>
                 {room.game_type === 'blaster' && myResultRow && opponentResultRow ? (
                   <p className="muted tiny onevone-tiebreak-note">
-                    Code Blaster finish: <strong>{blasterResultRule}</strong> • {formatBlasterRuleLabel(room.settings)} • Final pressure gap {Math.abs(finalBlasterScoreGap)} / {finalBlasterRopeLimit}
+                    Rope Blaster finish: <strong>{blasterResultRule}</strong> • {formatBlasterRuleLabel(room.settings)} • Final pressure gap {Math.abs(finalBlasterScoreGap)} / {finalBlasterRopeLimit}
                   </p>
                 ) : null}
                 {!isSpectator && sessionXpReward ? (
@@ -8781,27 +8631,10 @@ export function OneVsOnePanel(props: {
                 ) : null}
                 {tieBreakerDecision && !isSpectator ? (
                   <p className="muted tiny onevone-tiebreak-note">
-                    Decision: {tieBreakerDecision.rule} • {tieBreakerDecision.summary}
+                    {tieBreakerDecision.summary}
                   </p>
                 ) : null}
 
-                {!isSpectator && (
-                <div className="onevone-new-game-panel">
-                  <div className="onevone-new-game-head">
-                    <p className="muted tiny">Next Match</p>
-                    <strong>Start a new game</strong>
-                  </div>
-                  <p className="muted tiny">Open the invite screen, choose anyone online, and create a fresh 1v1 room.</p>
-                  <div className="actions-row">
-                    <button
-                      className="primary"
-                      onClick={() => openInviteModal(room)}
-                    >
-                      Start New Game
-                    </button>
-                  </div>
-                </div>
-                )}
                 <div className="onevone-results-list">
                   {roomPlayerRowsSorted.map((entry) => {
                     const userId = entry.user_id
@@ -8812,23 +8645,30 @@ export function OneVsOnePanel(props: {
                     return (
                       <article key={`room-result-${userId}`} className={isWinner ? 'onevone-result-item winner' : 'onevone-result-item'}>
                         <strong>{name}</strong>
-                        <span>{entry.score} pts</span>
+                        <span>{formatPoints(entry.score)}</span>
                         <span>{formatElapsed(entry.total_time_ms)} total</span>
                         {isWinner ? <span className="good">Winner</span> : null}
                       </article>
                     )
                   })}
                 </div>
-                {myResultRow && opponentResultRow ? (
+                <details className="duel-breakdown">
+                  <summary>Match breakdown</summary>
+                  {!isSpectator && (
+                    <p className="muted tiny onevone-tiebreak-order">
+                      Ties are decided by finish order, then total answer time, then fastest round. If all three are equal, the match ends in a draw.
+                    </p>
+                  )}
+                  {myResultRow && opponentResultRow ? (
                   <div className="onevone-compare-grid">
                     <article className="onevone-compare-card">
                       <p className="muted tiny">{isSpectator ? 'Player 1' : 'Your Score'}</p>
-                      <strong>{myResultRow.score} pts</strong>
+                      <strong>{formatPoints(myResultRow.score)}</strong>
                       <p className="muted tiny">{isSpectator ? getPlayerName(players[0]?.user_id, 'Player') : `Rounds: ${myRoundsCompleted}/${room.rounds}`}</p>
                     </article>
                     <article className="onevone-compare-card">
                       <p className="muted tiny">{isSpectator ? 'Player 2' : 'Opponent Score'}</p>
-                      <strong>{opponentResultRow.score} pts</strong>
+                      <strong>{formatPoints(opponentResultRow.score)}</strong>
                       <p className="muted tiny">{isSpectator ? getPlayerName(players[1]?.user_id, 'Player') : `Rounds: ${opponentRoundsCompleted}/${room.rounds}`}</p>
                     </article>
                     {!isSpectator && (
@@ -8866,7 +8706,8 @@ export function OneVsOnePanel(props: {
                     </>
                     )}
                   </div>
-                ) : null}
+                  ) : null}
+                </details>
                 {!isSpectator && myDuelStats ? (
                   <div className="onevone-result-summary">
                     <article className="onevone-result-summary-chip">
@@ -8877,7 +8718,7 @@ export function OneVsOnePanel(props: {
                       <small className="muted">Current Streak</small>
                       <strong>
                         {myDuelStats.current_win_streak}
-                        {myDuelStats.current_win_streak > 1 ? <span className="onevone-streak-fire" aria-hidden>🔥</span> : null}
+                        {myDuelStats.current_win_streak > 1 ? <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span> : null}
                       </strong>
                     </article>
                     <article className="onevone-result-summary-chip">
@@ -8887,7 +8728,10 @@ export function OneVsOnePanel(props: {
                   </div>
                 ) : null}
                 <div className="actions-row">
-                  <button className="primary" onClick={() => void leaveCurrentRoom()}>Back to 1v1 Lobby</button>
+                  {!isSpectator && (
+                    <button className="primary" onClick={() => openInviteModal(room)}>Start new game</button>
+                  )}
+                  <button className="secondary" onClick={() => void leaveCurrentRoom()}>Back to 1v1 lobby</button>
                 </div>
               </div>
             </div>
@@ -8896,7 +8740,7 @@ export function OneVsOnePanel(props: {
       ) : null}
 
       {selectedDuelProfile ? (
-        <div className="profile-modal-overlay leaderboard-profile-overlay" onClick={() => setSelectedDuelProfileUserId(null)}>
+        <StudioOverlay title="Player profile" className="profile-modal-overlay leaderboard-profile-overlay" dismiss={() => setSelectedDuelProfileUserId(null)}>
           <div className="card profile-modal-card onevone-profile-modal" onClick={(event) => event.stopPropagation()}>
             <div className="onevone-profile-head">
               <div className="onevone-profile-identity">
@@ -8930,7 +8774,7 @@ export function OneVsOnePanel(props: {
                     {selectedProfileHasTopCurrentStreak ? (
                       <p className="leader-theme-pill onevone-top-streak-pill">
                         Biggest current streak
-                        <span className="onevone-streak-fire" aria-hidden> 🔥</span>
+                        <span className="onevone-streak-fire" aria-hidden> <ActivityIcon name="fire" /></span>
                       </p>
                     ) : null}
                   </div>
@@ -8958,7 +8802,7 @@ export function OneVsOnePanel(props: {
                   <p className="leader-profile-label">Current Win Streak</p>
                   <p>
                     {selectedDuelProfile.all.currentStreak}
-                    <span className="onevone-streak-fire" aria-hidden> 🔥</span>
+                    <span className="onevone-streak-fire" aria-hidden> <ActivityIcon name="fire" /></span>
                   </p>
                 </div>
               ) : null}
@@ -8998,11 +8842,11 @@ export function OneVsOnePanel(props: {
             {selectedProfileHasTopCurrentStreak ? (
               <div className="onevone-current-streak-banner">
                 Current Biggest Streak: {selectedDuelProfile.all.currentStreak}
-                <span className="onevone-streak-fire" aria-hidden> 🔥</span>
+                <span className="onevone-streak-fire" aria-hidden> <ActivityIcon name="fire" /></span>
               </div>
             ) : null}
           </div>
-        </div>
+        </StudioOverlay>
       ) : null}
 
       {error ? <p className="bad">{error}</p> : null}

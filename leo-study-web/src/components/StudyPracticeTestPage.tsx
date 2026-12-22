@@ -1,3 +1,4 @@
+import { useConfirmation } from '../hooks/useConfirmation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -375,7 +376,14 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
     if (!sessionActive || sessionComplete || !currentQuestion) return
 
     const frame = window.requestAnimationFrame(() => {
-      if (isCompactPracticeViewport()) return
+      if (isCompactPracticeViewport()) {
+        if (selectedChoice === null) {
+          scenarioHeroRef.current?.closest('.study-practice-session-overlay')?.scrollTo({ top: 0 })
+        } else {
+          feedbackRef.current?.scrollIntoView({ block: 'nearest' })
+        }
+        return
+      }
 
       if (selectedChoice === null) {
         scenarioHeroRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -443,9 +451,15 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
     setCompletedAt(null)
   }
 
-  const closeSession = () => {
+  const { confirmAction, confirmation } = useConfirmation()
+  const closeSession = async () => {
     if (sessionActive) {
-      const confirmed = window.confirm('Exit the current practice test? This run will close.')
+      const confirmed = await confirmAction({
+        title: 'Exit practice test?',
+        description: 'Your answers in this attempt will be lost.',
+        cancel: 'Keep studying',
+        action: 'Exit test',
+      })
       if (!confirmed) return
     }
     resetSession()
@@ -503,7 +517,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
       ? 'Next Scenario'
       : 'Next Question'
   const currentQuestionHint = currentQuestion
-    ? `Press 1–${currentQuestion.choices.length} or tap a choice. ${currentQuestion.format === 'true_false' ? 'These true / false checks are intentionally close-call items.' : 'The question is centered and the answer set stays directly beneath it.'}`
+    ? `Press 1–${currentQuestion.choices.length} or tap an answer.`
     : ''
   const sessionOverlay = (sessionActive || sessionComplete) ? (
     <div
@@ -800,14 +814,12 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
 
   return (
     <section className="study-session-page study-practice-page">
+      {confirmation}
       <div className="study-session-shell study-session-shell-page study-practice-shell">
         <article className="card study-practice-hero">
           <div className="study-practice-hero-copy">
-            <span className="study-guide-kicker">Practice Test</span>
-            <h2>TMAS-style scenario testing</h2>
-            <p className="muted">
-              This practice test is built from the official POST TTS + workbook coverage, the TMAS LD blueprints, and the scenario-bank material already loaded into the app. Each run shuffles the scenario order, question order, and answer choices.
-            </p>
+            <h1>Practice Test</h1>
+            <p className="muted">Practice TMAS scenarios based on POST testing objectives and workbooks. Each attempt shuffles the scenarios, questions and answers.</p>
           </div>
           <div className="study-guide-stats">
             <div className="study-guide-stat-pill">
@@ -816,7 +828,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
             </div>
             <div className="study-guide-stat-pill">
               <small>Question count</small>
-              <strong>{selectedModule.scenarios.reduce((total, scenario) => total + scenario.questions.length, 0)}</strong>
+              <strong>{availableQuestionCount}</strong>
             </div>
             <div className="study-guide-stat-pill">
               <small>Scenario sets</small>
@@ -834,27 +846,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
             <article className="card study-practice-setup-card">
               <div className="study-practice-card-head">
                 <div>
-                  <h3>Select practice test</h3>
-                  <p className="muted">Pick the live TMAS, choose the size of the run, then start a clean full-screen test session.</p>
-                </div>
-              </div>
-
-              <div className="study-practice-quick-grid">
-                <div className="study-practice-quick-stat">
-                  <small>Live now</small>
-                  <strong>{selectedModule.title}</strong>
-                </div>
-                <div className="study-practice-quick-stat">
-                  <small>Questions in bank</small>
-                  <strong>{availableQuestionCount}</strong>
-                </div>
-                <div className="study-practice-quick-stat">
-                  <small>Scenario sets</small>
-                  <strong>{selectedModule.scenarios.length}</strong>
-                </div>
-                <div className="study-practice-quick-stat">
-                  <small>LDs covered</small>
-                  <strong>{coveredLdNumbers.length}</strong>
+                  <h3>Choose an exam</h3>
                 </div>
               </div>
 
@@ -866,6 +858,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                     <button
                       key={module.id}
                       className={isSelected ? 'seg active' : 'seg'}
+                      aria-pressed={isSelected}
                       disabled={isDisabled}
                       onClick={() => {
                         if (isDisabled) return
@@ -891,6 +884,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                         <button
                           key={module.id}
                           className={isSelected ? 'seg active' : 'seg'}
+                          aria-pressed={isSelected}
                           onClick={() => {
                             onStudyActivity()
                             setSelectedModuleId(module.id)
@@ -905,16 +899,10 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                 </div>
               ) : null}
 
-              <p className="study-practice-summary-text">{selectedModule.description}</p>
-              <div className="study-practice-format-box">
-                <strong>What this feels like</strong>
-                <p>{selectedModule.formatSummary}</p>
-              </div>
-
               <div className="study-practice-length-section">
                 <div className="study-practice-length-copy">
                   <strong>Practice length</strong>
-                  <p className="muted">Choose a short warm-up or a longer full test. Every run pulls a fresh randomized mix from the selected practice bank.</p>
+                  <p className="muted">Choose how many questions to answer.</p>
                 </div>
                 <div className="study-practice-length-grid">
                   {availableLengthOptions.map((count) => {
@@ -926,13 +914,14 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                       <button
                         key={`practice-length-${count}`}
                         className={isSelected ? 'study-practice-length-button active' : 'study-practice-length-button'}
+                        aria-pressed={isSelected}
                         onClick={() => {
                           onStudyActivity()
                           setSelectedQuestionCount(count)
                         }}
                       >
                         <strong>{count}</strong>
-                        <small>~{estimatedScenarioPulls} scenario pulls</small>
+                        <small>~{estimatedScenarioPulls} {estimatedScenarioPulls === 1 ? 'scenario' : 'scenarios'}</small>
                       </button>
                     )
                   })}
@@ -959,13 +948,13 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
 
             <article className="card study-practice-source-card study-practice-source-card-stack">
               <div className="study-practice-source-section">
-                <span className="study-guide-kicker">Before you start</span>
                 <h3>What to expect</h3>
+                <p className="study-practice-summary-text">{selectedModule.description}</p>
+                <p className="study-practice-summary-text">{selectedModule.formatSummary}</p>
                 <ul className="study-practice-list">
-                  <li>The live session opens in a dedicated full-screen test window.</li>
-                  <li>Each run randomizes scenario order, question order, and answer order.</li>
-                  <li>The bank now mixes multiple-choice items with harder true / false checks inside each scenario set.</li>
-                  <li>After you answer, the screen jumps straight to the explanation and next action.</li>
+                  <li>The test opens in full screen.</li>
+                  <li>Practice multiple-choice and true or false questions.</li>
+                  <li>Review the explanation after each answer.</li>
                 </ul>
               </div>
 

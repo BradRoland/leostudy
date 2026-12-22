@@ -2,6 +2,23 @@ import { useEffect, useRef, useState, useCallback, type SyntheticEvent } from 'r
 import { getEffectiveProfileDecorationForLevel } from '../lib/profileDecorationData'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
 import { supabase } from '../lib/supabase'
+import { StudioIcon } from './StudioIcon'
+
+function Smile() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14a4.3 4.3 0 0 0 7 0M9 9h.1m5.8 0h.1" />
+    </svg>
+  )
+}
+
+// Keep chat scrolling inside its own viewport. scrollIntoView also moves the page.
+function scrollFeed(element: HTMLDivElement | null, behavior: ScrollBehavior) {
+  if (!element) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || element.closest('.reduced-effects')
+  element.scrollTo({ top: element.scrollHeight, behavior: reduced ? 'auto' : behavior })
+}
 
 type PublicMessage = {
   id: string
@@ -221,19 +238,20 @@ export function GlobalChatWidget({
   const [reportReason, setReportReason] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<UserProfileStats | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
-  const [reactionPicker, setReactionPicker] = useState<{ messageId: string; left: number; top: number } | null>(null)
+  const [emojiOpen, setEmojiOpen] = useState(false)
+  const [reactionPicker, setReactionPicker] = useState<string | null>(null)
   const [reactionHover, setReactionHover] = useState<{
     messageId: string
     emoji: string
     users: string[]
     left: number
     top: number
-    originX: number
+    below: boolean
   } | null>(null)
   const [messageReactions, setMessageReactions] = useState<MessageReactionMap>({})
   const [reactionUserNames, setReactionUserNames] = useState<Record<string, string>>({})
   
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const messagesRef = useRef<PublicMessage[]>([])
   const lastSentRef = useRef(0)
@@ -512,7 +530,7 @@ export function GlobalChatWidget({
           if (isOpenRef.current && isNearBottomRef.current) {
             setHasNewMessages(false)
             setTimeout(() => {
-              messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+              scrollFeed(containerRef.current, 'smooth')
             }, 50)
           } else if (!isOpenRef.current) {
             setUnreadCount((c) => c + 1)
@@ -635,23 +653,24 @@ export function GlobalChatWidget({
       setUnreadCount(0)
       setHasNewMessages(false)
       setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
+        scrollFeed(containerRef.current, 'auto')
       }, 100)
     }
   }, [isOpen, isFullMode])
 
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null
       if (!target) return
+      if (!target.closest('.global-chat-emoji-row, .global-chat-insert')) setEmojiOpen(false)
       if (target.closest('.global-chat-reaction-picker') || target.closest('.global-chat-reaction-add')) return
       setReactionPicker(null)
       if (!target.closest('.global-chat-reaction') && !target.closest('.global-chat-reaction-tooltip')) {
         setReactionHover(null)
       }
     }
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [])
 
   // Check scroll position
@@ -660,7 +679,6 @@ export function GlobalChatWidget({
     const { scrollTop, scrollHeight, clientHeight } = containerRef.current
     const distanceFromBottom = scrollHeight - scrollTop - clientHeight
     isNearBottomRef.current = distanceFromBottom < 100
-    setReactionPicker(null)
     setReactionHover(null)
     
     if (isNearBottomRef.current) {
@@ -670,11 +688,7 @@ export function GlobalChatWidget({
 
   // Scroll to bottom
   const scrollToBottomWithBehavior = useCallback((behavior: ScrollBehavior = 'smooth') => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({ top: containerRef.current.scrollHeight, behavior })
-    } else {
-      messagesEndRef.current?.scrollIntoView({ behavior })
-    }
+    scrollFeed(containerRef.current, behavior)
     setHasNewMessages(false)
     isNearBottomRef.current = true
   }, [])
@@ -759,7 +773,7 @@ export function GlobalChatWidget({
         void refreshVisibleReactions(latestMessages.map((message) => message.id))
         // Scroll to bottom after sending
         setTimeout(() => {
-          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+          scrollFeed(containerRef.current, 'smooth')
         }, 100)
       }
     } catch (err) {
@@ -767,7 +781,7 @@ export function GlobalChatWidget({
     } finally {
       setSending(false)
     }
-  }, [classId, inputValue, currentUserId, currentUsername, messageTable, userAgency, supabaseClient, isAuthenticated, refreshVisibleReactions])
+  }, [cacheScope, classId, inputValue, currentUserId, currentUsername, messageTable, userAgency, supabaseClient, isAuthenticated, refreshVisibleReactions])
 
   const addEmojiToInput = useCallback((emoji: string) => {
     setInputValue((previous) => `${previous}${emoji}`)
@@ -787,21 +801,15 @@ export function GlobalChatWidget({
     (event: SyntheticEvent<HTMLElement>, messageId: string, emoji: string, users: string[]) => {
       const target = event.currentTarget
       const rect = target.getBoundingClientRect()
-      const estimatedChars = users.reduce((total, userId) => {
-        const label = userId === currentUserId ? 'You' : (reactionUserNames[userId] || `User ${userId.slice(0, 6)}`)
-        return total + label.length + 2
-      }, 0)
-      const tooltipWidth = Math.min(Math.max(64, estimatedChars * 6.8), Math.min(460, window.innerWidth - 24))
-      const left = Math.max(
-        12,
-        Math.min(rect.left + rect.width / 2 - tooltipWidth / 2, window.innerWidth - tooltipWidth - 12),
-      )
-      const top = Math.max(12, rect.top - 12)
-      const originX = Math.max(8, Math.min(rect.left + rect.width / 2 - left, tooltipWidth - 8))
-      setReactionHover({ messageId, emoji, users: [...users], left, top, originX })
+      const panel = target.closest('.global-chat-panel')?.getBoundingClientRect()
+      if (!panel) return
+      const left = Math.max(10, Math.min(rect.left - panel.left, panel.width - 340))
+      const below = rect.top - panel.top < 70
+      const top = (below ? rect.bottom + 6 : rect.top - 6) - panel.top
+      setReactionHover({ messageId, emoji, users: [...users], left, top, below })
       void ensureReactionUserNames(users)
     },
-    [currentUserId, ensureReactionUserNames, reactionUserNames],
+    [ensureReactionUserNames],
   )
 
   const hideReactionHover = useCallback((messageId: string, emoji: string) => {
@@ -810,23 +818,6 @@ export function GlobalChatWidget({
       if (previous.messageId !== messageId || previous.emoji !== emoji) return previous
       return null
     })
-  }, [])
-
-  const openReactionPicker = useCallback((anchor: HTMLElement, messageId: string) => {
-    setReactionHover(null)
-    const buttonRect = anchor.getBoundingClientRect()
-    const estimatedWidth = Math.min(320, window.innerWidth - 24)
-    const left = Math.max(
-      12,
-      Math.min(
-        buttonRect.left + buttonRect.width / 2 - estimatedWidth / 2,
-        window.innerWidth - estimatedWidth - 12,
-      ),
-    )
-    const top = Math.max(12, buttonRect.top)
-    setReactionPicker((previous) =>
-      previous?.messageId === messageId ? null : { messageId, left, top },
-    )
   }, [])
 
   const toggleReaction = useCallback(async (messageId: string, emoji: string) => {
@@ -1058,245 +1049,215 @@ export function GlobalChatWidget({
 
   if (!supabaseClient) return null
 
+  const title = classId ? 'Class chat' : 'Public chat'
+
   return (
-    <div className={isFullMode ? 'global-chat-widget global-chat-widget-full' : 'global-chat-widget'}>
+    <div className={isFullMode ? 'global-chat-widget global-chat-widget-full' : 'global-chat-widget'}
+      onKeyDown={event => {
+        if (event.key !== 'Escape') return
+        if (reactionPicker) setReactionPicker(null)
+        else if (emojiOpen) setEmojiOpen(false)
+        else if (reportModalOpen) setReportModalOpen(null)
+        else if (selectedProfile) setSelectedProfile(null)
+        else if (!isFullMode) setIsOpen(false)
+      }}
+    >
       {!isOpen && !isFullMode && (
-        <button
-          className="global-chat-toggle"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open chat"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
+        <button className="global-chat-toggle" onClick={() => setIsOpen(true)} aria-label="Open chat" title={title}>
+          <StudioIcon name="chat" />
           {(unreadCount > 0 || hasNewMessages) && <span className="global-chat-badge">{unreadCount > 9 ? '9+' : (unreadCount || '•')}</span>}
         </button>
       )}
 
       {isOpen && (
-        <div className={isFullMode ? 'global-chat-panel global-chat-panel-full' : 'global-chat-panel'}>
-          <div className="global-chat-header">
-            <span>Public Chat</span>
-            {!isFullMode ? (
+        <div className={isFullMode ? 'global-chat-panel global-chat-panel-full' : 'global-chat-panel'} role="region" aria-label={title}>
+          {!isFullMode && (
+            <div className="global-chat-header">
+              <StudioIcon name="chat" />
+              <strong>{title}</strong>
               <button className="global-chat-close" onClick={() => setIsOpen(false)} aria-label="Close chat">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <StudioIcon name="close" />
               </button>
-            ) : null}
-          </div>
+            </div>
+          )}
 
-          <div className="global-chat-messages" ref={containerRef} onScroll={handleScroll}>
-            {messages.map((msg) => {
-              const messageDisplayName = String(msg.display_name || '').trim().toLowerCase()
-              const isSystemMessage = messageDisplayName === 'system' || messageDisplayName === '🔔 system'
-              const isOwnMessage = msg.user_id === currentUserId && !isSystemMessage
-              const messageLevel = userLevels?.[msg.user_id] || { level: 1, tierName: 'Recruit', totalXp: 0, haloClass: 'level-halo-recruit' }
-
+          <div className="global-chat-messages" ref={containerRef} onScroll={handleScroll} role="log" aria-label="Messages" tabIndex={0}>
+            {!messages.length && (
+              <div className="global-chat-empty">
+                <StudioIcon name="chat" />
+                <strong>No messages yet</strong>
+                <span>Start a conversation or invite someone to practice.</span>
+              </div>
+            )}
+            {messages.map(msg => {
+              const author = String(msg.display_name || '').trim()
+              const system = ['system', '🔔 system'].includes(author.toLowerCase())
+              const own = msg.user_id === currentUserId && !system
+              const level = userLevels?.[msg.user_id] || { level: 1, haloClass: 'level-halo-recruit' }
+              const initials = author.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
+              const agency = msg.department_name || msg.agency
+              const reactions = Object.entries(messageReactions[msg.id] || {})
+                .filter(([, users]) => users.length > 0)
+                .sort((left, right) => right[1].length - left[1].length)
               return (
-                <div key={msg.id} className={`global-chat-message ${isOwnMessage ? 'own' : ''} ${msg.is_deleted ? 'deleted' : ''}`}>
-                  <div className="global-chat-message-header">
-                    {isSystemMessage ? (
-                      <span className="global-chat-name global-chat-name-system">{msg.display_name}</span>
-                    ) : (
-                      <button className="global-chat-name" onClick={() => openUserProfile(msg.user_id)}>
-                        {msg.display_name}
-                      </button>
-                    )}
-                    {!isSystemMessage ? (
-                      <span className={`global-chat-level ${messageLevel.haloClass}`}>Lv {messageLevel.level}</span>
-                    ) : null}
-                    {(msg.agency || msg.department_name) && <span className="global-chat-agency">{msg.agency || msg.department_name}</span>}
-                    <span className="global-chat-time">{formatTime(msg.created_at)}</span>
-                  </div>
-                  <p className="global-chat-text">{msg.message}</p>
-                  <div className="global-chat-reactions">
-                    {Object.entries(messageReactions[msg.id] || {})
-                      .filter(([, users]) => users.length > 0)
-                      .sort((left, right) => right[1].length - left[1].length)
-                      .map(([emoji, users]) => {
-                        const count = users.length
-                        const active = users.includes(currentUserId)
-                        const hoverLabel = formatReactionHoverText(users)
-                        return (
-                          <button
-                            key={`${msg.id}-${emoji}`}
-                            type="button"
-                            className={active ? 'global-chat-reaction active' : 'global-chat-reaction'}
-                            title={hoverLabel}
-                            aria-label={`${emoji} reaction • ${count} ${count === 1 ? 'person' : 'people'} • ${hoverLabel}`}
-                            onMouseEnter={(event) => showReactionHover(event, msg.id, emoji, users)}
-                            onMouseLeave={() => hideReactionHover(msg.id, emoji)}
-                            onFocus={(event) => showReactionHover(event, msg.id, emoji, users)}
-                            onBlur={() => hideReactionHover(msg.id, emoji)}
-                            onClick={(event) => {
-                              event.preventDefault()
-                              event.stopPropagation()
-                              void toggleReaction(msg.id, emoji)
-                            }}
-                          >
-                            <span>{emoji}</span>
-                            <small>{count}</small>
+                <div key={msg.id} className={`global-chat-message ${own ? 'own' : ''} ${msg.is_deleted ? 'deleted' : ''}`}>
+                  <span className="global-chat-initials" aria-hidden="true">
+                    {system ? <StudioIcon name="update" /> : initials || '?'}
+                  </span>
+                  <div className="global-chat-content">
+                    <div className="global-chat-message-header">
+                      {system ? <strong>System</strong> : (
+                        <>
+                          <button className="global-chat-name" onClick={() => openUserProfile(msg.user_id)}>
+                            {author || 'Member'}
                           </button>
-                        )
-                      })}
-                    {!msg.is_deleted ? (
-                      <button
-                        type="button"
-                        className="global-chat-reaction-add"
-                        onMouseDown={(event) => {
-                          event.preventDefault()
-                          event.stopPropagation()
-                          openReactionPicker(event.currentTarget, msg.id)
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key !== 'Enter' && event.key !== ' ') return
-                          event.preventDefault()
-                          event.stopPropagation()
-                          openReactionPicker(event.currentTarget, msg.id)
-                        }}
-                        aria-label="Add reaction"
-                      >
-                        <span className="global-chat-reaction-add-plus">+</span>
-                        <span className="global-chat-reaction-add-emoji">😊</span>
-                      </button>
-                    ) : null}
+                          <span className={`global-chat-level ${level.haloClass}`}>Lv {level.level}</span>
+                        </>
+                      )}
+                      <time dateTime={msg.created_at} title={new Date(msg.created_at).toLocaleString()}>{formatTime(msg.created_at)}</time>
+                    </div>
+                    {agency && <span className="global-chat-agency">{agency}</span>}
+                    <p className="global-chat-text">{msg.message}</p>
+                    {reactions.length > 0 && (
+                      <div className="global-chat-reactions">
+                        {reactions.map(([emoji, users]) => {
+                          const active = users.includes(currentUserId)
+                          const hoverLabel = formatReactionHoverText(users)
+                          return (
+                            <button key={emoji} type="button" aria-pressed={active}
+                              className={active ? 'global-chat-reaction active' : 'global-chat-reaction'}
+                              aria-label={`${emoji} reaction · ${users.length} · ${hoverLabel}`}
+                              onMouseEnter={event => showReactionHover(event, msg.id, emoji, users)}
+                              onMouseLeave={() => hideReactionHover(msg.id, emoji)}
+                              onFocus={event => showReactionHover(event, msg.id, emoji, users)}
+                              onBlur={() => hideReactionHover(msg.id, emoji)}
+                              onClick={() => void toggleReaction(msg.id, emoji)}
+                            >
+                              <span>{emoji}</span> {users.length}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
-                  {!msg.is_deleted && msg.user_id !== currentUserId && (
-                    <button className="global-chat-report" onClick={() => setReportModalOpen(msg.id)} aria-label="Report message">
-                      ⋯
-                    </button>
-                  )}
-                  {canModerateMessages && !msg.is_deleted && (
-                    <button className="global-chat-delete" onClick={() => handleDelete(msg.id)} aria-label="Delete message">
-                      🗑
-                    </button>
+                  {!msg.is_deleted && (
+                    <div className="global-chat-tools">
+                      <button type="button" className="global-chat-reaction-add" aria-label="Add reaction" title="Add reaction"
+                        aria-expanded={reactionPicker === msg.id}
+                        onClick={() => {
+                          setEmojiOpen(false)
+                          setReactionHover(null)
+                          setReactionPicker(previous => previous === msg.id ? null : msg.id)
+                        }}
+                      >
+                        <Smile />
+                      </button>
+                      {msg.user_id !== currentUserId && (
+                        <button className="global-chat-report" onClick={() => setReportModalOpen(msg.id)} aria-label="Report message" title="Report message">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M5 22V4Q9 2 13 4T21 4V15Q17 17 13 15T5 15" />
+                          </svg>
+                        </button>
+                      )}
+                      {canModerateMessages && (
+                        <button className="global-chat-delete" onClick={() => handleDelete(msg.id)} aria-label="Delete message" title="Delete message">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               )
             })}
-            <div ref={messagesEndRef} />
           </div>
-          {reactionPicker ? (
-            <div
-              className="global-chat-reaction-picker"
-              style={{
-                left: `${reactionPicker.left}px`,
-                top: `${reactionPicker.top}px`,
-              }}
-              onMouseDown={(event) => {
-                event.preventDefault()
-                event.stopPropagation()
-              }}
-            >
-              <p className="global-chat-reaction-picker-title">Popular</p>
-              <div className="global-chat-reaction-picker-row">
-                {popularReactionEmojis.map((emoji) => (
-                  <button
-                    key={`popular-${reactionPicker.messageId}-${emoji}`}
-                    type="button"
-                    className="global-chat-reaction-option"
-                    onMouseDown={(event) => {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      void toggleReaction(reactionPicker.messageId, emoji)
-                      setReactionPicker(null)
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-              <p className="global-chat-reaction-picker-title">All emojis</p>
-              <div className="global-chat-reaction-picker-grid">
-                {allReactionEmojis.map((emoji) => (
-                  <button
-                    key={`all-${reactionPicker.messageId}-${emoji}`}
-                    type="button"
-                    className="global-chat-reaction-option"
-                    onMouseDown={(event) => {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      void toggleReaction(reactionPicker.messageId, emoji)
-                      setReactionPicker(null)
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
+          {reactionPicker && (
+            <div className="global-chat-reaction-picker" role="group" aria-label="Add a reaction">
+              <button className="global-chat-close" aria-label="Close reactions" onClick={() => setReactionPicker(null)}><StudioIcon name="close" /></button>
+              {[popularReactionEmojis, allReactionEmojis].map((emojis, index) => (
+                <div key={index}>
+                  <p>{index ? 'All emojis' : 'Popular'}</p>
+                  <div className="global-chat-reaction-picker-grid">
+                    {emojis.map(emoji => (
+                      <button key={emoji} type="button" className="global-chat-reaction-option"
+                        onClick={() => {
+                          void toggleReaction(reactionPicker, emoji)
+                          setReactionPicker(null)
+                        }}
+                      >{emoji}</button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ) : null}
-          {reactionHover ? (
-            <div
-              className="global-chat-reaction-tooltip"
-              style={{
-                left: `${reactionHover.left}px`,
-                top: `${reactionHover.top}px`,
-                transformOrigin: `${reactionHover.originX}px calc(100% + 10px)`,
-              }}
-            >
+          )}
+          {reactionHover && (
+            <div className="global-chat-reaction-tooltip" data-below={reactionHover.below}
+              style={{ left: reactionHover.left, top: reactionHover.top }}>
               {formatReactionHoverText(reactionHover.users)}
             </div>
-          ) : null}
-
-          {hasNewMessages && (
-            <button className="global-chat-new-indicator" onClick={scrollToBottom}>
-              New messages ↓
-            </button>
           )}
 
           <div className="global-chat-input-row">
+            {hasNewMessages && (
+              <button className="global-chat-new-indicator" onClick={scrollToBottom}>
+                New messages <StudioIcon name="down" />
+              </button>
+            )}
             {isAuthenticated ? (
               <>
-                <input
-                  type="text"
-                  className="global-chat-input"
+                <button className="global-chat-insert" type="button" aria-label="Insert emoji" aria-expanded={emojiOpen}
+                  onClick={() => {
+                    setReactionPicker(null)
+                    setEmojiOpen(open => !open)
+                  }} disabled={sending}>
+                  <Smile />
+                </button>
+                {emojiOpen && (
+                  <div className="global-chat-emoji-row" role="group" aria-label="Quick emojis">
+                    {quickInsertEmojis.map(emoji => (
+                      <button key={emoji} type="button" className="global-chat-emoji-btn"
+                        disabled={inputValue.length + emoji.length > MESSAGE_MAX_LENGTH}
+                        onClick={() => {
+                          addEmojiToInput(emoji)
+                          setEmojiOpen(false)
+                          inputRef.current?.focus({ preventScroll: true })
+                        }}
+                      >{emoji}</button>
+                    ))}
+                  </div>
+                )}
+                <input ref={inputRef} type="text" className="global-chat-input" aria-label="Message"
                   placeholder="Type a message…"
                   value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      sendMessage()
+                  onChange={event => setInputValue(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault()
+                      void sendMessage()
                     }
                   }}
                   maxLength={MESSAGE_MAX_LENGTH}
                   disabled={sending}
                 />
-                <button
-                  className="global-chat-send"
-                  onClick={sendMessage}
-                  disabled={sending || !inputValue.trim()}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="22" y1="2" x2="11" y2="13" />
-                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                <button className="global-chat-send" onClick={sendMessage} aria-label="Send message"
+                  disabled={sending || !inputValue.trim()}>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" />
                   </svg>
                 </button>
               </>
-            ) : (
-              <span className="global-chat-signin">Sign in to chat</span>
-            )}
+            ) : <span>Sign in to chat</span>}
           </div>
-          {isAuthenticated ? (
-            <div className="global-chat-emoji-row">
-              {quickInsertEmojis.map((emoji) => (
-                <button key={`insert-${emoji}`} type="button" className="global-chat-emoji-btn" onClick={() => addEmojiToInput(emoji)}>
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
       )}
 
       {reportModalOpen && (
         <div className="global-chat-modal-overlay" onClick={() => setReportModalOpen(null)}>
-          <div className="global-chat-modal" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Report message" className="global-chat-modal" onClick={(e) => e.stopPropagation()}>
             <h4>Report Message</h4>
-            <select value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
+            <select aria-label="Reason for report" value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
               <option value="">Select a reason</option>
               <option value="spam">Spam</option>
               <option value="abuse">Abuse/Harassment</option>

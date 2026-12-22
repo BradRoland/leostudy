@@ -1,30 +1,28 @@
+import { StudioIcon } from './StudioIcon'
+
 type Props = {
   time: string
-  streak: number
   cards: number
+  tracked: number
+  accuracyPercent: number
   onStats: () => void
-  onStudy: () => void
   onFlashcards: () => void
+  onLibrary: () => void
 }
 
-export function StudyTotals({ time, streak, cards, onStats, onStudy, onFlashcards }: Props) {
-  const totals = [
-    { title: 'Study time', label: 'Total time', value: time, action: onStats, target: 'View stats' },
-    { title: 'Flashcards', label: 'Reviewed', value: cards.toLocaleString(), action: onFlashcards, target: 'Open flashcards' },
-    { title: 'Study streak', label: 'Current streak', value: streak + (streak === 1 ? ' day' : ' days'), action: onStudy, target: 'Open study hub' },
-  ]
+export function StudyTotals({ time, cards, tracked, accuracyPercent, onStats, onFlashcards, onLibrary }: Props) {
   return (
-    <div className="study-totals">
-      {totals.map(({ title, label, value, action, target }) => (
-        <button type="button" key={title} onClick={action} title={target}>
-          <span>{title}</span>
-          <span className="total-figure"><small>{label}</small><strong>{value}</strong></span>
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="36" height="36">
-            <circle cx="16" cy="16" r="16" />
-            <path d="M11.5 20.5 20.5 11.5M12 11.5H20.5V20" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      ))}
+    <div className="learning-totals">
+      <button onClick={onStats} title="View study stats">
+        <span><StudioIcon name="time" />Study time</span><strong>{time}</strong>
+      </button>
+      <button onClick={onFlashcards} title="Review flashcards">
+        <span><StudioIcon name="cards" />Cards reviewed</span><strong>{cards.toLocaleString()}</strong>
+      </button>
+      <button onClick={onLibrary} title={tracked + ' tracked codes · Open library'}>
+        <span><StudioIcon name="target" />Accuracy</span>
+        <strong>{tracked ? accuracyPercent + '%' : '—'}</strong>
+      </button>
     </div>
   )
 }

@@ -1,282 +1,357 @@
-@font-face {
-  font-family: Manrope;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url('/fonts/manrope.woff2') format('woff2');
-}
-body, button, input, select, textarea { font-family: Manrope, sans-serif; }
-:root { scrollbar-color: var(--border) var(--bg-main); }
-::selection { color: #101010; background: #c49bf9; }
-.app-shell {
-  --honey: #ffca61;
-  --iris: #b789f3;
-  --lime: #d6f38f;
-  --ease: cubic-bezier(.16,1,.3,1);
-}
 .leo-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 1.36rem;
-  font-weight: 800;
-  letter-spacing: -.04em;
+  gap: 10px;
+  color: inherit;
+  white-space: nowrap;
+  letter-spacing: -.035em;
+  font-size: 1.33rem;
+  font-weight: 730;
 }
-.app-shell[data-theme=midnight] .primary,
-.app-shell[data-theme=midnight] .primary .button-icon {
-  color: #15120b !important;
-}
-.app-shell[data-theme=midnight] .secondary:not(.cancel-button) {
-  background: #222 !important;
-  color: #fafafa !important;
-  border-color: #414141 !important;
-}
-.app-shell[data-theme=midnight] .secondary:not(:disabled):hover {
-  background: #303030 !important;
-  border-color: #747474 !important;
-}
-.app-shell[data-theme=midnight] .danger { background: #ff9287 !important; color: #241314 !important; }
-.app-shell[data-theme=midnight] :is(input:not([type=range],[type=checkbox],[type=radio]),textarea,select) {
-  background: #202020;
-  color: #fafafa;
-  border-color: #404040;
-  caret-color: var(--iris);
-}
-.app-shell[data-theme=midnight] :is(button,select,input,textarea,a):focus-visible {
-  outline: 2px solid #c59afa;
-  outline-offset: 2px;
-}
+.leo-brand > span > span { font-weight: 440; }
+
 .onboarding-overlay, .profile-modal-overlay:has(.avatar-crop-card) {
   overflow: auto;
   align-items: safe center;
 }
+.onboarding-overlay:has(.leo-brand) { background: var(--s-bg, #080b12); text-align: center; }
+.onboarding-overlay .onboarding-card:has(.leo-brand) {
+  justify-items: center;
+  box-shadow: none !important;
+  border: 0 !important;
+  background: none !important;
+}
+
 .app-shell:has(.account-screen) { padding: 0 !important; }
 .account-screen {
   color-scheme: dark;
-  --text: #fafafa;
-  --muted: #bab8c1;
-  --accent: #c897ff;
-  --border: #353535;
+  --muted: var(--s-muted, #a3adc1);
+  --accent: var(--s-accent, #a4adff);
+  --border: var(--s-line, #ffffff16);
+  --panel: var(--s-panel, #111621);
+  --text: var(--s-ink, #f6f8ff);
+  --field: var(--s-raised, #1a2030);
+  --ease: cubic-bezier(.16, 1, .3, 1);
   color: var(--text);
-  background: #111218;
+  background: var(--s-bg, #080b12);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 100dvh;
-  padding: clamp(14px, 3vw, 54px);
-}
-.account-layout {
-  display: grid;
-  grid-template-columns: 53fr 47fr;
-  width: min(100%, 1130px);
-  min-height: min(766px, 91dvh);
-  background: #030303;
-  padding: 16px;
-  border-radius: 26px;
-}
-.account-welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 46px 24px clamp(64px, 9vh, 110px);
-  border-radius: 15px;
-  text-align: center;
+  padding: max(28px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  background: #060508;
 }
-.account-welcome::before {
-  content: '';
-  position: absolute;
-  inset: -6%;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 74% 66% at 50% 96%, #030303 39%, #080312 60%, transparent 100%),
-    radial-gradient(ellipse 67% 68% at 52% 53%, #1a0547 18%, #6020af 47%, #a54fe1 68%, #dbadef 88%, #6f6278 108%);
-  box-shadow: inset 0 0 78px 28px #040105ac;
-  filter: blur(14px);
-}
-.account-welcome h2 {
-  margin: 23px 0 7px;
-  font-size: clamp(1.9rem, 3vw, 2.36rem);
-  letter-spacing: -.04em;
-  font-weight: 650;
-}
-.account-welcome p { margin: 0; max-width: 31ch; color: #ddd9e5; font-size: .95rem; line-height: 1.6; }
-.account-welcome ol {
+.ui-light-mode .account-screen { color-scheme: light; }
+
+.account-layout {
+  width: min(100%, 464px);
   display: grid;
-  gap: 11px;
-  margin: 35px 0 0;
-  padding: 0;
-  width: min(100%,310px);
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
 }
-.account-welcome li {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 15px 19px;
-  background: #202020;
-  border-radius: 10px;
-  color: #d6d6dc;
-  font-size: .93rem;
-  font-weight: 550;
+.account-mark .leo-brand {
+  justify-self: center;
+  font-size: 1.55rem;
 }
-.account-welcome li span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: .74rem;
-  background: #404040;
-  color: white;
-}
-.account-welcome li[aria-current] { background: #fafafa; color: #101010; font-weight: 700; }
-.account-welcome li[aria-current] span { background: #101010; }
-.account-welcome:not(:has(ol)) { padding-bottom: 26%; }
 .account-form {
-  display: grid;
   min-width: 0;
-  align-items: center;
-  justify-items: center;
-  padding: 30px clamp(24px, 4.5vw, 76px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: clamp(22px, 4vw, 36px);
+  border-radius: 24px;
+  border: 1px solid var(--s-frame, #ffffff21);
+  background: var(--panel);
+  box-shadow: 0 20px 60px #02050f66;
 }
-.account-form :is(.onboarding-card,.class-page,.class-request-card,.class-join-card) {
+.account-form :is(.onboarding-card, .class-page, .class-request-card, .class-join-card) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
-  max-width: 384px;
   min-width: 0;
   background: transparent !important;
   border: none !important;
   padding: 0;
   box-shadow: none !important;
-  display: grid;
-  gap: 16px;
 }
-.account-form h1 {
-  color: white;
-  font-size: 1.72rem;
+.account-steps {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.account-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .83rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.account-steps li + li { flex: 1; }
+.account-steps li + li::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-left: 8px;
+  background: var(--border);
+}
+.account-steps li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--field);
+  border: 1px solid var(--border);
+  font-size: .74rem;
   font-weight: 650;
-  letter-spacing: -.03em;
+}
+.account-steps li[aria-current] { color: var(--text); }
+.account-steps li[aria-current] span {
+  color: var(--s-on-action, #0b0e1b);
+  background: var(--accent);
+}
+.account-steps li[data-complete=true] span {
+  color: var(--s-mint, #5de4d3);
+  background: #5de4d311;
+  border-color: #5de4d344;
+}
+.account-steps li[data-complete=true] + li::before { background: #5de4d344; }
+
+.account-form h1 {
+  color: var(--text);
+  font-size: clamp(1.5rem, 4vw, 1.84rem);
+  font-weight: 620;
+  letter-spacing: -.038em;
+  line-height: 1.17;
   text-align: center;
   margin: 0;
+  overflow-wrap: anywhere;
 }
-.account-form p { text-align: center; font-size: .86rem; line-height: 1.5; margin: 0; }
-.account-title p { margin: 6px 0 10px; color: var(--muted); }
+.account-form p {
+  text-align: center;
+  font-size: .89rem;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0;
+}
+.account-form .account-title p { margin: 8px 0 4px; }
 .account-form .muted { color: var(--muted) !important; }
-.account-form label { font-size: .83rem; color: #ecebf0; font-weight: 550; display: grid; gap: 7px; min-width: 0; }
-.account-form :is(input:not([type=checkbox],[type=radio]),textarea,select) {
-  border-radius: 9px !important;
+.account-form .tiny { font-size: .84rem; }
+.account-form p.bad, .account-form p.good, .account-form p.saved-pill {
+  font-weight: 480;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  width: 100%;
+  color: var(--s-mint, #85f2d8) !important;
+  background: #5de4d311 !important;
+  border: none;
+  overflow-wrap: anywhere;
+}
+.account-form p.bad { color: var(--s-error, #ffada7) !important; background: #ffaca911 !important; }
+.account-form label, .account-form .account-password {
+  font-size: .85rem;
+  color: var(--text);
+  font-weight: 520;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.account-form .password-row { position: relative; min-width: 0; }
+.app-shell .account-screen .account-form :is(input, textarea, select) {
+  box-sizing: border-box;
+  border-radius: 11px;
   min-height: 46px;
   width: 100%;
   min-width: 0;
   padding: 11px 14px;
-  font-size: .91rem;
-  background: #1b1b1b !important;
-  border: 1px solid #272727 !important;
-  color: #fafafa !important;
+  font: inherit;
+  font-weight: 400;
+  font-size: .94rem;
+  background: var(--field) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  caret-color: var(--accent);
+  transition: border-color .18s, box-shadow .18s;
 }
-.account-form input::placeholder { color: #a2a2a7; }
-.account-form .password-row { position: relative; }
-.account-form .password-row input { padding-right: 50px; }
-.account-form button.password-eye { position: absolute; right: 3px; background: transparent; border: none; color: #babac0; }
-.account-form .account-divider { display: flex; gap: 17px; align-items: center; justify-content: center; color: #aaa; font-size: .85rem; }
-.account-divider::before,.account-divider::after { content:''; height:1px; flex: 1; background: #2b2b2b; }
+.app-shell .account-screen .account-form :is(input,textarea,select):focus-visible {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px #a4adff21;
+}
+.account-form :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+.app-shell .account-screen .password-row input { padding-right: 44px; }
+.account-form button.password-eye {
+  position: absolute;
+  inset-inline-end: 2px;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+}
+.account-form button.password-eye:hover { color: var(--text); }
+.account-divider {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.account-divider::before, .account-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
 .app-shell .account-screen .account-form button:is(.primary,.secondary) {
   min-height: 46px;
+  width: 100%;
   padding: 10px 14px;
-  border-radius: 9px;
-  font-size: .9rem;
-  font-weight: 700;
-  color: #fafafa !important;
-  border: 1px solid #353535 !important;
-  background: #060606 !important;
+  border-radius: 11px;
+  font: inherit;
+  font-size: .93rem;
+  font-weight: 560;
+  color: var(--text) !important;
+  border: 1px solid var(--s-frame, #ffffff2b) !important;
+  background: transparent !important;
   display: flex;
-  gap: 9px;
+  gap: 10px;
   align-items: center;
   justify-content: center;
 }
 .app-shell .account-screen .account-form button.primary {
-  color: #0b0b0b !important;
-  border-color: transparent !important;
-  background: #fafafa !important;
+  color: white !important;
+  border-color: #ffffff10 !important;
+  background: var(--s-primary, #4959d9) !important;
   margin-top: 4px;
 }
-.account-form button.primary:disabled { opacity: .69; }
-.app-shell .account-screen .account-form button:is(.primary,.secondary):hover:not(:disabled) {
-  color: black !important;
-  background: #d7bcff !important;
+.app-shell .account-screen .account-form button.secondary:hover:not(:disabled) {
+  background: var(--field) !important;
 }
-.account-form a { color: #fff; text-underline-offset: 4px; font-weight: 700; }
-.account-form .auth-class-actions { margin-top: -10px; }
-.account-form .auth-class-request-link { min-height: 36px; color: #c8a4fb; }
-.setup-avatar { width: 68px; height: 68px; border-radius: 50%; margin: 4px auto; object-fit: cover; }
-@media (max-width: 800px) {
-  .account-screen { display: block; background: #030303; padding: 0; }
-  .account-layout { grid-template-columns: minmax(0,1fr); padding: 0; min-height: 0; }
-  .account-welcome { border-radius: 0; padding: 55px 12px 12px; }
-  .account-welcome:not(:has(ol)) { padding-bottom: 22px; }
-  .account-welcome::before { inset: -40% -14% -54%; }
-  .account-welcome h2,.account-welcome p { display: none; }
-  .account-welcome ol { display: flex; gap: 7px; width: min(100%,440px); margin-top: 24px; align-items: center; justify-content: center; }
-  .account-welcome li { gap: 7px; padding: 9px; font-size: .81rem; }
-  .account-welcome li:not([aria-current]) { font-size: 0; gap: 0; }
-  .account-form { padding: 18px 22px 36px; }
-  .account-form :is(input:not([type=checkbox]),select,textarea) { font-size: 16px; }
-  .account-form .onboarding-card { gap: 13px; }
+.app-shell .account-screen .account-form button.primary:hover:not(:disabled) {
+  background: #5867dd !important;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .app-shell:not(.reduced-effects) .account-welcome::before { animation: dawn 1.3s var(--ease); }
-  .app-shell:not(.reduced-effects) .account-form { animation: arrive .42s var(--ease); }
+.account-form .google-mark { background: transparent; }
+.account-form button.primary:disabled { opacity: .68; }
+.account-form a { color: var(--accent); text-underline-offset: 4px; font-weight: 550; text-decoration: none; }
+.account-form a:hover { text-decoration: underline; }
+.account-form .auth-class-actions { margin: -12px 0 -10px; }
+.account-form .auth-class-request-link {
+  min-height: 36px;
+  color: var(--muted);
+  font-size: .83rem;
+  text-decoration: none;
+  font-weight: 450;
 }
-@keyframes dawn { from { transform: translateY(-7%) scale(1.08); opacity: .62; } }
-@keyframes arrive { from { opacity: .45; transform: translateY(8px); } }
-
-
-.account-form button:is(.primary,.secondary) { width: 100%; justify-self: stretch; }
+.account-form .auth-class-request-link:hover { text-decoration: underline; color: var(--text); }
 .account-form .setup-photo {
   position: relative;
   cursor: pointer;
-  display: grid;
-  grid-template-columns: 66px auto;
+  grid-template-columns: 60px auto;
   grid-template-rows: 1fr 1fr;
   align-items: end;
   column-gap: 15px;
-  background: #161616;
-  border: 1px dashed #474747;
+  background: var(--field);
+  border: 1px dashed #a4adff70;
   border-radius: 12px;
   padding: 12px;
 }
-.setup-photo .setup-avatar { grid-column: 1; grid-row: 1/3; width: 64px; height: 64px; margin: 0; }
-.setup-photo span { grid-row: 2; align-self: start; font-weight: 700; color: #d0adff; }
+.setup-photo .setup-avatar {
+  grid-column: 1;
+  grid-row: 1/3;
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.setup-photo span { grid-row: 2; align-self: start; font-weight: 600; color: var(--accent); }
 .setup-photo input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
-.setup-photo:focus-within { outline: 2px solid #c59afa; }
-@media (max-width: 800px) {
-  .account-welcome::before { inset: -23% -14% -47%; }
-}
-.account-form:has(.join-options) { align-content: center; gap: 18px; }
-.join-options { display: flex; align-items: center; justify-content: center; gap: 24px; font-size: .84rem; }
+.setup-photo:focus-within { outline: 2px solid var(--accent); }
+.join-options { display: flex; align-items: center; justify-content: space-between; font-size: .86rem; }
 .join-options button { background: transparent; color: var(--muted); border: none; padding: 9px 0; }
-.join-options a { color: #c8a4fb; }
-.app-shell .account-screen .account-form .password-eye { color: #cbcbce; }
-.onboarding-overlay:has(.leo-brand) { background: var(--bg-main); text-align: center; }
-.onboarding-overlay .onboarding-card:has(.leo-brand) { justify-items: center; box-shadow: none !important; border: 0 !important; background: none !important; }
-@media (prefers-reduced-motion: no-preference) {
-  .app-shell:not(.reduced-effects) .onboarding-overlay .leo-brand svg { animation: breathe 1.2s ease-in-out infinite alternate; }
-}
-@keyframes breathe { to { opacity: .55; transform: scale(.94); } }
 .account-form .class-request-card .settings-inline-head {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  background: transparent;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent !important;
 }
-.account-form .class-request-card .settings-inline-head p { text-align: left; margin-top: 4px; }
+.account-form .class-request-card .settings-inline-head h4 { font-size: .9rem; font-weight: 520; }
+.account-form :is(.department-entry-list,.department-entry-row,.settings-grid) { min-width: 0; }
+.account-form .department-entry-list { border: none; padding: 0; background: none; }
 .account-form .department-entry-row { grid-template-columns: minmax(0,1fr) auto; }
-.account-form .class-request-card .settings-grid { grid-template-columns: minmax(0,1fr); }
-.account-form .class-request-card .request-step-list { gap: 6px; }
-.account-form .class-request-card .request-step-list span { font-size: .78rem; }
-.account-screen .account-form .class-request-card .department-entry-row button.secondary { width: auto; min-width: 0; }
-@media (max-width: 420px) {
-  .account-form .department-entry-row { grid-template-columns: minmax(0,1fr); }
+.account-form .department-entry-row label:only-child { grid-column: 1 / -1; }
+.account-form .class-request-card .settings-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.account-form .class-request-card .settings-grid label:first-child { grid-column: 1/-1; }
+.account-screen .account-form .class-request-card .department-entry-list button.secondary {
+  width: auto;
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: .81rem;
 }
+.account-form .auth-pending-request-card { min-width: 0; }
+.account-form .auth-pending-request-card, .account-form .invite-summary { overflow-wrap: anywhere; }
+@media (min-width: 600px) {
+  .account-screen:is([data-stage=account],[data-stage=request]) .account-layout { width: min(100%, 540px); }
+  .account-screen:is([data-stage=account],[data-stage=request]) .account-form form.onboarding-card {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .account-screen:is([data-stage=account],[data-stage=request]) form.onboarding-card > :not(label, .account-password) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .account-layout { position: relative; }
+
+  .account-screen { overflow: clip; }
+}
+@media (max-width: 560px) {
+  .account-screen {
+    align-items: safe center;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  }
+  .account-layout { gap: 16px; }
+  .account-form { padding: 22px 18px; border-radius: 18px; gap: 16px; }
+  .account-form :is(.onboarding-card,.class-request-card,.class-join-card) { gap: 13px; }
+  .app-shell .account-screen .account-form :is(input,select,textarea) { font-size: 16px; }
+  .account-steps { padding-bottom: 16px; }
+  .account-steps li { gap: 5px; font-size: .76rem; }
+  .account-steps li + li::before { margin-left: 5px; }
+  .account-steps li span { width: 21px; height: 21px; }
+  .account-form .auth-class-request-link { min-height: 44px; }
+}
+@media (max-width: 400px) {
+  .account-form .class-request-card .settings-grid { grid-template-columns: minmax(0,1fr); }
+  .account-form .department-entry-row { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-effects) .account-form h1 { animation: account-title-in .48s var(--ease); }
+  .app-shell:not(.reduced-effects) .account-steps li[aria-current] span { animation: account-step-in .48s var(--ease); }
+  .app-shell:not(.reduced-effects) .account-steps li[aria-current]::before {
+    transform-origin: left;
+    animation: account-progress-in .42s var(--ease);
+  }
+  .app-shell:not(.reduced-effects) .onboarding-overlay .leo-brand svg { animation: leo-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes leo-pulse { to { opacity: .55; transform: scale(.94); } }
+@keyframes account-title-in { from { opacity: .15; filter: blur(5px); transform: translateY(7px); } }
+@keyframes account-step-in { from { opacity: .55; transform: scale(.7); } }
+@keyframes account-progress-in { from { transform: scaleX(0); } }
+
+.account-mark { position:relative; display:grid; place-items:center; min-height:48px; }
+.account-mark .signal-field { opacity:.47; mask-image:linear-gradient(90deg,transparent 0%,black 12%,transparent 32% 68%,black 88%,transparent); }
+@media(max-width:500px) { .account-mark .signal-field {mask-image:linear-gradient(90deg,transparent, black 10%,transparent 26% 74%,black 90%,transparent); } }
+
+.onboarding-overlay .class-load-error {
+  display: grid;
+  gap: 15px;
+  max-width: 420px;
+  color: var(--s-ink);
+}
+.app-shell .class-load-error .leo-brand svg { animation: none; }
+.class-load-error h1 { font-size: 1.4rem; letter-spacing: -.03em; margin: 14px 0 0; }
+.class-load-error p { color: var(--s-muted); margin: 0 0 8px; }
+.class-load-error button { width: 100%; }

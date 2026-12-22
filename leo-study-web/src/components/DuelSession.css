@@ -1,0 +1,350 @@
+/* Keep the score and controls in view while the playing field uses the rest of the screen. */
+.app-shell .onevone-wrap :is(.onevone-match-overlay,.onevone-quiz-overlay,.onevone-blaster-overlay,.onevone-result-overlay) {
+  --edge: clamp(7px,1.6vmin,18px);
+  --top: max(var(--edge),env(safe-area-inset-top));
+  --bottom: max(var(--edge),env(safe-area-inset-bottom));
+  --available: calc(100dvh - var(--top) - var(--bottom) - var(--global-banner-offset,0px));
+  position: fixed;
+  z-index: 95;
+  inset: var(--global-banner-offset,0px) 0 0;
+  display: grid;
+  place-items: safe center;
+  align-content: safe center;
+  grid-template-columns: minmax(0,1fr);
+  padding: var(--top) max(var(--edge),env(safe-area-inset-right)) var(--bottom) max(var(--edge),env(safe-area-inset-left)) !important;
+  background: var(--s-bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.app-shell .onevone-wrap :is(.onevone-match-shell,.onevone-quiz-shell,.onevone-blaster-shell,.onevone-result-shell) {
+  display: grid;
+  width: min(100%,940px) !important;
+  max-height: var(--available) !important;
+  min-height: 0 !important;
+  min-width: 0;
+  gap: clamp(7px,1.5vmin,18px);
+  padding: clamp(10px,2vmin,22px) !important;
+  border: 1px solid var(--s-line);
+  border-radius: 19px !important;
+  color: var(--s-ink);
+  background: var(--s-panel);
+  box-shadow: none;
+  overflow: auto !important;
+}
+.app-shell .onevone-wrap :is(.onevone-match-shell,.onevone-quiz-shell) {
+  height: min(760px,var(--available)) !important;
+  grid-template-rows: auto minmax(0,1fr);
+}
+.app-shell .onevone-wrap .onevone-blaster-shell {
+  height: min(900px,var(--available)) !important;
+  grid-template-rows: auto auto minmax(0,1fr) !important;
+  padding: clamp(5px,1.1vmin,14px) !important;
+  width: min(100%,1280px) !important;
+}
+.app-shell .onevone-wrap .onevone-blaster-shell:has(> .onevone-spectator-banner) {
+  grid-template-rows: auto auto auto minmax(0,1fr) !important;
+}
+.duel-scoreboard { display: grid; gap: 9px; min-width: 0; font-variant-numeric: tabular-nums; }
+.duel-timing, .duel-timing dl, .duel-scores, .duel-progress { display: flex; align-items: center; gap: 12px; }
+.duel-timing dl { flex: 1; margin: 0; }
+.duel-timing dl > div { flex: 1 1 0; text-align: center; border-left: 1px solid var(--s-line); }
+.duel-timing dt { color: var(--s-muted); font-size: .82rem; }
+.duel-timing dd { font-size: 1.15rem; margin: 0; font-weight: 600; }
+.duel-timing dl > div:last-child dd { color: var(--s-mint); }
+.app-shell .duel-timing .onevone-leave-button { width: auto !important; min-height: 42px; padding: 8px 12px; font-size: .9rem; }
+.duel-scores > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  border-radius: 10px;
+  background: var(--s-raised);
+}
+.duel-scores > div.is-you { background: color-mix(in srgb,var(--s-accent) 14%,var(--s-panel)); }
+.duel-scores span { min-width: 0; flex: 1; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.duel-scores strong { font-weight: 610; }
+.duel-scores small { flex-basis: 100%; color: var(--s-muted); }
+.duel-scores > div:has(small) { flex-wrap: wrap; }
+.duel-progress { font-size: .79rem; color: var(--s-muted); }
+.duel-progress progress {
+  appearance: none;
+  flex: 1;
+  min-width: 18px;
+  height: 5px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--s-raised);
+  accent-color: var(--s-accent);
+}
+.duel-progress progress::-webkit-progress-bar { background: var(--s-raised); }
+.duel-progress progress::-webkit-progress-value { background: var(--s-accent); }
+.duel-progress progress::-moz-progress-bar { background: var(--s-accent); }
+
+.app-shell .onevone-wrap :is(.onevone-blaster-topbar,.onevone-bot-duel-panel,.onevone-bot-match-round,.onevone-tug-panel,.onevone-blaster-prompt,.onevone-quiz-card) {
+  border: 0;
+  background: transparent;
+  color: var(--s-ink);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app-shell .onevone-wrap .onevone-blaster-topbar {
+  border-bottom: 1px solid var(--s-line);
+  border-radius: 0 !important;
+  padding: 4px 6px 10px !important;
+}
+.onevone-wrap .onevone-blaster-title strong { color: var(--s-ink); font-weight: 580; }
+.onevone-wrap .onevone-bot-note { font-size: .79rem; color: var(--s-muted); }
+.app-shell .onevone-wrap .onevone-bot-duel-panel { padding: 0 4px; gap: 6px; }
+.onevone-wrap .onevone-bot-score-row article {
+  background: var(--s-raised);
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 8px 12px;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 0 6px;
+}
+.onevone-wrap .onevone-bot-score-row article:first-child { background: color-mix(in srgb,var(--s-accent) 14%,var(--s-panel)); }
+.onevone-wrap .onevone-bot-score-row article:last-child { text-align: left; }
+.onevone-wrap .onevone-bot-score-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .97rem; font-weight: 520; color: var(--s-ink); }
+.onevone-wrap .onevone-bot-score-row strong { font-size: 1.15rem; font-weight: 600; grid-area: 1 / 2 / 3; }
+.onevone-wrap .onevone-bot-score-row span { font-size: .78rem; font-weight: 450; color: var(--s-muted); }
+.onevone-wrap .onevone-bot-versus { background: none; color: var(--s-muted); box-shadow: none; padding: 2px; font-weight: 540; }
+.app-shell .onevone-wrap .onevone-bot-progress-bars { height: 4px; }
+.app-shell .onevone-wrap .onevone-bot-progress-bars span:first-child { background: var(--s-accent); }
+.app-shell .onevone-wrap .onevone-bot-progress-bars span:last-child { background: var(--s-mint); }
+.app-shell .onevone-wrap .onevone-quiz-card {
+  display: grid;
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
+  justify-self: center;
+  align-content: safe center;
+  height: 100%;
+  min-height: 0 !important;
+  width: min(100%,680px);
+  overflow: auto;
+  padding: clamp(6px,1.2vmin,16px) !important;
+  gap: clamp(7px,1.6vmin,20px);
+}
+.app-shell .onevone-wrap .onevone-quiz-card :is(p,h3,.choices) { margin: 0; }
+.app-shell .onevone-wrap .onevone-quiz-card h3 { font-size: clamp(1.1rem,3vmin,1.65rem); font-weight: 570; line-height: 1.3; }
+.app-shell .onevone-wrap .onevone-quiz-card .choices { gap: 8px; }
+.app-shell .onevone-wrap .onevone-quiz-card .choice { min-height: 48px; padding: 10px 12px; font-size: 1rem; font-weight: 510; }
+.app-shell .onevone-wrap .onevone-match-round {
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto;
+  padding: 0;
+  min-height: 0;
+  gap: 7px;
+  overflow: auto;
+}
+.app-shell .onevone-wrap .onevone-bot-match-round { grid-template-rows: auto minmax(0,1fr) auto; }
+.app-shell .onevone-wrap .onevone-match-round > p { font-size: .83rem; line-height: 1.25; font-weight: 460; margin: 0; min-height: 0; }
+.app-shell .onevone-wrap .onevone-match-round .match-card strong { font-weight: 560; text-align: center; overflow-wrap: anywhere; }
+.app-shell .onevone-wrap .onevone-blaster-arena:not(:has(.onevone-powerup-status-row.active)) {
+  --onevone-blaster-powerup-height: 0px;
+}
+.app-shell .onevone-wrap .onevone-blaster-prompt h3 { color: var(--s-ink); }
+
+@media (max-width: 650px), (max-height: 600px) {
+  .app-shell .onevone-wrap .onevone-blaster-topbar { padding: 3px 1px 6px !important; }
+  .app-shell .onevone-wrap .onevone-blaster-prompt > p,
+  .app-shell .onevone-wrap .onevone-bot-note { display: none; }
+  .app-shell .onevone-wrap .onevone-blaster-arena { --onevone-blaster-prompt-height: 46px; gap: 3px; }
+  .app-shell .onevone-wrap .onevone-blaster-prompt { padding: 2px 6px; }
+  .app-shell .onevone-wrap .onevone-blaster-prompt h3 { font-size: 1rem; line-height: 1.16; }
+  .app-shell .onevone-wrap .onevone-bot-score-row { gap: 6px; }
+  .app-shell .onevone-wrap .onevone-bot-score-row article { padding: 7px 8px; }
+  .onevone-wrap .onevone-bot-score-row :is(small,strong) { font-size: .88rem; }
+  .onevone-wrap .onevone-bot-score-row span { font-size: .72rem; }
+  .app-shell .onevone-wrap .onevone-quiz-card .choice { min-height: 43px; font-size: .94rem; padding: 8px; }
+  .app-shell .onevone-wrap .onevone-quiz-card .choices { gap: 6px; }
+  .duel-scoreboard, .duel-timing, .duel-timing dl, .duel-scores, .duel-progress { gap: 7px; }
+  .app-shell .duel-timing .onevone-leave-button { padding: 7px; font-size: .8rem; }
+  .duel-timing dt, .duel-progress { font-size: .73rem; }
+  .duel-timing dd { font-size: .95rem; }
+  .duel-scores > div { padding: 7px; font-size: .87rem; gap: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell .onevone-wrap .onevone-blaster-title > .muted,
+  .app-shell .onevone-wrap .onevone-blaster-clock > small { display: none; }
+  .app-shell .onevone-wrap .onevone-blaster-shell { gap: 4px; }
+  .app-shell .onevone-wrap .onevone-quiz-card .choices {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  .app-shell .onevone-wrap .onevone-quiz-card { gap: 6px; padding: 2px !important; }
+  .app-shell .onevone-wrap .onevone-quiz-card p { font-size: .76rem; }
+  .app-shell .onevone-wrap .onevone-quiz-card h3 { font-size: 1rem; }
+  .app-shell .onevone-wrap .onevone-tug-panel { padding: 2px 7px; gap: 3px; }
+  .app-shell .onevone-wrap .onevone-tug-names small { display: none; }
+  .app-shell .onevone-wrap .onevone-tug-track { height: 8px; }
+  .app-shell .onevone-wrap .onevone-blaster-prompt { padding: 0; }
+  .app-shell .onevone-wrap .onevone-blaster-arena { --onevone-blaster-prompt-height: 38px; }
+  .app-shell .onevone-wrap .onevone-match-round > p { font-size: .76rem; }
+}
+
+/* Compact lobby with horizontal rules, a host-only join code and two clear player slots. */
+.app-shell .onevone-wrap:has(.onevone-waiting-room) {
+  padding: max(13px,env(safe-area-inset-top)) 12px max(13px,env(safe-area-inset-bottom));
+  justify-content: safe center;
+  background: var(--s-bg);
+  overscroll-behavior: contain;
+}
+.app-shell .onevone-wrap .onevone-waiting-room {
+  flex-shrink: 0;
+  max-width: 680px;
+  width: min(100%,760px);
+  margin-inline: auto;
+  background: var(--s-panel);
+  border: 1px solid var(--s-line);
+  border-radius: 19px;
+  padding: clamp(13px,3.5vmin,32px);
+  gap: clamp(15px,2.6vh,28px);
+}
+.onevone-wrap .onevone-waiting-title { display: grid; width: 100%; gap: 12px; }
+.onevone-wrap .onevone-waiting-title h2 { margin: 0; font-size: clamp(1.4rem,3vw,1.85rem); font-weight: 590; letter-spacing: -.035em; }
+.duel-lobby-rules, .duel-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  color: var(--s-muted);
+  font-size: .9rem;
+  gap: 8px 13px;
+}
+.duel-lobby-rules span + span { padding-inline-start: 13px; border-inline-start: 1px solid var(--s-line); }
+.app-shell .onevone-wrap .duel-lobby-rules .onevone-change-mode-button,
+.app-shell .onevone-wrap .duel-code .secondary {
+  min-width: 0;
+  min-height: 38px;
+  width: auto !important;
+  padding: 7px 12px;
+  font-size: .85rem;
+}
+.duel-code {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--s-raised);
+}
+.duel-code strong {
+  user-select: all;
+  font-size: 1.24rem;
+  color: var(--s-ink);
+  letter-spacing: .1em;
+  font-variant-numeric: tabular-nums;
+}
+.duel-code small { flex-basis: 100%; color: var(--s-mint); }
+.app-shell .onevone-wrap .onevone-waiting-players {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) !important;
+  gap: 10px;
+}
+.app-shell .onevone-wrap .onevone-player-slot { align-items: center; justify-content: start; gap: 8px; padding: 14px 6px; }
+.onevone-wrap .onevone-player-slot-avatar-frame { margin-block: 14px; }
+.onevone-wrap .onevone-player-slot-name { text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.onevone-wrap .onevone-player-slot-label { color: var(--s-muted); font-weight: 500; letter-spacing: 0; text-transform: none; font-size: .87rem; }
+.onevone-wrap .onevone-waiting-vs { font-size: .8rem; font-weight: 540; color: var(--s-muted); }
+.app-shell .onevone-wrap .onevone-waiting-buttons,
+.app-shell .onevone-wrap .onevone-waiting-chat-input {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.app-shell .onevone-wrap .onevone-waiting-buttons { width: 100%; }
+.app-shell .onevone-wrap .onevone-waiting-buttons button { min-width: 0; width: min(44%,154px) !important; padding: 10px; }
+.app-shell .onevone-wrap .onevone-waiting-chat-input input { min-width: 0; flex: 1; }
+.app-shell .onevone-wrap .onevone-waiting-chat-input button { width: auto !important; }
+.onevone-wrap .onevone-waiting-chat-head strong { flex: none; }
+.onevone-wrap .onevone-waiting-chat-head span { text-align: right; font-size: .8rem; }
+.onevone-wrap .onevone-waiting-chat-list:has(.onevone-waiting-chat-empty) { min-height: 0; height: auto; }
+.app-shell .onevone-wrap .onevone-result-shell { width: min(100%,680px) !important; padding: clamp(16px,3vmin,28px) !important; gap: 15px; }
+.onevone-wrap .onevone-result-shell > :is(h3, p) { margin: 0; }
+.onevone-wrap .onevone-result-shell > h3 { font-size: 1.6rem; font-weight: 570; letter-spacing: -.04em; }
+.onevone-wrap .onevone-result-shell .onevone-winner-banner { background: var(--s-raised); font-weight: 560; }
+.app-shell .onevone-wrap .onevone-result-item {
+  display: grid;
+  gap: 5px 18px;
+  grid-template-columns: minmax(0,1fr) auto auto !important;
+  background: var(--s-raised);
+  border-color: var(--s-line);
+  font-size: .92rem;
+}
+.app-shell .onevone-wrap .onevone-result-item strong { font-weight: 570; overflow-wrap: anywhere; }
+.app-shell .onevone-wrap .onevone-result-item.winner { background: color-mix(in srgb,var(--s-mint) 8%,var(--s-panel)); border-color: color-mix(in srgb,var(--s-mint) 30%,transparent); }
+.onevone-wrap .onevone-result-item .good { grid-column: 1 / -1; font-size: .82rem; }
+.app-shell .onevone-wrap .onevone-result-summary { grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 7px !important; }
+.app-shell .onevone-wrap .onevone-result-summary-chip { justify-items: center; background: none; padding: 7px 4px; min-width: 0; text-align: center; }
+.app-shell .onevone-wrap .onevone-result-summary-chip :is(small,span) { font-size: .79rem; }
+.app-shell .onevone-wrap .onevone-result-summary-chip strong { font-size: 1.1rem; font-weight: 570; }
+.app-shell .onevone-wrap .onevone-result-shell > .actions-row { display: flex !important; flex-flow: row wrap; gap: 9px; }
+.app-shell .onevone-wrap .onevone-result-shell > .actions-row button { flex: 1 1 auto; width: auto !important; }
+.duel-breakdown { padding-block: 2px; border-block: 1px solid var(--s-line); }
+.duel-breakdown summary { cursor: pointer; padding-block: 12px; color: var(--s-accent); font-size: .95rem; font-weight: 530; }
+.duel-breakdown .onevone-tiebreak-order { margin: 0 0 14px; font-size: .86rem; line-height: 1.5; }
+.app-shell .duel-breakdown .onevone-compare-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; margin-bottom: 14px; }
+.app-shell .duel-breakdown .onevone-compare-card { background: var(--s-raised); display: grid; align-content: start; gap: 6px; }
+.app-shell .duel-breakdown .onevone-compare-card p { margin: 0; font-size: .83rem; }
+@media (max-width: 650px) {
+  .duel-wide-label { display: none; }
+  .onevone-wrap .onevone-player-slot-avatar-frame { width: 52px; height: 52px; margin-block: 12px; }
+  .onevone-wrap .onevone-waiting-title { gap: 8px; }
+  .duel-lobby-rules, .duel-code { gap: 8px; font-size: .82rem; }
+  .duel-lobby-rules span + span { padding-inline-start: 8px; }
+  .app-shell .onevone-wrap .onevone-waiting-chat-head { display: flex; align-items: center; gap: 8px; }
+  .app-shell .onevone-wrap .onevone-result-shell { gap: 12px; }
+  .app-shell .onevone-wrap .onevone-result-item { gap: 5px 12px; }
+  .app-shell .onevone-wrap .onevone-bot-result-summary { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .onevone-bot-result-summary > :last-child { grid-column: span 2; }
+}
+@media (min-height: 700px) {
+  .app-shell .onevone-wrap .onevone-quiz-shell { height: min(644px,var(--available)) !important; }
+  .app-shell .onevone-wrap .onevone-quiz-card { gap: 16px; }
+  .app-shell .onevone-wrap .onevone-quiz-card .choices { gap: 10px; }
+  .app-shell .onevone-wrap .onevone-quiz-card .choice { min-height: 54px; }
+}
+
+/* Each disc fits its slot even when other buttons use a larger minimum height. */
+.app-shell .connect4-session-shell { color: var(--s-ink); }
+.app-shell .connect4-board { background: #243879; border: 1px solid #384f95; box-shadow: none; }
+.app-shell .connect4-board .connect4-cell { min-height: 0; width: 100%; height: auto; align-self: center; }
+.app-shell .connect4-column-actions button {
+  background: var(--s-raised);
+  color: var(--s-ink);
+  border-color: var(--s-line);
+  min-height: 40px;
+  font-weight: 590;
+}
+.app-shell .connect4-column-actions button:hover:not(:disabled) { background: var(--s-tint); }
+.onevone-wrap .connect4-session-shell :is(.connect4-move-count,.connect4-player-chip) {
+  background: var(--s-panel);
+  border-color: var(--s-line);
+}
+.onevone-wrap .connect4-player-chip.active { background: var(--s-tint); border-color: var(--s-accent); box-shadow: none; }
+.onevone-wrap .connect4-topbar .onevone-leave-button { width: auto; min-height: 42px; }
+.onevone-wrap .connect4-title strong { font-weight: 590; line-height: 1.2; overflow-wrap: anywhere; }
+.onevone-wrap .connect4-status { margin: 0; font-weight: 470; color: var(--s-muted); }
+@media (max-height: 500px) and (min-width: 515px) {
+  .onevone-wrap .connect4-session-overlay { align-items: center; }
+  .onevone-wrap .connect4-session-shell {
+    width: min(100%,810px);
+    grid-template-columns: minmax(0,1fr) min(62vw,calc((100dvh - 74px) * 7 / 6));
+    align-content: safe center;
+    align-items: center;
+    gap: 6px 16px;
+  }
+  .onevone-wrap .connect4-session-shell > :not(.connect4-board-wrap) { grid-column: 1; }
+  .onevone-wrap .connect4-topbar { gap: 8px; grid-template-columns: 1fr auto; }
+  .onevone-wrap .connect4-topbar .onevone-leave-button { grid-row: 1; padding: 6px 10px; min-height: 38px; }
+  .onevone-wrap .connect4-title { grid-area: 2 / 1 / 3 / -1; }
+  .onevone-wrap .connect4-title .tiny { font-size: .76rem; }
+  .onevone-wrap .connect4-move-count { grid-area: 1 / 2; min-width: 0; }
+  .onevone-wrap .connect4-players { grid-template-columns: minmax(0,1fr); }
+  .onevone-wrap .connect4-board-wrap { width: 100%; grid-area: 1 / 2 / 6 / 3; }
+  .onevone-wrap .connect4-status { font-size: .8rem; }
+}

@@ -1,3 +1,4 @@
+import { inviteDescription, inviteGameType, remainingInviteSeconds, type DuelCategory, type DuelGameType } from '../lib/duelDisplay'
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { getEffectiveProfileDecorationForLevel } from '../lib/profileDecorationData'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
@@ -17,8 +18,8 @@ type PendingDuelInvite = {
   senderLevel: number
   senderHaloClass: string
   senderProfileDecorationKey: string
-  gameType: 'quiz' | 'matching' | 'blaster'
-  category: 'all' | 'pc' | 'vc' | 'hs' | 'scenarios'
+  gameType: DuelGameType
+  category: DuelCategory
   rounds: number
   expiresAt: string
 }
@@ -39,14 +40,6 @@ function handleAvatarImageError(event: SyntheticEvent<HTMLImageElement>) {
   if (target.dataset.fallbackApplied === '1') return
   target.dataset.fallbackApplied = '1'
   target.src = defaultAvatarUrl
-}
-
-function toCategoryLabel(value: PendingDuelInvite['category']) {
-  if (value === 'pc') return 'PC'
-  if (value === 'vc') return 'VC'
-  if (value === 'hs') return 'HS'
-  if (value === 'scenarios') return 'Scenarios'
-  return 'ALL'
 }
 
 function fallbackLevelHaloClass(level: number) {
@@ -92,10 +85,8 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
     }
     const mappedBase: PendingDuelInvite[] = (Array.isArray(data) ? data : []).map((row) => {
       const value = row as Record<string, unknown>
-      const gameTypeRaw = String(value.game_type || 'quiz')
+      const gameType = inviteGameType(value.game_type)
       const categoryRaw = String(value.category || 'all')
-      const gameType: PendingDuelInvite['gameType'] =
-        gameTypeRaw === 'blaster' ? 'blaster' : gameTypeRaw === 'matching' ? 'matching' : 'quiz'
       const category: PendingDuelInvite['category'] = (
         categoryRaw === 'pc' || categoryRaw === 'vc' || categoryRaw === 'hs' || categoryRaw === 'scenarios'
           ? categoryRaw
@@ -157,6 +148,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
     const newlyAdded = nextIds.filter((inviteId) => !previousIds.has(inviteId))
     previousInviteIdsRef.current = nextIds
 
+    if (mapped.length) setNowMs(Date.now())
     setPendingInvites(mapped)
     setError((previous) => (previous ? '' : previous))
     if (newlyAdded.length > 0) {
@@ -198,7 +190,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
     }
     void loadPendingInvites()
     const timer = window.setInterval(() => {
-      void loadPendingInvites()
+      if (document.visibilityState !== 'hidden') void loadPendingInvites()
     }, 2500)
     return () => window.clearInterval(timer)
   }, [isSignedIn, loadPendingInvites])
@@ -273,14 +265,15 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
     }
   }, [currentUserId, isSignedIn, loadPendingInvites])
 
-  const inviteCards = useMemo(() => pendingInvites.slice(0, 3), [pendingInvites])
+  const inviteCards = useMemo(() => pendingInvites
+    .filter(invite => remainingInviteSeconds(invite.expiresAt, nowMs) !== 0)
+    .slice(0, 3), [pendingInvites, nowMs])
   if (!isSignedIn || (inviteCards.length === 0 && !error)) return null
 
   return (
-    <div className="duel-invite-stack">
+    <div className="duel-invite-stack" role="region" aria-label="Match invitations" aria-live="polite" aria-relevant="additions">
       {inviteCards.map((invite) => {
-        const expiresMs = Date.parse(invite.expiresAt)
-        const secondsLeft = Number.isFinite(expiresMs) ? Math.max(0, Math.ceil((expiresMs - nowMs) / 1000)) : null
+        const secondsLeft = remainingInviteSeconds(invite.expiresAt, nowMs)
         return (
           <article
             key={`duel-invite-${invite.inviteId}`}
@@ -302,8 +295,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
                 <div className="duel-invite-copy">
                   <strong>{invite.senderUsername} invited you to 1v1</strong>
                   <span className="muted tiny">
-                    {invite.gameType === 'blaster' ? 'Code Blaster' : invite.gameType === 'quiz' ? 'Quiz' : 'Matching'} • {toCategoryLabel(invite.category)}
-                    {invite.gameType === 'quiz' ? ` • ${invite.rounds} questions` : ''}
+                    {inviteDescription(invite)}
                   </span>
                 </div>
               </div>
@@ -316,7 +308,7 @@ export function DuelInviteBanner(props: DuelInviteBannerProps) {
                 onClick={() => void respondInvite(invite.inviteId, true)}
                 disabled={Boolean(inviteActionId)}
               >
-                {inviteActionId === invite.inviteId ? 'Joining…' : 'Join'}
+                {inviteActionId === invite.inviteId ? 'Working…' : 'Join'}
               </button>
               <button
                 type="button"

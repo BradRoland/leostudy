@@ -192,9 +192,8 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
         <article className="card study-guide-hero">
           <div className="study-guide-hero-top">
             <div className="study-guide-hero-copy">
-              <span className="study-guide-kicker">Study Guide</span>
-              <h2>TTS-Aligned Learning Domains</h2>
-              <p className="muted">Each LD shows only what the official POST Training and Testing Specification says can be tested, mapped directly to the matching official workbook chapter coverage.</p>
+              <h1>Study Guide</h1>
+              <p className="muted">Choose an exam to review its POST objectives and workbook chapters.</p>
             </div>
           </div>
 
@@ -205,6 +204,7 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
                 <button
                   key={exam.id}
                   className={selectedExamId === exam.id ? 'seg active' : 'seg'}
+                  aria-pressed={selectedExamId === exam.id}
                   onClick={() => {
                     onStudyActivity()
                     setSelectedExamId(exam.id)
@@ -218,43 +218,56 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
 
           <div className="study-guide-stats">
             <div className="study-guide-stat-pill">
-              <small>Learning Domains</small>
+              <small>Domains</small>
               <strong>{loadedDomains.length > 0 ? loadedDomains.length : '—'}</strong>
             </div>
             <div className="study-guide-stat-pill">
-              <small>Visible Chapters</small>
+              <small>Chapters</small>
               <strong>{officialResearch ? visibleOfficialChapters.length : '—'}</strong>
             </div>
             <div className="study-guide-stat-pill">
-              <small>TTS Objectives</small>
+              <small>Objectives</small>
               <strong>{officialResearch ? visibleObjectiveCount : '—'}</strong>
             </div>
             <div className="study-guide-stat-pill">
-              <small>Words In View</small>
+              <small>Words</small>
               <strong>{officialResearch ? visibleWordCount.toLocaleString() : '—'}</strong>
             </div>
           </div>
 
-          <p className="study-guide-source-note">Study time is recorded only while you actively work the guide—scrolling, searching, switching LDs, or jumping chapters.</p>
+          <p className="study-guide-source-note">Reading and searching count toward your study time.</p>
         </article>
 
         <div className="study-guide-layout">
           <aside className="study-guide-sidebar">
-            <article className="card study-guide-panel">
+            <article className="card study-guide-panel study-guide-controls">
+              {loadedDomains.length > 0 && (
+                <label className="guide-domain-picker">
+                  <span>Learning domain</span>
+                  <select value={selectedDomainId} onChange={event => {
+                    onStudyActivity()
+                    setSelectedDomainId(event.target.value)
+                  }}>
+                    {loadedDomains.map(domain => (
+                      <option key={domain.guideId} value={domain.guideId}>LD {domain.ldNumber} · {domain.title}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="study-guide-search">
-                <span>Search TTS + Workbook</span>
+                <span>Search TTS and workbook</span>
                 <input
                   value={searchValue}
                   onChange={(event) => {
                     onStudyActivity()
                     setSearchValue(event.target.value)
                   }}
-                  placeholder={officialResearch ? 'Search test objectives or workbook coverage' : 'No learning domain loaded yet'}
+                  placeholder={officialResearch ? 'Find a topic or objective' : 'No domain loaded yet'}
                 />
               </label>
             </article>
 
-            <article className="card study-guide-panel">
+            <article className="card study-guide-panel guide-domain-list">
               <div className="study-guide-panel-head">
                 <div>
                   <h3>Learning Domains</h3>
@@ -267,6 +280,7 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
                   <button
                     key={domain.guideId}
                     className={selectedDomainId === domain.guideId ? 'study-guide-scope-btn active' : 'study-guide-scope-btn'}
+                    aria-pressed={selectedDomainId === domain.guideId}
                     onClick={() => {
                       onStudyActivity()
                       setSelectedDomainId(domain.guideId)
@@ -495,8 +509,8 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
                               <div className="study-guide-chapter-block">
                                 <h4>What The Test Can Hit</h4>
                                 <div className="study-guide-objective-list">
-                                  {chapter.ttsSection.objectives.map((objective) => (
-                                    <article key={`${chapter.chapter}-${objective.label}`} className="study-guide-objective-item">
+                                  {chapter.ttsSection.objectives.map((objective, position) => (
+                                    <article key={`${chapter.chapter}-${objective.label}-${position}`} className="study-guide-objective-item">
                                       <div className="study-guide-objective-ids">
                                         <span className="study-guide-objective-id">{objective.label}</span>
                                       </div>
@@ -522,8 +536,8 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
                               <div className="study-guide-chapter-block">
                                 <h4>Workbook Coverage For This Tested Section</h4>
                                 <div className="study-guide-topic-briefs">
-                                  {chapter.topicBriefs.map((brief) => (
-                                    <article key={`${chapter.chapter}-${brief.title}`} className="study-guide-topic-brief">
+                                  {chapter.topicBriefs.map((brief, position) => (
+                                    <article key={`${chapter.chapter}-${brief.title}-${position}`} className="study-guide-topic-brief">
                                       <h5>{brief.title}</h5>
                                       <p>{brief.excerpt}</p>
                                     </article>
@@ -543,8 +557,8 @@ export function StudyGuidePage({ onStudyActivity }: StudyGuidePageProps) {
                               <div className="study-guide-chapter-block">
                                 <h4>Workbook Chapter Synopsis</h4>
                                 <div className="study-guide-synopsis-list">
-                                  {chapter.synopsisSections.map((section) => (
-                                    <article key={`${chapter.chapter}-${section.title}`} className="study-guide-synopsis-item">
+                                  {chapter.synopsisSections.map((section, position) => (
+                                    <article key={`${chapter.chapter}-${section.title}-${position}`} className="study-guide-synopsis-item">
                                       <h5>{section.title}</h5>
                                       {section.points.map((point) => (
                                         <p key={point}>{point}</p>

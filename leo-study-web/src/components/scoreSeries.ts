@@ -19,3 +19,46 @@ export function scoreSeries(points: ScoreSample[], limit: number) {
   const peak = values.reduce((best, row, i) => row.score >= values[best].score ? i : best, 0)
   return { values, step, peak, length: samples.length }
 }
+
+// Compare adjacent local calendar windows, including today in the current
+// window. Local midnight stays correct across daylight saving changes.
+export function scoreWindow(points: ScoreSample[], now: number, days: 7 | 14 | 30) {
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - (days - 1))
+  const currentStart = start.getTime()
+  start.setDate(start.getDate() - days)
+  const previousStart = start.getTime()
+  let currentTotal = 0
+  let currentAttempts = 0
+  let previousTotal = 0
+  let previousAttempts = 0
+  const daily = new Map<number, { total: number; attempts: number }>()
+
+  for (const { at, score } of points) {
+    if (!Number.isFinite(at) || !Number.isFinite(score) || score < 0 || at < previousStart || at > now) continue
+    if (at < currentStart) {
+      previousTotal += score
+      previousAttempts++
+      continue
+    }
+    currentTotal += score
+    currentAttempts++
+    const day = new Date(at).setHours(0, 0, 0, 0)
+    const bucket = daily.get(day) ?? { total: 0, attempts: 0 }
+    bucket.total += score
+    bucket.attempts++
+    daily.set(day, bucket)
+  }
+
+  const currentAverageScore = currentAttempts ? Math.round(currentTotal / currentAttempts) : null
+  const previousAverageScore = previousAttempts ? Math.round(previousTotal / previousAttempts) : null
+  const scoreDelta = currentAverageScore !== null && previousAverageScore !== null
+    ? currentAverageScore - previousAverageScore : null
+  const trendDates = [...daily.keys()].sort((a, b) => a - b)
+  const trendValues = trendDates.map(day => {
+    const bucket = daily.get(day)!
+    return Math.round(bucket.total / bucket.attempts)
+  })
+  return { currentAverageScore, previousAverageScore, currentAttempts, previousAttempts, scoreDelta, trendDates, trendValues }
+}
