@@ -50,3 +50,61 @@
 @media (prefers-reduced-motion:no-preference) {
   .app-shell:not(.reduced-effects) .update-story { animation: studio-pop .24s var(--ease); }
 }
+dialog.studio-overlay:is(.updates-overlay,.update-zoom)[open] {
+  place-items: center !important;
+  padding: max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom)) 12px !important;
+  box-sizing: border-box;
+}
+.updates-overlay .update-book { width: min(922px,100%); max-height: min(90dvh,800px); }
+.update-grid .release-welcome { padding: 20px; }
+.release-hero {
+  isolation: isolate; position: relative; overflow: hidden; padding: clamp(20px,3vw,32px);
+  border-radius: 16px; background: radial-gradient(ellipse at top right,#8c64d9,transparent 72%),linear-gradient(115deg,#1c2346,#38316c);
+  color: white;
+}
+.release-hero::before {
+  content: ''; position: absolute; z-index: -1; inset: -65% -45% -90% 58%;
+  background: repeating-radial-gradient(ellipse at center,transparent 0 11px,#ebdeff42 12px,transparent 13px);
+  transform: rotate(35deg) scaleX(.83); border-radius: 50%;
+}
+.release-hero > span, .app-shell .today-footer button { display: inline-flex; gap: 8px; align-items: center; }
+.release-hero > span { font-weight: 550; color: #e0dbff; font-size: .86rem; }
+.release-hero > span svg { fill: #ffc577; stroke: #ffc577; width: 18px; }
+.update-book .release-hero h3 { color: white; font-size: clamp(1.55rem,3vw,2.05rem); margin-top: 12px; line-height: 1.1; max-width: 95%; }
+.update-grid article .release-hero p { color: #f1efff; max-width: 47ch; line-height: 1.48; }
+.app-shell .update-book .release-hero button { color: #211832; background: #ffd07b; padding: 12px 20px; font-weight: 650; margin-top: 18px; }
+.app-shell .update-book .release-hero button:hover:not(:disabled) { color: #211832; background: #ffda9c; }
+.release-tiers { margin-top: 8px; }
+.release-tiers > div { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--s-line); }
+.release-tiers strong { color: #282337; background: #dcf39c; border-radius: 12px; min-width: 52px; padding: 10px 4px; font-size: 1rem; text-align: center; }
+.release-tiers > div:nth-child(2) strong { background: #cdb4ff; }
+.release-tiers > div:last-child strong { background: #ffd07b; }
+.release-tiers span,.update-grid article.release-welcome > p { color: var(--s-muted); font-size: .88rem; line-height: 1.42; }
+.release-tiers b { display: block; color: var(--s-ink); font-size: .96rem; font-weight: 580; }
+.app-shell .update-book .release-compare { padding-left: 0; color: var(--s-accent); }
+.app-shell .today-footer button b { color: var(--s-accent); background: var(--s-hover); border-radius: 8px; padding: 3px 7px; }
+.app-shell .today-footer .today-give { background: #ffd07b; color: #241b32; border-radius: 11px; padding: 10px 15px; font-weight: 600; }
+.today-give svg { width: 17px; }
+@media(max-width:720px) {
+  .updates-overlay .update-book { max-height: min(90dvh,calc(100dvh - 2 * max(12px,env(safe-area-inset-bottom),env(safe-area-inset-top)))); }
+  .update-book .update-grid .release-welcome { padding: 12px; }
+  .release-hero { padding: 17px; }
+  .release-hero::before { left: 78%; opacity: .6; }
+  .update-grid article .release-hero p { font-size: .88rem; }
+  .release-tiers > div { padding: 9px 0; gap: 10px; }
+  .release-tiers strong { min-width: 44px; }
+  .app-shell .update-book > footer button { padding-inline: 6px; font-size: .84rem; gap: 4px; }
+  .update-book > footer { gap: 3px; padding: 8px; }
+  .update-book > footer span { font-size: .76rem; }
+}
+html:has(dialog.updates-overlay[open]) { overflow: hidden; scrollbar-gutter: auto; }
+dialog.studio-overlay.updates-overlay[open] { width: 100vw; max-width: 100vw; overflow: hidden; scrollbar-gutter: auto; }
+@media(max-width:720px) {
+  .app-shell .update-grid > select { background-color: var(--s-raised); border: 1px solid var(--s-frame); color: var(--s-ink); }
+}
+@media(max-height:700px) and (max-width:720px) {
+  .release-hero { padding: 13px; }
+  .update-book .release-hero h3 { font-size: 1.2rem; margin-top: 6px; max-width: 100%; }
+  .update-grid article .release-hero p { margin-top: 6px; font-size: .83rem; }
+  .app-shell .update-book .release-hero button { margin-top: 10px; padding: 9px 15px; }
+}

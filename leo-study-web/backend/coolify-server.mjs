@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { createHash, randomInt } from 'node:crypto'
 import http from 'node:http'
 import path from 'node:path'
@@ -518,6 +518,27 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    if (req.url === '/api/releases/070') {
+      res.setHeader('Cache-Control', 'private, no-store')
+      if (!bannerDirectory) return sendJson(res, 503, { ok: false })
+      if (!['GET', 'POST'].includes(req.method)) return sendJson(res, 405, { ok: false })
+      const token = /^Bearer (\S+)$/i.exec(req.headers.authorization || '')?.[1]
+      const user = token && (await supabase.auth.getUser(token)).data.user
+      if (!user) return sendJson(res, 401, { ok: false })
+      const dir = path.join(path.dirname(bannerDirectory), 'release-070')
+      const file = path.join(dir, createHash('sha256').update(user.id).digest('hex'))
+      if (req.method === 'POST') {
+        await mkdir(dir, { recursive: true, mode: 0o700 })
+        await writeFile(file, '', { flag: 'wx', mode: 0o600 }).catch(err => {
+          if (err.code !== 'EEXIST') throw err
+        })
+      }
+      const seen = await stat(file).catch(err => {
+        if (err.code !== 'ENOENT') throw err
+        return null
+      })
+      return sendJson(res, 200, { seen: Boolean(seen) })
+    }
     if (req.url?.startsWith('/api/profile-banners/')) {
       await handleBanner(req, res)
       return

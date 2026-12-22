@@ -1,4 +1,4 @@
-import { WhatsNew } from './components/WhatsNew'
+import { ReleasePrompt } from './components/ReleasePrompt'
 import {
   autoDecorationKeyForLevel, getEffectiveProfileDecorationForLevel, getProfileDecoration, levelFromXp, maxLevel,
   rewardCollection, xpRequiredForLevel, type ProfileDecoration,
@@ -13942,8 +13942,8 @@ function App() {
             </div>
             <footer className="today-footer">
               <blockquote>“{homeDailyQuote}”</blockquote>
-              <button aria-label="Open what's new" onClick={() => setHomeWhatsNewOpen(true)}>What's new · 0.70</button>
-              <button onClick={() => openDestination('/support')}>Support</button>
+              <button aria-label="Open what's new" onClick={() => setHomeWhatsNewOpen(true)}>What's new <b>v0.70</b></button>
+              <button className="today-give" onClick={() => openDestination('/support')}><StudioIcon name="support" />{activeProfileTier === 'free' ? 'Support now' : 'Your support'}</button>
             </footer>
           </section>
         )}
@@ -16089,7 +16089,11 @@ function App() {
         </StudioOverlay>
       ) : null}
 
-      {homeWhatsNewOpen && <WhatsNew previous={releaseNotesV062} close={() => setHomeWhatsNewOpen(false)} />}
+      {isHomePage && authReady && currentUserId && stateHydrated && profileHydrated && activeClassId &&
+        !classLookupFailed && !needsProfileSetup && !showWelcomeProfile && !deployRefreshGameActive &&
+        <ReleasePrompt key={currentUserId} user={currentUserId} manual={homeWhatsNewOpen}
+          previous={releaseNotesV062} tier={activeProfileTier} support={() => openDestination('/support')}
+          close={() => setHomeWhatsNewOpen(false)} />}
 
       {showResetConfirmModal ? (
         <StudioOverlay title="Confirm reset"
