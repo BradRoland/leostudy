@@ -319,7 +319,11 @@ Members can select **Message** on a classmate's profile or open **Messages** fro
 
 The disposable local simulator keeps conversations in memory and clears them on restart. The real-account read-only preview disables the messaging client. Neither preview needs a schema migration.
 
-For a future deployment, use one Node process with built-in SQLite support (Node 22.13+ or Node 24) and mount a dedicated private, writable volume outside the served web directory. Set the server-only variable `LEO_MESSAGES_PATH=/data/messages.sqlite` to a new file on that volume. Leave it unset to disable the service. Allow unbuffered event streams through the reverse proxy for `/api/messages/events`. Static hosting alone cannot serve the mailbox.
+Use one Node process with built-in SQLite support (Node 22.13+ or Node 24) and mount a dedicated private, writable volume outside the served web directory. Set the server-only variable `LEO_MESSAGES_PATH=/data/messages.sqlite` on that volume. Leave it unset to disable the service. Allow unbuffered event streams through the reverse proxy for `/api/messages/events`. Static hosting alone cannot serve the mailbox.
+
+Members of Class 182 and other classes can open Messages in their selected class and search for another active member. No per-class toggle or migration is required. Changing classes switches the inbox.
+
+After deployment, check `GET /api/health`. A `messageStartup` value of `ready` means the message store opened and the server verified read access to the membership, profile and ban columns at startup. The check uses HEAD requests. It does not test a signed-in exchange or run again on every health request. `disabled` means the volume path is unset, `checking` means verification is pending and `unverified` means the directory check failed.
 
 The server verifies the signed-in user and checks the active class roster, profiles and account restrictions using existing Supabase reads. It stores message text, timestamps, sender and recipient IDs, retries and read state in the separate SQLite file. Streams only signal a change. Clients retrieve the inbox and history through authenticated requests. Plan access, backups and retention for this volume separately from Supabase. The file contains readable messages and must stay private.
 

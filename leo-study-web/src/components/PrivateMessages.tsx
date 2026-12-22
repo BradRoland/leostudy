@@ -10,6 +10,7 @@ type SharedRoom = { game: string; code: string }
 export type MessagesHandle = { open: (peer?: Contact, room?: SharedRoom) => void }
 export type MessageActions = {
   controller: RefObject<MessagesHandle | null>
+  className?: string
   unread: number
   inLobby: boolean
   playing: boolean
@@ -90,10 +91,10 @@ export function PrivateMessages({ self, classId, full, classOpen, showClass, clo
       }
       setShare(room || null)
       setPanel(contact || 'inbox')
-      if (connection !== 'connected') refreshInbox()
+      refreshInbox()
       requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[data-compose]')?.focus({ preventScroll: true }))
     },
-  }), [self, connection, refreshInbox])
+  }), [self, refreshInbox])
 
   useEffect(() => {
     if (!actions.inLobby) setShare(null)
@@ -244,14 +245,15 @@ export function PrivateMessages({ self, classId, full, classOpen, showClass, clo
             last={current?.last} outgoing={outbox.filter(m => m.recipientId === peer.id)}
             drafts={drafts} unread={current?.unread || 0} deliver={deliver} acknowledge={acknowledge} resolveAvatar={resolveAvatar} />
         ) : (
-          <Inbox api={api} threads={threads} select={setPanel} resolveAvatar={resolveAvatar} />
+          <Inbox api={api} className={actions.className} threads={threads} select={setPanel} resolveAvatar={resolveAvatar} />
         )}
       </div>
     </aside>
   )
 }
 
-function Inbox({ api, threads, select, resolveAvatar }: {
+function Inbox({ api, className, threads, select, resolveAvatar }: {
+  className?: string
   api: Mailbox; threads: Conversation[]; select: (peer: Contact) => void; resolveAvatar: MessageActions['resolveAvatar']
 }) {
   const today = useToday()
@@ -274,7 +276,7 @@ function Inbox({ api, threads, select, resolveAvatar }: {
   return (
     <div className="pm-inbox">
       <label><StudioIcon name="search" />
-        <input type="search" data-compose aria-label="Find classmates" placeholder="Find a classmate" value={term}
+        <input type="search" data-compose aria-label="Find classmates" placeholder={className ? 'Search ' + className : 'Find a classmate'} value={term}
           onChange={e => setTerm(e.target.value)} />
       </label>
       <div className="pm-contacts">

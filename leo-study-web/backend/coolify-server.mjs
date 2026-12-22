@@ -43,6 +43,7 @@ try {
 
 // Optional private volume. Never store the message file in the public web root.
 let privateMessages = null
+let messageStartup = 'disabled'
 if (process.env.LEO_MESSAGES_PATH) {
   const filename = process.env.LEO_MESSAGES_PATH
   const relative = path.relative(distRoot, filename)
@@ -50,7 +51,15 @@ if (process.env.LEO_MESSAGES_PATH) {
     throw Error('LEO_MESSAGES_PATH must be an absolute path outside dist.')
   }
   const { createPrivateMessages, academyMessageDirectory } = await import('./private-messages.mjs')
-  privateMessages = createPrivateMessages({ filename, ...academyMessageDirectory(supabase) })
+  const directory = academyMessageDirectory(supabase)
+  privateMessages = createPrivateMessages({ filename, ...directory })
+  messageStartup = 'checking'
+  void directory.checkAccess().then(() => {
+    messageStartup = 'ready'
+  }).catch(() => {
+    messageStartup = 'unverified'
+    console.warn('Could not verify the private message directory at startup.')
+  })
 }
 
 function readRawBody(req) {
@@ -477,7 +486,10 @@ async function handleCreateClassInvite(req, res) {
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/api/health')) {
-      sendJson(res, 200, { ok: true, service: 'leo-study-web' })
+      sendJson(res, 200, {
+        ok: true, service: 'leo-study-web',
+        ...(req.url === '/api/health' ? { messageStartup } : {}),
+      })
       return
     }
 

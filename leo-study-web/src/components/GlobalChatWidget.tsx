@@ -1109,7 +1109,7 @@ export function GlobalChatWidget({
         else if (!isFullMode) setIsOpen(false)
       }}
     >
-      {!isOpen && !isFullMode && messageActions && messageActions.unread > 0 && <MessagesButton compact actions={messageActions} />}
+      {!isOpen && !isFullMode && messageActions && !messageActions.playing && <MessagesButton compact actions={messageActions} />}
       {!isOpen && !isFullMode && (
         <button className="global-chat-toggle" onClick={() => setIsOpen(true)} aria-label="Open chat" title={title}>
           <StudioIcon name="chat" />

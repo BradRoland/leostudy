@@ -234,6 +234,36 @@ test('a private volume keeps the conversation, unread state and retry identity a
   assert.deepEqual(await inbox(casey), [])
 })
 
+test('PM startup verifies directory access without retrieving member records', async () => {
+  const checks = new Map()
+  let denied = ''
+  const directory = academyMessageDirectory({
+    from(table) {
+      return {
+        select(columns, options) {
+          assert.deepEqual(options, { head: true })
+          checks.set(table, columns)
+          return this
+        },
+        limit(n) { assert.equal(n, 1); return this },
+        abortSignal(signal) {
+          assert.ok(signal instanceof AbortSignal)
+          return { data: null, error: table === denied ? Error('Access denied') : null }
+        },
+      }
+    },
+  })
+  await directory.checkAccess()
+  assert.deepEqual(Object.fromEntries(checks), {
+    class_memberships: 'class_id,user_id,status',
+    profiles: 'user_id,username,avatar_path',
+    banned_users: 'user_id',
+  })
+  for (denied of checks.keys()) {
+    await assert.rejects(directory.checkAccess(), /Could not check class membership/)
+  }
+})
+
 test('large directories page memberships and filter inactive, banned and removed contacts', async () => {
   const ids = Array.from({ length: 180 }, (_, i) => id(i + 1))
   const active = ids.slice(0, -1)

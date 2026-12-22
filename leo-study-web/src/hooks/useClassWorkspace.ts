@@ -22,7 +22,7 @@ export function useClassWorkspace(userId: string | null) {
     }
     setLoading(true)
     try {
-      const rows = await loadClassMemberships()
+      const rows = await loadClassMemberships(userId)
       if (version !== request.current) return
       setError('')
       setMemberships(rows)

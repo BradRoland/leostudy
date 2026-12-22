@@ -38,6 +38,19 @@ export function academyMessageDirectory(supabase) {
     return data || []
   }
   return {
+    // Check the production role and the actual directory columns without
+    // fetching any user data. This runs once at startup, never per health hit.
+    async checkAccess() {
+      const signal = AbortSignal.timeout(10000)
+      const checks = [
+        ['class_memberships', 'class_id,user_id,status'],
+        ['profiles', 'user_id,username,avatar_path'],
+        ['banned_users', 'user_id'],
+      ]
+      await Promise.all(checks.map(([table, columns]) =>
+        rows(supabase.from(table).select(columns, { head: true }).limit(1).abortSignal(signal))
+      ))
+    },
     async identify(token) {
       const { data, error } = await supabase.auth.getUser(token)
       return !error && data?.user?.id || null

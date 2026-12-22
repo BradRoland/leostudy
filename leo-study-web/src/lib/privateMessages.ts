@@ -85,6 +85,20 @@ export function createMailbox(self: string, classId: string) {
       if (closed || document.hidden) return
       requestController = new AbortController()
       const { signal } = requestController
+      // A reverse proxy can hold a stream open without forwarding events.
+      // The server sends a heartbeat every 20 seconds. Reconcile through
+      // the normal inbox API and reconnect if that heartbeat goes missing.
+      function expectData(delay: number) {
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          if (closed || signal.aborted) return
+          requestController?.abort()
+          status('offline')
+          refresh()
+          timer = window.setTimeout(connect, retry)
+        }, delay)
+      }
+      expectData(12000)
       try {
         const response = await request('events', signal)
         if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
@@ -94,11 +108,17 @@ export function createMailbox(self: string, classId: string) {
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
         let buffer = ''
-        status('connected')
-        retry = 1200
+        let ready = false
         while (!signal.aborted) {
           const { done, value } = await reader.read()
+          if (signal.aborted || closed) return
           if (done) break
+          expectData(35000)
+          if (!ready) {
+            ready = true
+            status('connected')
+            retry = 1200
+          }
           buffer += decoder.decode(value, { stream: true })
           const frames = buffer.split('\n\n')
           buffer = frames.pop() || ''
@@ -106,6 +126,7 @@ export function createMailbox(self: string, classId: string) {
         }
       } catch (err) {
         if (signal.aborted || closed) return
+        window.clearTimeout(timer)
         if (err instanceof MailboxError && [401, 403, 404].includes(err.status)) {
           status('unavailable')
           return
@@ -115,7 +136,10 @@ export function createMailbox(self: string, classId: string) {
         refresh()
         retry = Math.min(20000, retry * 2)
       }
-      if (!signal.aborted && !closed) timer = window.setTimeout(connect, retry)
+      if (!signal.aborted && !closed) {
+        window.clearTimeout(timer)
+        timer = window.setTimeout(connect, retry)
+      }
     }
     void connect()
     document.addEventListener('visibilitychange', connect)

@@ -10969,6 +10969,7 @@ function App() {
     !classLookupFailed && !needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage
     ? {
         controller: messagesRef, unread: pmUnread, setUnread: setPmUnread, resolveAvatar: toPublicAvatarUrl,
+        className: activeClass?.className,
         inLobby: duelRoomOpen && !duelMatchActive, playing: duelMatchActive,
         useCode: duelRoomOpen || deployRefreshGameActive ? undefined : code => {
           setSharedDuelCode(code)

@@ -172,8 +172,10 @@ function academyLocation(row: { city?: string | null; state?: string | null } | 
   return [row?.city, row?.state].map((value) => String(value || '').trim()).filter(Boolean).join(', ')
 }
 
-export async function loadClassMemberships(): Promise<ClassMembership[]> {
-  if (!supabase) return []
+export async function loadClassMemberships(userId: string): Promise<ClassMembership[]> {
+  if (!supabase || !userId) return []
+  // Admins can also read their classmates' rows. Only the signed-in user's
+  // selection determines the workspace, including the private inbox.
   const { data, error } = await supabase
     .from('class_memberships')
     .select(`
@@ -186,6 +188,7 @@ export async function loadClassMemberships(): Promise<ClassMembership[]> {
       class_departments(id,name),
       academy_classes(id,class_name,start_date,end_date,status,academies(name,city,state))
     `)
+    .eq('user_id', userId)
     .eq('status', 'active')
     .order('joined_at', { ascending: false })
 
