@@ -1,3 +1,10 @@
+import {
+  autoDecorationKeyForLevel, getEffectiveProfileDecorationForLevel, getProfileDecoration, levelFromXp, maxLevel,
+  rewardCollection, xpRequiredForLevel, type ProfileDecoration,
+} from './lib/profileDecorationData'
+import { EarnedReward, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
+import { RankFrame, RankBanner } from './components/RankArt'
+import { RankMedal } from './components/RankMedal'
 import { codeMatcher, qualifiedCodeSet } from './lib/codeSearch'
 import { scoreWindow } from './components/scoreSeries'
 import { useConfirmation } from './hooks/useConfirmation'
@@ -11,7 +18,7 @@ import './studio.css'
 import { loadLocalContentBundle, type ContentBankItem, type ScenarioBankItem, type ScenarioBankSubQuestion, type ScenarioTrainingSection } from './content'
 import { useOwner } from './hooks/useOwner'
 import { useClassWorkspace } from './hooks/useClassWorkspace'
-import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { demoOrigin, isSupabaseConfigured, localDesignPreview, readOnlyPreview, supabase } from './lib/supabase'
 import { DuelInviteBanner } from './components/DuelInviteBanner'
 import { GlobalChatWidget } from './components/GlobalChatWidget'
 import { ClassWorkspacePages } from './components/ClassWorkspacePages'
@@ -837,18 +844,8 @@ type LeaderboardProfileSnapshot = {
   currentActivity: CurrentUserActivity | null
 }
 
-type ProfileDecoration = {
-  key: string
-  title: string
-  unlockLevel: number
-  description: string
-  cssClass: string
-  tone: 'classic' | 'cute' | 'funny' | 'elite'
-  animated: boolean
-  modalEffect: 'none' | 'sparkle' | 'sirens' | 'cosmic' | 'inferno' | 'legend'
-}
-
 type UserLevelProfile = {
+  equippedKey?: string
   level: number
   totalXp: number
   currentLevelXp: number
@@ -882,18 +879,7 @@ type UserLevelInput = {
   isWeeklyDepartmentLeader: boolean
 }
 
-type XpGainFeedback = {
-  id: number
-  amount: number
-  level: number
-  progressPercent: number
-  currentLevelXp: number
-  nextLevelXp: number
-  leveledUp: boolean
-  mode: 'bar' | 'toast'
-}
-
-type SessionXpReward = Omit<XpGainFeedback, 'mode'>
+type XpGainFeedback = RewardGain & { mode: 'bar' | 'toast' }
 
 type ScoreAchievementRewardInput = {
   mode: SessionMode | 'practice_test'
@@ -2087,48 +2073,6 @@ function cloneDefaultUserStats(): UserStats {
   }
 }
 
-const profileDecorationCatalog: ProfileDecoration[] = [
-  { key: 'auto', title: 'Auto Rank', unlockLevel: 1, description: 'Automatically wears your highest unlocked rank frame.', cssClass: 'avatar-decor-auto', tone: 'classic', animated: false, modalEffect: 'none' },
-  { key: 'none', title: 'Clean Avatar', unlockLevel: 1, description: 'Halo only. No rank frame overlay.', cssClass: 'avatar-decor-none', tone: 'classic', animated: false, modalEffect: 'none' },
-  { key: 'rank_01', title: 'Bronze Recruit', unlockLevel: 1, description: 'Your first academy rank frame.', cssClass: 'avatar-decor-rank-01', tone: 'classic', animated: false, modalEffect: 'none' },
-  { key: 'rank_02', title: 'Bronze Star', unlockLevel: 2, description: 'Adds a first-star badge to your profile ring.', cssClass: 'avatar-decor-rank-02', tone: 'classic', animated: false, modalEffect: 'none' },
-  { key: 'rank_03', title: 'Silver Shield', unlockLevel: 4, description: 'A clean silver shield frame for early momentum.', cssClass: 'avatar-decor-rank-03', tone: 'classic', animated: false, modalEffect: 'none' },
-  { key: 'rank_04', title: 'Silver Laurel', unlockLevel: 6, description: 'Silver laurels for consistent study habits.', cssClass: 'avatar-decor-rank-04', tone: 'classic', animated: false, modalEffect: 'sparkle' },
-  { key: 'rank_05', title: 'Blue Chevron', unlockLevel: 8, description: 'A blue chevron frame for stronger progress.', cssClass: 'avatar-decor-rank-05', tone: 'classic', animated: false, modalEffect: 'sparkle' },
-  { key: 'rank_06', title: 'Study Cadet', unlockLevel: 10, description: 'Notebook-and-book frame for serious study reps.', cssClass: 'avatar-decor-rank-06', tone: 'cute', animated: false, modalEffect: 'sparkle' },
-  { key: 'rank_07', title: 'Gold Sergeant', unlockLevel: 12, description: 'Gold chevrons for players leveling with purpose.', cssClass: 'avatar-decor-rank-07', tone: 'elite', animated: false, modalEffect: 'sparkle' },
-  { key: 'rank_08', title: 'Code 3', unlockLevel: 15, description: 'Animated red-and-blue rank frame.', cssClass: 'avatar-decor-rank-08', tone: 'elite', animated: true, modalEffect: 'sirens' },
-  { key: 'rank_09', title: 'Crystal Vanguard', unlockLevel: 18, description: 'Crystal glow frame for sharp test performance.', cssClass: 'avatar-decor-rank-09', tone: 'elite', animated: true, modalEffect: 'cosmic' },
-  { key: 'rank_10', title: 'Command Elite', unlockLevel: 22, description: 'Gold command frame with ribbon finish.', cssClass: 'avatar-decor-rank-10', tone: 'elite', animated: true, modalEffect: 'sparkle' },
-  { key: 'rank_11', title: 'Winged Silver', unlockLevel: 26, description: 'Silver wing frame for high performers.', cssClass: 'avatar-decor-rank-11', tone: 'elite', animated: true, modalEffect: 'cosmic' },
-  { key: 'rank_12', title: 'Radiant Gold', unlockLevel: 30, description: 'Radiant gold frame with animated glow.', cssClass: 'avatar-decor-rank-12', tone: 'elite', animated: true, modalEffect: 'inferno' },
-  { key: 'rank_13', title: 'Tactical Neon', unlockLevel: 35, description: 'Animated tactical neon frame for elite grinders.', cssClass: 'avatar-decor-rank-13', tone: 'elite', animated: true, modalEffect: 'cosmic' },
-  { key: 'rank_14', title: 'Crown Commander', unlockLevel: 42, description: 'Crowned gold commander frame.', cssClass: 'avatar-decor-rank-14', tone: 'elite', animated: true, modalEffect: 'legend' },
-  { key: 'rank_15', title: 'Legend Ascendant', unlockLevel: 50, description: 'The highest animated legend frame.', cssClass: 'avatar-decor-rank-15', tone: 'elite', animated: true, modalEffect: 'legend' },
-]
-
-const profileDecorationAssetByKey: Record<string, string> = {
-  rank_01: '/avatar-decorations/rank-01.png',
-  rank_02: '/avatar-decorations/rank-02.png',
-  rank_03: '/avatar-decorations/rank-03.png',
-  rank_04: '/avatar-decorations/rank-04.png',
-  rank_05: '/avatar-decorations/rank-05.png',
-  rank_06: '/avatar-decorations/rank-06.png',
-  rank_07: '/avatar-decorations/rank-07.png',
-  rank_08: '/avatar-decorations/rank-08.png',
-  rank_09: '/avatar-decorations/rank-09.png',
-  rank_10: '/avatar-decorations/rank-10.png',
-  rank_11: '/avatar-decorations/rank-11.png',
-  rank_12: '/avatar-decorations/rank-12.png',
-  rank_13: '/avatar-decorations/rank-13.png',
-  rank_14: '/avatar-decorations/rank-14.png',
-  rank_15: '/avatar-decorations/rank-15.png',
-}
-
-function profileDecorationAssetPath(decorationKey: string) {
-  return profileDecorationAssetByKey[decorationKey] || ''
-}
-
 const stripeTierLinks: Partial<Record<Exclude<SupporterTier, 'free'>, string>> = {
   tier2: (import.meta.env.VITE_STRIPE_LINK_TIER2 || '').trim(),
   tier5: (import.meta.env.VITE_STRIPE_LINK_TIER5 || '').trim(),
@@ -2237,17 +2181,9 @@ function describeProfileCurrentActivity(
   }
 }
 
-function getProfileDecoration(key?: string) {
-  return profileDecorationCatalog.find((decoration) => decoration.key === key) || profileDecorationCatalog[0]
-}
-
 function sanitizeProfileDecorationKey(value: unknown) {
   const key = typeof value === 'string' ? value : 'auto'
   return getProfileDecoration(key).key
-}
-
-function unlockedProfileDecorations(level: number) {
-  return profileDecorationCatalog.filter((decoration) => decoration.unlockLevel <= level)
 }
 
 function sanitizeHighScores(input: unknown): PersistedState['highScores'] {
@@ -2261,21 +2197,6 @@ function sanitizeHighScores(input: unknown): PersistedState['highScores'] {
     rapidFire: sanitizeScore(value.rapidFire),
     gravity: sanitizeScore(value.gravity),
   }
-}
-
-function xpRequiredForLevel(level: number) {
-  if (level <= 1) return 0
-  let total = 0
-  for (let currentLevel = 1; currentLevel < level; currentLevel += 1) {
-    total += 260 + currentLevel * 70 + Math.floor(Math.pow(currentLevel, 1.52) * 24)
-  }
-  return total
-}
-
-function levelFromXp(totalXp: number) {
-  let level = 1
-  while (level < 100 && totalXp >= xpRequiredForLevel(level + 1)) level += 1
-  return level
 }
 
 function levelTierName(level: number) {
@@ -2327,13 +2248,6 @@ function sanitizeDuelLevelStats(value: unknown): DuelLevelStats {
   }
 }
 
-function autoDecorationKeyForLevel(level: number) {
-  const unlocked = profileDecorationCatalog
-    .filter((decoration) => decoration.key !== 'auto' && decoration.key !== 'none' && decoration.unlockLevel <= level)
-    .sort((left, right) => right.unlockLevel - left.unlockLevel)
-  return unlocked[0]?.key || 'rank_01'
-}
-
 function buildUserLevelProfile(input: UserLevelInput): UserLevelProfile {
   const duelStreakXp =
     cappedLevelXp(input.duelCurrentWinStreak, 18, 180) +
@@ -2377,7 +2291,7 @@ function buildUserLevelProfile(input: UserLevelInput): UserLevelProfile {
     tierName: levelTierName(level),
     haloClass: levelHaloClass(level),
     autoDecorationKey: autoDecorationKeyForLevel(level),
-    nextReward: profileDecorationCatalog.find((decoration) => decoration.unlockLevel > level && decoration.key !== 'auto' && decoration.key !== 'none') || null,
+    nextReward: rewardCollection.find(item => item.unlockLevel > level) || null,
   }
 }
 
@@ -2475,14 +2389,6 @@ function buildDuelAchievementReward(input: DuelAchievementRewardInput): Achievem
   }
 
   return combineAchievementRewards('⚔️ 1v1 XP Bonus', rewards)
-}
-
-function getEffectiveProfileDecoration(levelProfile: UserLevelProfile, selectedKey = 'auto') {
-  const decoration = getProfileDecoration(selectedKey)
-  if (decoration.key === 'none') return decoration
-  if (decoration.key === 'auto') return getProfileDecoration(levelProfile.autoDecorationKey)
-  if (decoration.unlockLevel <= levelProfile.level) return decoration
-  return getProfileDecoration(levelProfile.autoDecorationKey)
 }
 
 function sanitizeHomeLeaderboardPreferences(input: unknown): HomeLeaderboardPreferences {
@@ -4655,6 +4561,8 @@ function App() {
   const [resetConfirmText, setResetConfirmText] = useState('')
   const [authError, setAuthError] = useState('')
   const [authSuccess, setAuthSuccess] = useState('')
+  const [sessionAccepted, setSessionAccepted] = useState(false)
+  const [previewInfo, setPreviewInfo] = useState(false)
   const [authLoading, setAuthLoading] = useState(false)
   const [authRedirectPending, setAuthRedirectPending] = useState(() => hasAuthRedirectParams())
   const [currentUserId, setCurrentUserId] = useState<string>('')
@@ -4663,7 +4571,7 @@ function App() {
     memberships: classMemberships,
     activeClass,
     activeClassId,
-    canModerateActiveClass,
+    canModerateActiveClass: classModerator,
     loading: classWorkspaceLoading,
     error: classWorkspaceError,
     refresh: refreshClassWorkspace,
@@ -4678,6 +4586,7 @@ function App() {
   }, [activeClassId])
   
   const loadOnlineStudyUsers = useCallback(async (options: { showLoading?: boolean } = {}) => {
+    if (readOnlyPreview) return
     const client = supabase
     if (!client || !currentUserId) return
     if (!activeClassId) {
@@ -4787,6 +4696,7 @@ function App() {
   }, [activeClassId, currentUserId, profileAvatarPreviewUrl, profileUsername])
 
   const touchOnlineStudyActivity = useCallback(async () => {
+    if (readOnlyPreview) return
     const client = supabase
     if (!client || !currentUserId) return
     try {
@@ -4796,7 +4706,7 @@ function App() {
 
   // Track online users - update last_active and fetch active/away presence
   useEffect(() => {
-    if (!supabase || !currentUserId || !activeClassId) {
+    if (readOnlyPreview || !supabase || !currentUserId || !activeClassId) {
       setOnlineUsersCount(0)
       setOnlinePresenceByUserId({})
       setOnlineStudyUsers([])
@@ -4858,7 +4768,8 @@ function App() {
   const [pendingClassSubmission, setPendingClassSubmission] = useState(false)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [profileHydrated, setProfileHydrated] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile')
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(() =>
+    new URLSearchParams(location.search).get('section') === 'rewards' ? 'progression' : 'profile')
   const [agencyOptions, setAgencyOptions] = useState<string[]>(() => sanitizeAgencyOptions(fallbackAgencyOptions))
   const [classAgencyOptions, setClassAgencyOptions] = useState<ClassDepartment[]>([])
   const [classAgencyOptionsLoading, setClassAgencyOptionsLoading] = useState(false)
@@ -4985,7 +4896,7 @@ function App() {
   const [launcher, setLauncher] = useState<'menu' | 'search' | 'start' | null>(null)
   const [libraryQuery, setLibraryQuery] = useState('')
   const [xpGainFeedback, setXpGainFeedback] = useState<XpGainFeedback | null>(null)
-  const [sessionXpReward, setSessionXpReward] = useState<SessionXpReward | null>(null)
+  const [sessionXpReward, setSessionXpReward] = useState<RewardGain | null>(null)
   const [studyPracticeSessionState, setStudyPracticeSessionState] = useState({ active: false, complete: false })
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
   const taskbarXpBarRef = useRef<HTMLSpanElement | null>(null)
@@ -5028,6 +4939,7 @@ function App() {
     }
 
     void loadCurrentUserDuelStats()
+    if (readOnlyPreview) return () => { cancelled = true }
 
     const channel = client
       .channel(`current-user-duel-xp-${currentUserId}`)
@@ -5193,6 +5105,7 @@ function App() {
   const matchSessionFilterRef = useRef<CodeFilter>('all')
   const speedScoreRef = useRef(0)
   const speedSessionIdRef = useRef('')
+  const speedDeadlineRef = useRef(0)
   const speedAnsweredCountRef = useRef(0)
   const speedSessionDurationRef = useRef(30)
   const speedSessionFilterRef = useRef<CodeFilter>('all')
@@ -5244,9 +5157,11 @@ function App() {
   })
   const [quizFireWidth, setQuizFireWidth] = useState(0)
   const [scenarioFireWidth, setScenarioFireWidth] = useState(0)
-  const { isOwner, loading: ownerLoading } = useOwner(currentUserId || null)
-  const canManageAgencySettings = isOwner || activeClass?.role === 'class_admin'
-  const canManageClassAccess = Boolean(activeClassId && (isOwner || activeClass?.role === 'class_admin' || activeClass?.role === 'moderator'))
+  const { isOwner: ownerAccess, loading: ownerLoading } = useOwner(currentUserId || null)
+  const isOwner = ownerAccess && !readOnlyPreview
+  const canModerateActiveClass = classModerator && !readOnlyPreview
+  const canManageAgencySettings = !readOnlyPreview && (isOwner || activeClass?.role === 'class_admin')
+  const canManageClassAccess = !readOnlyPreview && Boolean(activeClassId && (isOwner || activeClass?.role === 'class_admin' || activeClass?.role === 'moderator'))
   const profileAgencyOptions = useMemo(() => {
     if (!activeClassId) return agencyOptions
     const names = classAgencyOptions.map((department) => department.name.trim()).filter(Boolean)
@@ -5256,10 +5171,12 @@ function App() {
     { id: 'profile', label: 'Profile' },
     { id: 'progression', label: 'Level & rewards' },
     { id: 'customization', label: 'Customization' },
+  ]
+  if (!readOnlyPreview) settingsLinks.push(
     { id: 'security', label: 'Account security' },
     { id: 'support', label: 'Support' },
     { id: 'bug_report', label: 'Report a bug' },
-  ]
+  )
   if (canManageAgencySettings) settingsLinks.push({ id: 'agencies', label: activeClassId ? 'Class agencies' : 'Agencies', management: true })
   if (canManageClassAccess) settingsLinks.push({ id: 'class_access', label: 'Class access', management: true })
   if (isOwner) settingsLinks.push(
@@ -5875,6 +5792,7 @@ function App() {
       console.warn('[app_settings] load crashed:', error)
     })
 
+    if (readOnlyPreview) return () => { cancelled = true }
     const channel = client
       .channel(`app-settings-${currentUserId}`)
       .on(
@@ -6341,7 +6259,7 @@ function App() {
   }, [blasterLevel])
 
   const refreshLeaderboard = async (options: { force?: boolean } = {}): Promise<LeaderboardRefreshResult> => {
-    if (!supabase) return { allTimeEntries: [], weeklyEntries: [] }
+    if (!supabase || (readOnlyPreview && (!currentUserId || !activeClassId))) return { allTimeEntries: [], weeklyEntries: [] }
     const { force = false } = options
     const now = Date.now()
     const refreshMeta = leaderboardRefreshMetaRef.current
@@ -6383,7 +6301,7 @@ function App() {
       let weeklyRows = weeklyResult.data
       let weeklyError = weeklyResult.error
 
-      const isClass180Workspace = Boolean(activeClassId && /^class\s*180$/i.test(activeClass?.className || ''))
+      const isClass180Workspace = !readOnlyPreview && Boolean(activeClassId && /^class\s*180$/i.test(activeClass?.className || ''))
       if (isClass180Workspace && !allTimeError && (allTimeRows || []).length === 0) {
         const legacyAllTimeQuery = supabase
           .from('leaderboard')
@@ -6442,9 +6360,7 @@ function App() {
 
       if (userIds.length > 0) {
         if (activeClassId) {
-          const { data: classDepartmentRows, error: classDepartmentError } = await supabase.rpc('list_class_member_departments', {
-            p_class_id: activeClassId,
-          })
+          const { data: classDepartmentRows, error: classDepartmentError } = await supabase.rpc('list_class_member_departments', { p_class_id: activeClassId }, { get: readOnlyPreview })
           if (!classDepartmentError) {
             const rows = (classDepartmentRows || []) as Array<Record<string, unknown>>
             classDepartmentByUserId = rows.reduce<Record<string, string>>((accumulator, entry) => {
@@ -6689,7 +6605,7 @@ function App() {
   }
 
   const refreshHomeLeaderboards = async (options: { force?: boolean } = {}) => {
-    if (!supabase) return
+    if (!supabase || (readOnlyPreview && (!currentUserId || !activeClassId))) return
     const { force = false } = options
     const now = Date.now()
     const refreshMeta = homeLeaderboardRefreshMetaRef.current
@@ -6699,19 +6615,11 @@ function App() {
     }
 
     const refreshPromise = (async () => {
-      const { data: states, error } = await supabase
-        .from('app_state')
-        .select('user_id,profile_details,high_scores,best_streak')
-        .limit(400)
-      if (error || !states) return
-
       let classMemberIds: Set<string> | null = null
       let classDepartmentByUserId: Record<string, string> = {}
-      const isClass180Workspace = Boolean(activeClassId && /^class\s*180$/i.test(activeClass?.className || ''))
+      const isClass180Workspace = !readOnlyPreview && Boolean(activeClassId && /^class\s*180$/i.test(activeClass?.className || ''))
       if (activeClassId) {
-        const { data: membershipRows, error: membershipError } = await supabase.rpc('list_class_member_departments', {
-          p_class_id: activeClassId,
-        })
+        const { data: membershipRows, error: membershipError } = await supabase.rpc('list_class_member_departments', { p_class_id: activeClassId }, { get: readOnlyPreview })
         if (membershipError) {
           console.warn('[classes] could not load class members for home:', membershipError.message)
           classMemberIds = isClass180Workspace ? null : new Set([currentUserId])
@@ -6727,6 +6635,17 @@ function App() {
           }, {})
         }
       }
+
+      const classStatesQuery = supabase
+        .from('app_state')
+        .select('user_id,profile_details,high_scores,best_streak')
+        .limit(400)
+      if (readOnlyPreview) {
+        if (!classMemberIds?.size) return
+        classStatesQuery.in('user_id', [...classMemberIds])
+      }
+      const { data: states, error } = await classStatesQuery
+      if (error || !states) return
 
       const classScopedStates = states.filter((entry) => {
         const userId = String(entry.user_id || '')
@@ -6905,6 +6824,7 @@ function App() {
           isWeeklyTopPerformer: weeklyTopPerformerForLevels?.entry.userId === userId,
           isWeeklyDepartmentLeader: Boolean(weeklyDepartmentKey && userDepartmentKey && weeklyDepartmentKey === userDepartmentKey),
         })
+        nextLevelProfilesByUserId[userId].equippedKey = details.profileDecorationKey
         studyRows.push({
           userId,
           playerName: profile.username,
@@ -7122,7 +7042,7 @@ function App() {
     const client = supabase
     let mounted = true
     let readyFallbackTimer: number | null = null
-    let waitingForRedirectSession = hasAuthRedirectParams()
+    let waitingForRedirectSession = !readOnlyPreview && hasAuthRedirectParams()
     let restoreSettled = false
     type CurrentSession = Awaited<ReturnType<typeof client.auth.getSession>>['data']['session']
 
@@ -7221,7 +7141,7 @@ function App() {
     }
 
     const restoreSession = async () => {
-      const redirectCode = readAuthRedirectCode()
+      const redirectCode = readOnlyPreview ? '' : readAuthRedirectCode()
       if (redirectCode) {
         const detectedSession = await waitForCurrentSession(4, 250)
         if (detectedSession?.user) {
@@ -7318,10 +7238,15 @@ function App() {
         console.warn('[banned_users] lookup failed:', banLookupError.message || banLookupError)
       }
 
+      if (readOnlyPreview && banLookupError) {
+        await client.auth.signOut({ scope: 'local' })
+        setAuthError('Could not confirm access to this account. Please try again.')
+        return
+      }
       if (!banLookupError && banRow?.user_id) {
         const reason = String((banRow as Record<string, unknown>).reason || '').trim()
         setAuthError(reason ? `This account has been banned: ${reason}` : 'This account has been banned.')
-        await client.auth.signOut()
+        await client.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
         setCurrentUserId('')
         setCurrentUserEmail('')
         setCurrentUserProvider('email')
@@ -7352,7 +7277,7 @@ function App() {
       const seededProfileName = pendingProfileName || metadataProfileName
       const displayNameSeed = seededProfileName || cachedProfileName
       const saveSeededProfileName = async (sourceRow: Record<string, unknown> | null) => {
-        if (!seededProfileName) return null
+        if (readOnlyPreview || !seededProfileName) return null
         const sourceTier = String(sourceRow?.supporter_tier || '')
         const supporterTier = ['free', 'tier2', 'tier5', 'tier10'].includes(sourceTier) ? sourceTier : 'free'
         const { data: savedProfileRow, error: seedProfileError } = await client
@@ -7533,7 +7458,7 @@ function App() {
   }, [agencyOptions, authSessionVersion, currentUserEmail, currentUserId, currentUserMetadata, navigate])
 
   useEffect(() => {
-    if (!supabase || !stateHydrated || !currentUserId) return
+    if (readOnlyPreview || !supabase || !stateHydrated || !currentUserId) return
     const client = supabase
 
     const timeout = setTimeout(() => {
@@ -7584,6 +7509,7 @@ function App() {
   useEffect(() => {
     if (!supabase || !currentUserId) return
     const client = supabase
+    if (readOnlyPreview) return
     const channel = client
       .channel(`sync-${currentUserId}`)
       .on(
@@ -7672,6 +7598,7 @@ function App() {
   useEffect(() => {
     if (!supabase || !currentUserId) return
     const client = supabase
+    if (readOnlyPreview) return
     const timer = setInterval(async () => {
       const { data: profileRow } = await client
         .from('profiles')
@@ -7693,6 +7620,7 @@ function App() {
   useEffect(() => {
     if (!supabase) return
     const client = supabase
+    if (readOnlyPreview) return
     let leaderboardRefreshTimer: number | null = null
     let homeRefreshTimer: number | null = null
 
@@ -8037,10 +7965,6 @@ function App() {
     weeklyLeaderboardAppearanceCountsByUser,
     weeklyTopPerformer,
   ])
-  const unlockedDecorationsForCurrentUser = useMemo(
-    () => unlockedProfileDecorations(currentUserLevelProfile.level),
-    [currentUserLevelProfile.level],
-  )
   useEffect(() => {
     if (!stateHydrated || !currentUserId) return
     const nextLevelSnapshot: ProfileLevelSnapshot = {
@@ -8080,12 +8004,13 @@ function App() {
     currentUserLevelProfile.totalXp,
     stateHydrated,
   ])
-  const selectedProfileDecoration = getEffectiveProfileDecoration(currentUserLevelProfile, profileDetails.profileDecorationKey)
+  const selectedProfileDecoration = getEffectiveProfileDecorationForLevel(currentUserLevelProfile.level, profileDetails.profileDecorationKey)
   const chatLevelProfiles = useMemo(() => {
-    const next: Record<string, { level: number; tierName: string; totalXp: number; haloClass: string }> = {}
+    const next: Record<string, { level: number; tierName: string; totalXp: number; haloClass: string; equippedKey?: string }> = {}
     for (const [userId, levelProfile] of Object.entries(levelProfilesByUserId)) {
       next[userId] = {
         level: levelProfile.level,
+        equippedKey: levelProfile.equippedKey,
         tierName: levelProfile.tierName,
         totalXp: levelProfile.totalXp,
         haloClass: levelProfile.haloClass,
@@ -8094,13 +8019,14 @@ function App() {
     if (currentUserId) {
       next[currentUserId] = {
         level: currentUserLevelProfile.level,
+        equippedKey: profileDetails.profileDecorationKey,
         tierName: currentUserLevelProfile.tierName,
         totalXp: currentUserLevelProfile.totalXp,
         haloClass: currentUserLevelProfile.haloClass,
       }
     }
     return next
-  }, [currentUserId, currentUserLevelProfile, levelProfilesByUserId])
+  }, [currentUserId, currentUserLevelProfile, levelProfilesByUserId, profileDetails.profileDecorationKey])
   const xpSessionFeedbackContext = (
     (routePath === '/games/matching' && (matchRunning || matchDone)) ||
     (routePath === '/games/speed' && (speedRunning || speedDone)) ||
@@ -8117,7 +8043,7 @@ function App() {
       progressPercent: feedback.progressPercent,
       currentLevelXp: feedback.currentLevelXp,
       nextLevelXp: feedback.nextLevelXp,
-      leveledUp: Boolean(previous?.leveledUp || feedback.leveledUp),
+      fromLevel: previous?.fromLevel ?? feedback.fromLevel,
     }))
   }, [])
 
@@ -8179,8 +8105,8 @@ function App() {
       progressPercent: currentUserLevelProfile.progressPercent,
       currentLevelXp: currentUserLevelProfile.currentLevelXp,
       nextLevelXp: currentUserLevelProfile.nextLevelXp,
-      leveledUp,
-      mode: xpBarVisible ? 'bar' as const : 'toast' as const,
+      fromLevel: previous.level,
+      mode: xpBarVisible && !leveledUp ? 'bar' as const : 'toast' as const,
     }
     if (xpSessionFeedbackContext) {
       if (xpGainTimerRef.current) {
@@ -8196,7 +8122,7 @@ function App() {
     xpGainTimerRef.current = window.setTimeout(() => {
       setXpGainFeedback((current) => current?.id === feedback.id ? null : current)
       xpGainTimerRef.current = null
-    }, xpBarVisible ? 1800 : 2800)
+    }, feedback.mode === 'bar' ? 1800 : 2800)
   }, [
     currentUserId,
     currentUserLevelProfile.currentLevelXp,
@@ -8592,7 +8518,7 @@ function App() {
   ])
 
   const postPublicChatAnnouncement = useCallback(async (message: string) => {
-    if (!supabase || !currentUserId) return
+    if (readOnlyPreview || !supabase || !currentUserId) return
     const trimmed = message.trim()
     if (!trimmed) return
     try {
@@ -8842,7 +8768,7 @@ function App() {
     })
     setRemoteScoreTimeline((previous) => compressTimelinePoints([...previous, { at: snapshot.at, score: snapshot.score }], remoteTimelineMaxPoints))
 
-    if (supabase && currentUserId) {
+    if (!readOnlyPreview && supabase && currentUserId) {
       void supabase
         .from('game_attempt_history')
         .insert({
@@ -8875,7 +8801,7 @@ function App() {
     filter: CodeFilter
     attemptedAtMs?: number
   }) => {
-    if (!supabase || !currentUserId || !activeClassId) {
+    if (readOnlyPreview || !supabase || !currentUserId || !activeClassId) {
       if (!activeClassId) setLeaderboardError('Choose or join a class before saving leaderboard scores.')
       return
     }
@@ -9064,7 +8990,7 @@ function App() {
       personalBest: isPersonalBest,
     })
 
-    if (supabase && currentUserId) {
+    if (!readOnlyPreview && supabase && currentUserId) {
       void (async () => {
         const leaderboardBeforeSave = [...leaderboardRef.current]
         const weeklyLeaderboardBeforeSave = [...weeklyLeaderboardRef.current]
@@ -9388,6 +9314,7 @@ function App() {
   const startSpeedTest = () => {
     setSessionXpReward(null)
     speedSessionIdRef.current = crypto.randomUUID()
+    speedDeadlineRef.current = 0
     const selectedDuration = gamesSelection.duration
     const selectedFilter = gamesSelection.filter
     const pool = selectedFilter === 'all'
@@ -9410,6 +9337,7 @@ function App() {
     }
     setSpeedSessionQuestions(pool)
     speedSessionDurationRef.current = selectedDuration
+    speedDeadlineRef.current = Date.now() + selectedDuration * 1000
     speedSessionFilterRef.current = selectedFilter
     setSpeedRemaining(selectedDuration)
     setSpeedScore(0)
@@ -9441,6 +9369,7 @@ function App() {
   }
 
   const exitSpeedSession = () => {
+    speedDeadlineRef.current = 0
     setSessionXpReward(null)
     resetSpeedSpamState()
     if (speedAdvanceTimerRef.current !== null) {
@@ -9555,7 +9484,7 @@ function App() {
       personalBest: isPersonalBest,
     })
 
-    if (supabase && currentUserId) {
+    if (!readOnlyPreview && supabase && currentUserId) {
       void (async () => {
         const leaderboardBeforeSave = [...leaderboardRef.current]
         const weeklyLeaderboardBeforeSave = [...weeklyLeaderboardRef.current]
@@ -9990,172 +9919,174 @@ function App() {
 
   useEffect(() => {
     if (!speedRunning) return
-    const timer = setInterval(() => {
-      setSpeedRemaining((remaining) => {
-        if (remaining <= 1) {
-          clearInterval(timer)
-          setSpeedRunning(false)
-          setSpeedDone(true)
-          resetSpeedSpamState()
-          if (speedAdvanceTimerRef.current !== null) {
-            window.clearTimeout(speedAdvanceTimerRef.current)
-            speedAdvanceTimerRef.current = null
-          }
-          speedAnswerLockRef.current = false
-          setSpeedAnswerLocked(false)
-          const finalSpeedScore = speedScoreRef.current
-          const finalAnswered = speedAnsweredCountRef.current
-          const finalCorrect = speedCorrectCountRef.current
-          const finalIncorrect = speedIncorrectCountRef.current
-          const finalAccuracy = finalAnswered > 0 ? Math.round((finalCorrect / finalAnswered) * 100) : 0
-          const sessionDuration = speedSessionDurationRef.current
-          const sessionFilter = speedSessionFilterRef.current
-          const trackKey = sessionTrackKey({ mode: 'speed', duration: sessionDuration, filter: sessionFilter })
-          const track = getSessionTrack(profileDetails.stats, trackKey)
-          const previousAttempt = track.lastAttempt
-          const trend = [...track.accuracyHistory, finalAccuracy].slice(-8)
-          const remoteTrend = remoteTrackScoreHistory[trackKey] || []
-          const baseScoreTrend = remoteTrend.length > 0
-            ? remoteTrend
-            : track.scoreHistory && track.scoreHistory.length > 0
-              ? track.scoreHistory
-              : previousAttempt
-                ? [previousAttempt.score]
-                : []
-          const scoreTrend = [...baseScoreTrend, finalSpeedScore]
-          const focusTips = getFocusTips(sessionFilter, 'speed')
-          const previousBest = highScoresRef.current.rapidFire
-          const isPersonalBest = finalSpeedScore > previousBest
-          setHighScores((previous) => ({ ...previous, rapidFire: Math.max(previous.rapidFire, finalSpeedScore) }))
-          const baseReport: SessionPerformanceReport = {
-            mode: 'speed',
-            title: 'Speed Test',
-            contextLabel: `${sessionDuration}s • ${leaderboardCodeSetLabel(sessionFilter)}`,
-            accuracy: finalAccuracy,
-            correct: finalCorrect,
-            incorrect: finalIncorrect,
-            score: finalSpeedScore,
-            deltaAccuracy: previousAttempt ? finalAccuracy - previousAttempt.accuracy : null,
-            deltaScore: previousAttempt ? finalSpeedScore - previousAttempt.score : null,
-            trend,
-            scoreTrend,
-            focusTips,
-            leaderboardPreview: [],
-            currentRank: null,
-            previousRank: previousAttempt?.rank ?? null,
-          }
-          setSpeedReport(baseReport)
-          awardScoreMilestoneXp(`speed|${speedSessionIdRef.current || trackKey}`, {
-            mode: 'speed',
-            title: 'Speed Test',
-            accuracy: finalAccuracy,
-            correct: finalCorrect,
-            total: finalAnswered,
-            score: finalSpeedScore,
-            personalBest: isPersonalBest,
-          })
+    const deadline = speedDeadlineRef.current
+    const tick = () => {
+      if (!deadline || deadline !== speedDeadlineRef.current) return
+      setSpeedRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)))
+    }
+    const timer = window.setInterval(tick, 120)
+    return () => window.clearInterval(timer)
+  }, [speedRunning])
 
-          if (supabase && currentUserId) {
-            void (async () => {
-              const leaderboardBeforeSave = [...leaderboardRef.current]
-              const weeklyLeaderboardBeforeSave = [...weeklyLeaderboardRef.current]
-              const existing = leaderboardRef.current.find(
-                (e) => e.userId === currentUserId && 
-                       e.game === 'Speed Test' && 
-                       e.matchDuration === sessionDuration && 
-                       e.matchFilter === sessionFilter
-              )
-              
-              if (!activeClassId) {
-                setLeaderboardError('Choose or join a class before saving leaderboard scores.')
-                return
-              }
+  useEffect(() => {
+    if (!speedRunning || speedRemaining > 0 || !speedDeadlineRef.current) return
+    // Claim this round once, outside the state updater that React may replay.
+    speedDeadlineRef.current = 0
+    setSpeedRunning(false)
+    setSpeedDone(true)
+    resetSpeedSpamState()
+    if (speedAdvanceTimerRef.current !== null) {
+      window.clearTimeout(speedAdvanceTimerRef.current)
+      speedAdvanceTimerRef.current = null
+    }
+    speedAnswerLockRef.current = false
+    setSpeedAnswerLocked(false)
+    const finalSpeedScore = speedScoreRef.current
+    const finalAnswered = speedAnsweredCountRef.current
+    const finalCorrect = speedCorrectCountRef.current
+    const finalIncorrect = speedIncorrectCountRef.current
+    const finalAccuracy = finalAnswered > 0 ? Math.round((finalCorrect / finalAnswered) * 100) : 0
+    const sessionDuration = speedSessionDurationRef.current
+    const sessionFilter = speedSessionFilterRef.current
+    const trackKey = sessionTrackKey({ mode: 'speed', duration: sessionDuration, filter: sessionFilter })
+    const track = getSessionTrack(profileDetails.stats, trackKey)
+    const previousAttempt = track.lastAttempt
+    const trend = [...track.accuracyHistory, finalAccuracy].slice(-8)
+    const remoteTrend = remoteTrackScoreHistory[trackKey] || []
+    const baseScoreTrend = remoteTrend.length > 0
+      ? remoteTrend
+      : track.scoreHistory && track.scoreHistory.length > 0
+        ? track.scoreHistory
+        : previousAttempt
+          ? [previousAttempt.score]
+          : []
+    const scoreTrend = [...baseScoreTrend, finalSpeedScore]
+    const focusTips = getFocusTips(sessionFilter, 'speed')
+    const previousBest = highScoresRef.current.rapidFire
+    const isPersonalBest = finalSpeedScore > previousBest
+    setHighScores((previous) => ({ ...previous, rapidFire: Math.max(previous.rapidFire, finalSpeedScore) }))
+    const baseReport: SessionPerformanceReport = {
+      mode: 'speed',
+      title: 'Speed Test',
+      contextLabel: `${sessionDuration}s • ${leaderboardCodeSetLabel(sessionFilter)}`,
+      accuracy: finalAccuracy,
+      correct: finalCorrect,
+      incorrect: finalIncorrect,
+      score: finalSpeedScore,
+      deltaAccuracy: previousAttempt ? finalAccuracy - previousAttempt.accuracy : null,
+      deltaScore: previousAttempt ? finalSpeedScore - previousAttempt.score : null,
+      trend,
+      scoreTrend,
+      focusTips,
+      leaderboardPreview: [],
+      currentRank: null,
+      previousRank: previousAttempt?.rank ?? null,
+    }
+    setSpeedReport(baseReport)
+    awardScoreMilestoneXp(`speed|${speedSessionIdRef.current || trackKey}`, {
+      mode: 'speed',
+      title: 'Speed Test',
+      accuracy: finalAccuracy,
+      correct: finalCorrect,
+      total: finalAnswered,
+      score: finalSpeedScore,
+      personalBest: isPersonalBest,
+    })
 
-              if (isLeaderboardScoreImprovement(finalSpeedScore, finalAnswered, existing)) {
-                const { error: insertError } = await supabase
-                  .from('leaderboard')
-                  .upsert({
-                    class_id: activeClassId,
-                    game: 'Speed Test',
-                    score: finalSpeedScore,
-                    round: finalAnswered,
-                    user_id: currentUserId,
-                    match_duration: sessionDuration,
-                    match_filter: sessionFilter,
-                    created_at: new Date().toISOString(),
-                  }, {
-                    onConflict: 'class_id,user_id,game,match_duration,match_filter',
-                    ignoreDuplicates: false,
-                  })
+    if (!readOnlyPreview && supabase && currentUserId) {
+      void (async () => {
+        const leaderboardBeforeSave = [...leaderboardRef.current]
+        const weeklyLeaderboardBeforeSave = [...weeklyLeaderboardRef.current]
+        const existing = leaderboardRef.current.find(
+          (e) => e.userId === currentUserId &&
+                 e.game === 'Speed Test' &&
+                 e.matchDuration === sessionDuration &&
+                 e.matchFilter === sessionFilter
+        )
 
-                if (insertError) {
-                  console.error('Leaderboard save failed:', insertError)
-                }
-              }
-
-              await syncWeeklyLeaderboardEntry({
-                game: 'Speed Test',
-                score: finalSpeedScore,
-                round: finalAnswered,
-                duration: sessionDuration,
-                filter: sessionFilter,
-              })
-
-              const refreshed = await refreshLeaderboardRef.current({ force: true })
-              await refreshHomeLeaderboardsRef.current({ force: true })
-              const leaderboardAfterSave = refreshed.allTimeEntries.length > 0 ? refreshed.allTimeEntries : leaderboardRef.current
-              const weeklyLeaderboardAfterSave = refreshed.weeklyEntries.length > 0 ? refreshed.weeklyEntries : weeklyLeaderboardRef.current
-              const milestone = await handleLeaderboardTopMilestones({
-                game: 'Speed Test',
-                duration: sessionDuration,
-                filter: sessionFilter,
-                beforeAllTimeEntries: leaderboardBeforeSave,
-                afterAllTimeEntries: leaderboardAfterSave,
-                beforeWeeklyEntries: weeklyLeaderboardBeforeSave,
-                afterWeeklyEntries: weeklyLeaderboardAfterSave,
-              })
-              if (!milestone.becameWeeklyTop && !milestone.becameAllTimeTop && isPersonalBest) {
-                triggerCelebration('🎉 New Personal Best', `Speed: ${finalSpeedScore} points`)
-              }
-
-              const { preview, currentRank } = getLeaderboardPreview(
-                leaderboardAfterSave,
-                'Speed Test',
-                sessionDuration,
-                sessionFilter,
-                currentUserId,
-              )
-              setSpeedReport({ ...baseReport, leaderboardPreview: preview, currentRank })
-              saveSessionAttempt(trackKey, {
-                accuracy: finalAccuracy,
-                score: finalSpeedScore,
-                correct: finalCorrect,
-                incorrect: finalIncorrect,
-                rank: currentRank,
-                duration: sessionDuration,
-                filter: sessionFilter,
-                at: Date.now(),
-              })
-            })()
-          } else {
-            saveSessionAttempt(trackKey, {
-              accuracy: finalAccuracy,
-              score: finalSpeedScore,
-              correct: finalCorrect,
-              incorrect: finalIncorrect,
-              rank: null,
-              duration: sessionDuration,
-              filter: sessionFilter,
-              at: Date.now(),
-            })
-          }
-          return 0
+        if (!activeClassId) {
+          setLeaderboardError('Choose or join a class before saving leaderboard scores.')
+          return
         }
-        return remaining - 1
-      })
-    }, 1000)
 
-    return () => clearInterval(timer)
+        if (isLeaderboardScoreImprovement(finalSpeedScore, finalAnswered, existing)) {
+          const { error: insertError } = await supabase
+            .from('leaderboard')
+            .upsert({
+              class_id: activeClassId,
+              game: 'Speed Test',
+              score: finalSpeedScore,
+              round: finalAnswered,
+              user_id: currentUserId,
+              match_duration: sessionDuration,
+              match_filter: sessionFilter,
+              created_at: new Date().toISOString(),
+            }, {
+              onConflict: 'class_id,user_id,game,match_duration,match_filter',
+              ignoreDuplicates: false,
+            })
+
+          if (insertError) {
+            console.error('Leaderboard save failed:', insertError)
+          }
+        }
+
+        await syncWeeklyLeaderboardEntry({
+          game: 'Speed Test',
+          score: finalSpeedScore,
+          round: finalAnswered,
+          duration: sessionDuration,
+          filter: sessionFilter,
+        })
+
+        const refreshed = await refreshLeaderboardRef.current({ force: true })
+        await refreshHomeLeaderboardsRef.current({ force: true })
+        const leaderboardAfterSave = refreshed.allTimeEntries.length > 0 ? refreshed.allTimeEntries : leaderboardRef.current
+        const weeklyLeaderboardAfterSave = refreshed.weeklyEntries.length > 0 ? refreshed.weeklyEntries : weeklyLeaderboardRef.current
+        const milestone = await handleLeaderboardTopMilestones({
+          game: 'Speed Test',
+          duration: sessionDuration,
+          filter: sessionFilter,
+          beforeAllTimeEntries: leaderboardBeforeSave,
+          afterAllTimeEntries: leaderboardAfterSave,
+          beforeWeeklyEntries: weeklyLeaderboardBeforeSave,
+          afterWeeklyEntries: weeklyLeaderboardAfterSave,
+        })
+        if (!milestone.becameWeeklyTop && !milestone.becameAllTimeTop && isPersonalBest) {
+          triggerCelebration('🎉 New Personal Best', `Speed: ${finalSpeedScore} points`)
+        }
+
+        const { preview, currentRank } = getLeaderboardPreview(
+          leaderboardAfterSave,
+          'Speed Test',
+          sessionDuration,
+          sessionFilter,
+          currentUserId,
+        )
+        setSpeedReport({ ...baseReport, leaderboardPreview: preview, currentRank })
+        saveSessionAttempt(trackKey, {
+          accuracy: finalAccuracy,
+          score: finalSpeedScore,
+          correct: finalCorrect,
+          incorrect: finalIncorrect,
+          rank: currentRank,
+          duration: sessionDuration,
+          filter: sessionFilter,
+          at: Date.now(),
+        })
+      })()
+    } else {
+      saveSessionAttempt(trackKey, {
+        accuracy: finalAccuracy,
+        score: finalSpeedScore,
+        correct: finalCorrect,
+        incorrect: finalIncorrect,
+        rank: null,
+        duration: sessionDuration,
+        filter: sessionFilter,
+        at: Date.now(),
+      })
+    }
   }, [
     activeClassId,
     currentUserId,
@@ -10167,6 +10098,7 @@ function App() {
     saveSessionAttempt,
     resetSpeedSpamState,
     syncWeeklyLeaderboardEntry,
+    speedRemaining,
     speedRunning,
     triggerCelebration,
   ])
@@ -10275,7 +10207,7 @@ function App() {
   }, [nextScenarioQuestion, scenarioTrainingSection, scenarioItems])
 
   const submitSignIn = async () => {
-    if (!supabase || authLoading) return
+    if (!supabase || authLoading || (readOnlyPreview && !sessionAccepted)) return
     const normalizedEmail = authEmail.trim().toLowerCase()
     if (!normalizedEmail) {
       setAuthError('Enter an email address.')
@@ -10303,6 +10235,7 @@ function App() {
       return
     }
 
+    if (readOnlyPreview) setAuthPassword('')
     if (data.user) {
       const [
         { data: pendingClassRequest },
@@ -10325,7 +10258,7 @@ function App() {
       ])
 
       if (pendingClassRequest?.id && !activeClassMembership?.id) {
-        await supabase.auth.signOut()
+        await supabase.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
         setAuthError('Still pending approval from owner.')
         setAuthLoading(false)
         setRoutePath('/signin')
@@ -10397,7 +10330,7 @@ function App() {
   }, [navigate])
 
   const finishClassRequestPendingApproval = useCallback(async () => {
-    if (supabase) await supabase.auth.signOut()
+    if (supabase) await supabase.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
     setCurrentUserId('')
     setCurrentUserEmail('')
     setCurrentUserProvider('email')
@@ -10561,7 +10494,7 @@ function App() {
         window.localStorage.removeItem(pendingClassRequestSubmitKey)
         setPendingSavedClassRequest(null)
         setAuthClassRequestDraft({ ...emptyAuthClassRequestDraft })
-        await supabase.auth.signOut()
+        await supabase.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
         setCurrentUserId('')
         setCurrentUserEmail('')
         setCurrentUserProvider('email')
@@ -10644,6 +10577,10 @@ function App() {
   }
 
   const submitProfile = async () => {
+    if (readOnlyPreview) {
+      setAuthSuccess('Preview updated in this tab. Refresh to restore your saved profile.')
+      return
+    }
     // Keep onboarding drafts out of the automatic study-state sync until Save.
     const savingSetup = welcomeProfileUser === currentUserId && Boolean(activeClass)
     const bio = savingSetup ? setupBio ?? profileDetails.bio : profileDetails.bio
@@ -10879,7 +10816,8 @@ function App() {
   const signOut = async () => {
     if (!supabase) return
     setProfileMenuOpen(false)
-    await supabase.auth.signOut()
+    setSessionAccepted(false)
+    await supabase.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
     setCurrentUserId('')
     setCurrentUserEmail('')
     setCurrentUserProvider('email')
@@ -11004,6 +10942,7 @@ function App() {
     setSpeedDeck([])
     setSpeedSessionQuestions([])
     setSpeedCurrentQuestion(null)
+    speedDeadlineRef.current = 0
     setSpeedRemaining(gamesSelection.duration)
     setSpeedFeedback('')
     setSpeedScore(0)
@@ -11253,9 +11192,10 @@ function App() {
     isSupportPage ||
     isProfilePage ||
     isStatsPage
-  const classLookupFailed = Boolean(currentUserId && classWorkspaceError && !activeClass)
+  const missingPreviewClass = Boolean(readOnlyPreview && currentUserId && !classWorkspaceLoading && !classWorkspaceError && !activeClass)
+  const classLookupFailed = missingPreviewClass || Boolean(currentUserId && classWorkspaceError && !activeClass)
   const showWelcomeProfile = Boolean(currentUserId && welcomeProfileUser === currentUserId && activeClass && stateHydrated && profile)
-  const needsProfileSetup = Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
+  const needsProfileSetup = !readOnlyPreview && Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
 
   const goToPath = useCallback(
     (path: string, options?: { tab?: AppTab; replace?: boolean }) => {
@@ -11288,7 +11228,7 @@ function App() {
   }, [activeClass, authReady, currentUserId, goToPath, isClassesJoinPage, isClassesPage])
 
   useEffect(() => {
-    if (!authReady || !currentUserId || classWorkspaceLoading || classWorkspaceError || activeClass || isClassesJoinPage || isInvitePage || isClassesRequestPage) return
+    if (readOnlyPreview || !authReady || !currentUserId || classWorkspaceLoading || classWorkspaceError || activeClass || isClassesJoinPage || isInvitePage || isClassesRequestPage) return
     goToPath('/classes/join', { replace: true })
   }, [activeClass, authReady, classWorkspaceError, classWorkspaceLoading, currentUserId, goToPath, isClassesJoinPage, isClassesRequestPage, isInvitePage])
 
@@ -11298,7 +11238,7 @@ function App() {
   }, [authReady, currentPath, currentUserId, isClassWorkspacePage])
 
   useEffect(() => {
-    if (!authReady || !currentUserId || pendingClassSubmission) return
+    if (readOnlyPreview || !authReady || !currentUserId || pendingClassSubmission) return
     const pendingClassRequest = window.localStorage.getItem(pendingClassRequestKey)
     const shouldSubmitClassRequest = window.localStorage.getItem(pendingClassRequestSubmitKey) === '1'
     const pendingInviteCode = window.localStorage.getItem(pendingInviteCodeKey)
@@ -11316,7 +11256,7 @@ function App() {
           window.localStorage.removeItem(pendingClassRequestSubmitKey)
           if (!cancelled) {
             setPendingSavedClassRequest(null)
-            await supabase?.auth.signOut()
+            await supabase?.auth.signOut(readOnlyPreview ? { scope: 'local' } : undefined)
             setCurrentUserId('')
             setCurrentUserEmail('')
             setCurrentUserProvider('email')
@@ -11797,7 +11737,7 @@ function App() {
       displayMode: nextMode,
     }))
 
-    if (!supabase || !currentUserId || !stateHydrated) return
+    if (readOnlyPreview || !supabase || !currentUserId || !stateHydrated) return
     const algorithmSnapshot = buildAlgorithmSnapshot(sections, performance)
     const { data } = await supabase
       .from('app_state')
@@ -12008,7 +11948,7 @@ function App() {
       homeLeaderboardPreferences: nextPreferences,
     }
 
-    if (!supabase || !currentUserId || !stateHydrated) {
+    if (readOnlyPreview || !supabase || !currentUserId || !stateHydrated) {
       setProfileDetails(nextProfileDetails)
       setHomeLeaderboardSettingsOpen(false)
       setHomeLeaderboardSettingsError('')
@@ -12182,64 +12122,15 @@ function App() {
       mainLabel: 'Offline',
       subLabel: 'No recent activity',
     }
+  const selectedSelf = selectedLeaderboardEntry?.userId === currentUserId
   const selectedLeaderboardLevelProfile = selectedLeaderboardEntry
-    ? levelProfilesByUserId[selectedLeaderboardEntry.userId]
+    ? selectedSelf ? currentUserLevelProfile : levelProfilesByUserId[selectedLeaderboardEntry.userId]
     : null
-  const renderLevelBadge = (levelProfile: UserLevelProfile, compact = false) => (
-    <span className={compact ? 'level-badge level-badge-compact' : 'level-badge'}>
-      <span className="level-badge-level">Lv {levelProfile.level}</span>
-      <span className="level-badge-tier">{levelProfile.tierName}</span>
-    </span>
-  )
-  const renderDecorationLayer = (decoration: ProfileDecoration) => {
-    if (decoration.key === 'none') return null
-    const decorationAssetPath = profileDecorationAssetPath(decoration.key)
-    if (!decorationAssetPath) return null
-    return (
-      <span
-        className={`avatar-decoration-layer has-generated-art ${decoration.cssClass} ${decoration.animated ? 'is-animated' : ''}`}
-        aria-label={decoration.title}
-      >
-        <span className="avatar-decoration-art" aria-hidden>
-          <img
-            src={decorationAssetPath}
-            alt=""
-            className="avatar-decoration-image"
-            loading="lazy"
-            decoding="async"
-          />
-        </span>
-        <span className="avatar-decoration-particle one" />
-        <span className="avatar-decoration-particle two" />
-      </span>
-    )
-  }
-  const renderAvatarDecoration = (levelProfile?: UserLevelProfile | null, selectedKey = 'auto') => {
-    if (!levelProfile) return null
-    return renderDecorationLayer(getEffectiveProfileDecoration(levelProfile, selectedKey))
-  }
-  const avatarDecorationEffectClass = (levelProfile?: UserLevelProfile | null, selectedKey = 'auto') => {
-    if (!levelProfile) return ''
-    const decoration = getEffectiveProfileDecoration(levelProfile, selectedKey)
-    return decoration.modalEffect === 'none' ? '' : `profile-effect-${decoration.modalEffect}`
-  }
-  const renderSessionXpReward = () => {
-    if (!sessionXpReward) return null
-    return (
-      <article className={`session-xp-reward-card ${sessionXpReward.leveledUp ? 'leveled-up' : ''}`}>
-        <div className="session-xp-reward-head">
-          <span>{sessionXpReward.leveledUp ? `Level ${sessionXpReward.level} reached` : `+${sessionXpReward.amount.toLocaleString()} XP earned`}</span>
-          <strong>{sessionXpReward.progressPercent}%</strong>
-        </div>
-        <div className="session-xp-reward-track" aria-label={`Level ${sessionXpReward.level} progress ${sessionXpReward.progressPercent}%`}>
-          <span style={{ width: `${sessionXpReward.progressPercent}%` }} />
-        </div>
-        <p>
-          {sessionXpReward.currentLevelXp.toLocaleString()} / {sessionXpReward.nextLevelXp.toLocaleString()} XP to Level {sessionXpReward.level + 1}
-        </p>
-      </article>
-    )
-  }
+  const selectedPrint = selectedSelf ? selectedProfileDecoration : selectedLeaderboardEntry && selectedLeaderboardLevelProfile
+    ? getEffectiveProfileDecorationForLevel(selectedLeaderboardLevelProfile.level, selectedLeaderboardEntry.profileDecorationKey)
+    : null
+  const menuProgress = currentUserLevelProfile.level >= maxLevel ? 100 : currentUserLevelProfile.progressPercent
+  const renderSessionXpReward = () => sessionXpReward && <EarnedReward gain={sessionXpReward} />
   const leaderAvatarFrameClass = (userId?: string, extraClassName?: string) => {
     const classes = ['leader-avatar-frame']
     if (extraClassName) classes.push(extraClassName)
@@ -12271,21 +12162,30 @@ function App() {
       image.src = defaultAvatarPngUrl
     }
   }
+  const identity = {
+    avatar: avatarFor(profileAvatarPreviewUrl || profile?.avatarUrl || ''),
+    name: profileDisplayName || 'Your profile',
+    onError: handleAvatarImageError,
+  }
   const renderLeaderboardAvatar = (
-    entry: Pick<LeaderboardEntry, 'userId' | 'avatarUrl' | 'playerName'>,
+    entry: Pick<LeaderboardEntry, 'userId' | 'avatarUrl' | 'playerName'> & { profileDecorationKey?: string },
     isTop = false,
   ) => (
     <span className="leader-avatar-wrap">
       {isTop ? <span className="leader-crown" aria-label="Top Player"><StudioIcon name="leaderboard" /></span> : null}
-      <span className={leaderAvatarFrameClass(entry.userId)}>
+      <span className={leaderAvatarFrameClass(entry.userId, 'avatar-decoration-wrap')}>
         <img
-          src={avatarFor(entry.avatarUrl)}
+          src={entry.userId === currentUserId ? identity.avatar : avatarFor(entry.avatarUrl)}
           alt={entry.playerName}
           className="leader-avatar"
           loading="lazy"
           decoding="async"
           onError={handleAvatarImageError}
         />
+        {entry.userId === currentUserId ? <RankFrame rankKey={selectedProfileDecoration.key} />
+          : levelProfilesByUserId[entry.userId] && <RankFrame rankKey={getEffectiveProfileDecorationForLevel(
+            levelProfilesByUserId[entry.userId].level, entry.profileDecorationKey,
+          ).key} />}
       </span>
     </span>
   )
@@ -12890,7 +12790,7 @@ function App() {
       isWeeklyTopPerformer: weeklyTopPerformer?.entry.userId === userId,
       isWeeklyDepartmentLeader: Boolean(weeklyDepartmentKey && userDepartmentKey && weeklyDepartmentKey === userDepartmentKey),
     })
-    setLevelProfilesByUserId((previous) => ({ ...previous, [userId]: fetchedLevelProfile }))
+    setLevelProfilesByUserId((previous) => ({ ...previous, [userId]: { ...fetchedLevelProfile, equippedKey: details.profileDecorationKey } }))
 
     setSelectedLeaderboardEntry({
       id: `chat-profile-${userId}`,
@@ -13604,6 +13504,11 @@ function App() {
     setPendingSavedClassRequest(nextRequest)
   }
 
+  if (readOnlyPreview && authReady) {
+    if (!currentUserId && !isSignInPage) return <Navigate to="/signin" replace />
+    if (currentUserId && (isClassWorkspacePage || isSupportPage || isAuthCallbackPage)) return <Navigate to="/home" replace />
+  }
+
   return (
     <div
       data-theme={isUiLightMode ? "light" : selectedTheme.id}
@@ -13611,6 +13516,17 @@ function App() {
       style={{ ['--global-banner-offset' as string]: `${globalBannerOffset}px` } as CSSProperties}
     >
       {confirmation}
+      {previewInfo && readOnlyPreview && (
+        <StudioOverlay title="Read-only preview" className="account-read-dialog" dismiss={() => setPreviewInfo(false)}>
+          <section>
+            <h2>Read-only preview</h2>
+            <p>These are your real class, scores and profile. You can study, play against a bot and try new looks here. Refresh to discard changes.</p>
+            <p>Sign-in and sign-out use Supabase Auth. The preview cannot save scores, send messages, upload files or change your account.</p>
+            <a href={demoOrigin + '/signin'} target="_blank" rel="noopener noreferrer">Try multiplayer and registration with sample data ↗</a>
+            <button className="primary" type="button" onClick={() => setPreviewInfo(false)}>Got it</button>
+          </section>
+        </StudioOverlay>
+      )}
       {deployRefreshNotice ? (
         <div className="deploy-refresh-banner" role="status" aria-live="polite">
           <span className="deploy-refresh-icon" aria-hidden>↻</span>
@@ -13659,12 +13575,13 @@ function App() {
         </div>
       ) : null}
 
-      {authReady && currentUserId && !stateHydrated ? (
+      {authReady && currentUserId && (!stateHydrated || (readOnlyPreview && classWorkspaceLoading && !activeClassId)) ? (
         <div className="onboarding-overlay">
           <div className="onboarding-card">
             <Wordmark />
             <p className="muted">Loading your progress...</p>
             {authError ? <p className="bad">{authError}</p> : null}
+            {readOnlyPreview && authError && <button type="button" className="secondary" onClick={signOut}>Sign out</button>}
           </div>
         </div>
       ) : null}
@@ -13673,8 +13590,8 @@ function App() {
         <div className="onboarding-overlay">
           <div className="onboarding-card class-load-error">
             <Wordmark />
-            <h1>We couldn’t load your class</h1>
-            <p role="alert">Check your connection, then try again to return to this page.</p>
+            <h1>{missingPreviewClass ? 'No active class' : 'We couldn’t load your class'}</h1>
+            <p role="alert">{missingPreviewClass ? 'Use an existing account with an active class. Joining a class requires a database change.' : 'Check your connection, then try again to return to this page.'}</p>
             <button type="button" className="primary" disabled={classWorkspaceLoading}
               onClick={() => void refreshClassWorkspace()}>
               {classWorkspaceLoading ? 'Trying again…' : 'Try again'}
@@ -13684,7 +13601,7 @@ function App() {
         </div>
       )}
 
-      {authReady && currentUserId && stateHydrated && !classLookupFailed ? (
+      {!readOnlyPreview && authReady && currentUserId && stateHydrated && !classLookupFailed ? (
         <DuelInviteBanner
           currentUserId={currentUserId}
           onJoinRoom={(nextRoomId) => {
@@ -13707,11 +13624,13 @@ function App() {
             }}
           >
             <div className="account-title">
-              <h1>Welcome back</h1>
-              <p>Sign in to continue studying with your class.</p>
+              <h1>{readOnlyPreview ? 'Your account preview' : 'Welcome back'}</h1>
+              <p>{readOnlyPreview ? 'Read real data from 180.academy. Changes here won’t be saved to your profile or class.' : 'Sign in to continue studying with your class.'}</p>
             </div>
-            <GoogleButton onClick={submitGoogle} disabled={authLoading} />
-            <span className="account-divider">or sign in with email</span>
+            {!readOnlyPreview && <>
+              <GoogleButton onClick={submitGoogle} disabled={authLoading} />
+              <span className="account-divider">or sign in with email</span>
+            </>}
             <label>
               Email
               <input
@@ -13721,14 +13640,24 @@ function App() {
               />
             </label>
             <PasswordField kind="signin" value={authPassword} onChange={setAuthPassword} />
-            <button type="submit" className="primary" disabled={authLoading}>
-              {authLoading ? 'Signing in…' : 'Sign in'}
+            {readOnlyPreview && (
+              <label className="preview-consent">
+                <input type="checkbox" checked={sessionAccepted} onChange={event => setSessionAccepted(event.target.checked)} required />
+                <span>I understand that Supabase Auth creates a session and records my sign-in.</span>
+              </label>
+            )}
+            <button type="submit" className="primary" disabled={authLoading || (readOnlyPreview && !sessionAccepted)}>
+              {authLoading ? 'Signing in…' : readOnlyPreview ? 'Sign in to preview' : 'Sign in'}
             </button>
-
-            <p className="muted tiny">New to LEO Study? <Link to="/signup">Create an account</Link></p>
-            <div className="auth-class-actions">
-              <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
-            </div>
+            {readOnlyPreview ? (
+              <a className="preview-switch" href={demoOrigin + '/signin'}>Use sample data instead</a>
+            ) : <>
+              <p className="muted tiny">New to LEO Study? <Link to="/signup">Create an account</Link></p>
+              <div className="auth-class-actions">
+                <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
+              </div>
+            </>}
+            {localDesignPreview && <a className="preview-switch" href="/logos?return=/signin">Compare site logos</a>}
             {authError ? <p role="alert" className="bad">{authError}</p> : null}
             {authSuccess ? <p className="good">{authSuccess}</p> : null}
           </form>
@@ -14042,7 +13971,7 @@ function App() {
         </AccountFrame>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated && !classLookupFailed ? (
+      {authReady && currentUserId && stateHydrated && !classLookupFailed && (!readOnlyPreview || activeClassId) ? (
         <>
         {!needsProfileSetup && !showWelcomeProfile && appBannerSettings.enabled && appBannerSettings.message ? (
           <section
@@ -14118,6 +14047,9 @@ function App() {
               navigateToTab('library')
             }}
           >
+            {readOnlyPreview ? (
+              <button type="button" className="account-read-trigger" onClick={() => setPreviewInfo(true)} aria-haspopup="dialog">Read-only</button>
+            ) : (
             <div className="studio-presence" ref={onlineStudyPanelRef}>
               <button className="studio-online" onClick={handleOnlineStudyPanelToggle}
                 aria-expanded={onlineStudyPanelOpen} aria-controls="online-study-panel"
@@ -14175,12 +14107,14 @@ function App() {
                 </div>
               ) : null}
             </div>
+            )}
 
             {profile ? (
               <div className="studio-profile" ref={profileMenuRef}>
                 <button className="studio-face" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((value) => !value)} aria-label="Open profile menu">
-                  <span className={`avatar-decoration-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
+                  <span className="avatar-decoration-wrap nav-avatar">
                     <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={activeProfileName} className="studio-avatar" onError={handleAvatarImageError} />
+                    <RankFrame rankKey={selectedProfileDecoration.key} />
                   </span>
                   <StudioIcon name="down" />
                 </button>
@@ -14193,23 +14127,25 @@ function App() {
                       <small>{tierLabel[activeProfileTier]} · Level {currentUserLevelProfile.level}</small>
                       {activeClass && <small>{formatClassWorkspaceLabel(activeClass)}</small>}
                     <span className="taskbar-xp-meta">
-                      <span>{currentUserLevelProfile.currentLevelXp.toLocaleString()} / {currentUserLevelProfile.nextLevelXp.toLocaleString()} XP</span>
-                      <span>{currentUserLevelProfile.progressPercent}%</span>
+                      <span>{currentUserLevelProfile.level >= maxLevel ? 'Maximum level' :
+                        currentUserLevelProfile.currentLevelXp.toLocaleString() + ' / ' + currentUserLevelProfile.nextLevelXp.toLocaleString() + ' XP'}</span>
+                      <span>{menuProgress}%</span>
                     </span>
                     <span
                       ref={taskbarXpBarRef}
-                      className={`taskbar-xp-track ${xpGainFeedback?.mode === 'bar' ? 'is-gaining' : ''} ${xpGainFeedback?.leveledUp ? 'leveled-up' : ''}`}
-                      aria-label={`Level ${currentUserLevelProfile.level} progress ${currentUserLevelProfile.progressPercent}%`}
+                      className={`taskbar-xp-track ${xpGainFeedback?.mode === 'bar' ? 'is-gaining' : ''} ${xpGainFeedback && xpGainFeedback.level > xpGainFeedback.fromLevel ? 'leveled-up' : ''}`}
+                      aria-label={`Level ${currentUserLevelProfile.level} progress ${menuProgress}%`}
                     >
-                      <span className="taskbar-xp-fill" style={{ width: `${currentUserLevelProfile.progressPercent}%` }} />
+                      <span className="taskbar-xp-fill" style={{ width: menuProgress + '%' }} />
                       {xpGainFeedback?.mode === 'bar' ? (
                         <span className="taskbar-xp-pop" key={`xp-pop-${xpGainFeedback.id}`}>
-                          {xpGainFeedback.leveledUp ? 'Level up!' : `+${xpGainFeedback.amount.toLocaleString()} XP`}
+                          +{xpGainFeedback.amount.toLocaleString()} XP
                         </span>
                       ) : null}
                     </span>
                     </div>
                     <button onClick={() => openDestination('/profile')}><StudioIcon name="settings" />Settings</button>
+                    <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('progression') }}><StudioIcon name="leaderboard" />Level &amp; rewards</button>
                     <button onClick={() => openDestination('/stats')}><StudioIcon name="stats" />My stats</button>
                     <button onClick={() => openDestination('/chat')}><StudioIcon name="chat" />Class chat</button>
                     {canModerateActiveClass && <button onClick={() => openDestination('/classes/admin')}><StudioIcon name="class" />Class admin</button>}
@@ -14217,8 +14153,11 @@ function App() {
                     <button onClick={() => { setProfileMenuOpen(false); void toggleDisplayMode() }}>
                       <StudioIcon name="theme" />{isUiLightMode ? 'Switch to dark mode' : 'Switch to light mode'}
                     </button>
-                    <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}><StudioIcon name="report" />Report a bug</button>
-                    <button onClick={() => openDestination('/support')}><StudioIcon name="support" />Support</button>
+                    {localDesignPreview && <button onClick={() => window.location.assign('/logos?return=/profile')}><StudioIcon name="theme" />Compare logos</button>}
+                    {!readOnlyPreview && <>
+                      <button onClick={() => { setProfileMenuOpen(false); openSettingsTab('bug_report') }}><StudioIcon name="report" />Report a bug</button>
+                      <button onClick={() => openDestination('/support')}><StudioIcon name="support" />Support</button>
+                    </>}
                     <button onClick={signOut}><StudioIcon name="logout" />Sign out</button>
                   </div>
                 )}
@@ -16638,18 +16577,13 @@ function App() {
               <div className="settings-panel" key={settingsTab}>
               {settingsTab === 'profile' ? (
                 <div className="settings-section-card profile-form">
-                  <div className="identity-preview">
-                  <div className={`avatar-frame avatar-decoration-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
-                    <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={profile.username} className="avatar" onError={handleAvatarImageError} />
-                    {renderAvatarDecoration(currentUserLevelProfile, profileDetails.profileDecorationKey)}
-                  </div>
-                  <div className="profile-level-preview">
-                    <strong>{profileDisplayName}</strong>
-                    {renderLevelBadge(currentUserLevelProfile)}
-                    <span>{currentUserLevelProfile.totalXp.toLocaleString()} XP • {selectedProfileDecoration.title}</span>
-                  </div>
-                  {isOwner ? <p className="owner-pill">Owner</p> : null}
-                  </div>
+                  <ProfilePrint identity={identity} decoration={selectedProfileDecoration}>
+                    <span>Level {currentUserLevelProfile.level} <i /> {currentUserLevelProfile.totalXp.toLocaleString()} XP</span>
+                    {isOwner && <span>Owner</span>}
+                  </ProfilePrint>
+                  <button type="button" className="print-action" onClick={() => setSettingsTab('progression')}>
+                    {selectedProfileDecoration.title} <StudioIcon name="right" /> Change badge and banner
+                  </button>
                   <label>
                     Username
                     <input
@@ -16736,7 +16670,7 @@ function App() {
                     </div>
                   ) : null}
                   <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
-                    Save profile
+                    {readOnlyPreview ? 'Apply to preview' : 'Save profile'}
                   </button>
                   {authSuccess ? <p className="saved-pill">{authSuccess}</p> : null}
                   {authError ? <p className="bad">{authError}</p> : null}
@@ -16744,42 +16678,17 @@ function App() {
               ) : null}
 
               {settingsTab === 'progression' ? (
-                <div className="settings-section-card progression-card">
-                  <div className="progression-hero">
-                    <div className={`avatar-frame progression-avatar avatar-decoration-wrap level-halo-frame ${currentUserLevelProfile.haloClass}`}>
-                      <img src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)} alt={profile.username} className="avatar" onError={handleAvatarImageError} />
-                      {renderAvatarDecoration(currentUserLevelProfile, profileDetails.profileDecorationKey)}
-                    </div>
-                    <div>
-                      <p className="eyebrow">Progression</p>
-                      <h3>Level {currentUserLevelProfile.level} • {currentUserLevelProfile.tierName}</h3>
-                      <p className="muted">{currentUserLevelProfile.totalXp.toLocaleString()} XP earned from study time, mastered codes, games, high scores, 1v1s, score bonuses, streaks, and leaderboard bonuses.</p>
-                    </div>
-                  </div>
-                  <div className="level-progress-bar" aria-label={`Level progress ${currentUserLevelProfile.progressPercent}%`}>
-                    <span style={{ width: `${currentUserLevelProfile.progressPercent}%` }} />
-                  </div>
-                  <div className="level-progress-copy">
-                    <span>{currentUserLevelProfile.currentLevelXp.toLocaleString()} / {currentUserLevelProfile.nextLevelXp.toLocaleString()} XP to Level {currentUserLevelProfile.level + 1}</span>
-                    {currentUserLevelProfile.nextReward ? <span>Next: {currentUserLevelProfile.nextReward.title} at Lv {currentUserLevelProfile.nextReward.unlockLevel}</span> : <span>All planned rewards unlocked.</span>}
-                  </div>
-                  <div className="study-guide-stats progression-achievement-stats">
-                    <div className="study-guide-stat-pill">
-                      <small>Bonus XP</small>
-                      <strong>{profileDetails.stats.achievementXp.toLocaleString()}</strong>
-                    </div>
-                    <div className="study-guide-stat-pill">
-                      <small>Perfect scores</small>
-                      <strong>{profileDetails.stats.achievementCounts.perfectScores}</strong>
-                    </div>
-                    <div className="study-guide-stat-pill">
-                      <small>90%+ scores</small>
-                      <strong>{profileDetails.stats.achievementCounts.excellentScores}</strong>
-                    </div>
-                    <div className="study-guide-stat-pill">
-                      <small>1v1 bonuses</small>
-                      <strong>{(
-                        profileDetails.stats.achievementCounts.duelCompleted +
+                <Rewards
+                  identity={identity}
+                  profile={currentUserLevelProfile}
+                  selectedKey={profileDetails.profileDecorationKey}
+                  readOnly={readOnlyPreview}
+                  choose={key => setProfileDetails(previous => ({ ...previous, profileDecorationKey: key }))}
+                  achievements={[
+                    ['Bonus XP', profileDetails.stats.achievementXp],
+                    ['Perfect scores', profileDetails.stats.achievementCounts.perfectScores],
+                    ['90%+ scores', profileDetails.stats.achievementCounts.excellentScores],
+                    ['1v1 bonuses', profileDetails.stats.achievementCounts.duelCompleted +
                         profileDetails.stats.achievementCounts.duelWinnerBonus +
                         profileDetails.stats.achievementCounts.duelClutchMatches +
                         profileDetails.stats.achievementCounts.duelDominantWins +
@@ -16787,61 +16696,9 @@ function App() {
                         profileDetails.stats.achievementCounts.connect4Completed +
                         profileDetails.stats.achievementCounts.connect4Wins +
                         profileDetails.stats.achievementCounts.connect4Draws +
-                        profileDetails.stats.achievementCounts.connect4DeepGames
-                      ).toLocaleString()}</strong>
-                    </div>
-                  </div>
-                  <div className="profile-decoration-picker">
-                    <div className="profile-decoration-heading">
-                      <div>
-                        <h3>Avatar Decorations</h3>
-                        <p className="muted">Pick a full-profile decoration: hats, frames, auras, and animated high-level effects.</p>
-                      </div>
-                      <span className="level-badge level-badge-compact">{unlockedDecorationsForCurrentUser.length}/{profileDecorationCatalog.length} unlocked</span>
-                    </div>
-                    <div className="profile-decoration-grid">
-                      {profileDecorationCatalog.map((decoration) => {
-                        const unlocked = decoration.unlockLevel <= currentUserLevelProfile.level
-                        const active = profileDetails.profileDecorationKey === decoration.key
-                        const previewDecoration = decoration.key === 'auto' ? getEffectiveProfileDecoration(currentUserLevelProfile, 'auto') : decoration
-                        return (
-                          <button
-                            key={decoration.key}
-                            type="button"
-                            className={`profile-decoration-card ${active ? 'active' : ''} ${unlocked ? 'unlocked' : 'locked'}`}
-                            onClick={() => {
-                              if (!unlocked) return
-                              setProfileDetails((previous) => ({ ...previous, profileDecorationKey: decoration.key }))
-                            }}
-                            disabled={!unlocked}
-                          >
-                            <span className="profile-decoration-preview avatar-decoration-wrap">
-                              <span className="profile-decoration-preview-face" aria-hidden>
-                                <img
-                                  src={avatarFor(profileAvatarPreviewUrl || profile.avatarUrl)}
-                                  alt=""
-                                  className="profile-decoration-preview-avatar"
-                                  loading="lazy"
-                                  decoding="async"
-                                  onError={handleAvatarImageError}
-                                />
-                              </span>
-                              {renderDecorationLayer(previewDecoration)}
-                            </span>
-                            <span className="profile-decoration-copy">
-                              <strong>{decoration.title}</strong>
-                              <small>{decoration.tone} • Lv {decoration.unlockLevel}</small>
-                              <span>{unlocked ? decoration.description : `Unlocks at Level ${decoration.unlockLevel}`}</span>
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
-                      Save Decoration
-                    </button>
-                  </div>
-                </div>
+                        profileDetails.stats.achievementCounts.connect4DeepGames],
+                  ]}
+                />
               ) : null}
 
               {settingsTab === 'customization' ? (
@@ -17035,7 +16892,7 @@ function App() {
                   {!canUseThemes ? <p className="muted">Themes are preview-only. Upgrade to $5 Supporter+ to apply them.</p> : null}
                   <p className="muted">Current theme: {selectedTheme.name}</p>
                   <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
-                    Save Customization
+                    {readOnlyPreview ? 'Apply to preview' : 'Save Customization'}
                   </button>
                   {authSuccess ? <p className="saved-pill">{authSuccess}</p> : null}
                   {authError ? <p className="bad">{authError}</p> : null}
@@ -18074,7 +17931,7 @@ function App() {
             setSelectedLeaderboardIsTop(false)
           }}
         >
-          <div className={`card profile-modal-card ${selectedLeaderboardThemeCardClass} ${avatarDecorationEffectClass(selectedLeaderboardLevelProfile, selectedLeaderboardEntry.profileDecorationKey)}`} onClick={(event) => event.stopPropagation()}>
+          <div className={`card profile-modal-card ${selectedLeaderboardThemeCardClass}`} onClick={(event) => event.stopPropagation()}>
             <div className="quiz-top">
               <h3>Player Profile</h3>
               <button
@@ -18087,12 +17944,14 @@ function App() {
                 Close
               </button>
             </div>
-            <div className="leader-player">
+            <div className="leader-player member-print">
+              <RankBanner rankKey={selectedPrint?.key} />
               <span className="leader-avatar-wrap">
                 {selectedLeaderboardIsTop ? <span className="leader-crown leader-crown-modal" aria-label="Top Player"><StudioIcon name="leaderboard" /></span> : null}
                 <span className={`${leaderAvatarFrameClass(selectedLeaderboardEntry.userId, 'modal-avatar')} avatar-decoration-wrap`}>
-                  <img src={avatarFor(selectedLeaderboardEntry.avatarUrl)} alt={selectedLeaderboardEntry.playerName} className="leader-avatar" loading="lazy" decoding="async" onError={handleAvatarImageError} />
-                  {renderAvatarDecoration(selectedLeaderboardLevelProfile, selectedLeaderboardEntry.profileDecorationKey)}
+                  <img src={selectedSelf ? identity.avatar : avatarFor(selectedLeaderboardEntry.avatarUrl)} alt={selectedLeaderboardEntry.playerName} className="leader-avatar" loading="lazy" decoding="async" onError={handleAvatarImageError} />
+                  <RankFrame rankKey={selectedPrint?.key} />
+                  {selectedPrint && <RankMedal rankKey={selectedPrint.key} className="print-emblem" />}
                 </span>
               </span>
               <div className="leader-profile-head">
@@ -18106,7 +17965,12 @@ function App() {
                 </div>
                 <div className="leader-profile-pills">
                   <p className="leader-theme-pill">Tier: {tierLabel[selectedLeaderboardEntry.supporterTier]}</p>
-                  {selectedLeaderboardLevelProfile ? renderLevelBadge(selectedLeaderboardLevelProfile, true) : null}
+                  {selectedLeaderboardLevelProfile && (
+                    <span className="member-level">
+                      Level {selectedLeaderboardLevelProfile.level}
+                      {selectedPrint && selectedPrint.key !== 'none' && ' · ' + selectedPrint.title}
+                    </span>
+                  )}
                   {selectedLeaderboardEntry.isOwner ? <p className="owner-pill owner-pill-inline">Owner</p> : null}
                 </div>
               </div>
@@ -18208,20 +18072,7 @@ function App() {
         </div>
       ) : null}
 
-      {xpGainFeedback?.mode === 'toast' ? (
-        <div className="xp-gain-toast" key={`xp-toast-${xpGainFeedback.id}`} aria-live="polite">
-          <div className="xp-gain-toast-head">
-            <span>{xpGainFeedback.leveledUp ? `Level ${xpGainFeedback.level}!` : `+${xpGainFeedback.amount.toLocaleString()} XP`}</span>
-            <strong>{xpGainFeedback.progressPercent}%</strong>
-          </div>
-          <div className="xp-gain-toast-track">
-            <span style={{ width: `${xpGainFeedback.progressPercent}%` }} />
-          </div>
-          <p>
-            {xpGainFeedback.currentLevelXp.toLocaleString()} / {xpGainFeedback.nextLevelXp.toLocaleString()} XP to Level {xpGainFeedback.level + 1}
-          </p>
-        </div>
-      ) : null}
+      {xpGainFeedback?.mode === 'toast' && <EarnedReward key={xpGainFeedback.id} gain={xpGainFeedback} toast />}
 
       {showMatchSetupModal ? (
         <StudioOverlay title="Matching settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowMatchSetupModal(false)}>
@@ -18328,7 +18179,7 @@ function App() {
         </StudioOverlay>
       ) : null}
 
-      {authReady && currentUserId && stateHydrated && !classLookupFailed && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
+      {authReady && currentUserId && stateHydrated && !classLookupFailed && (!readOnlyPreview || activeClassId) && !needsProfileSetup && !showWelcomeProfile && !isChatPage && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <GlobalChatWidget
           currentUserId={currentUserId}
           currentUsername={profileDisplayName || 'You'}

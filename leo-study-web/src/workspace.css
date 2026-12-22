@@ -317,25 +317,6 @@
   gap: 20px 24px;
 }
 .preferences .profile-form > :not(label:nth-of-type(1),label:nth-of-type(2)) { grid-column: 1/-1; }
-.identity-preview {
-  display: flex;
-  align-items: center;
-  gap: 34px;
-  padding: 9px 14px 29px;
-  border-bottom: 1px solid var(--s-line);
-}
-.identity-preview .avatar-frame { width: 70px; height: 70px; flex: none; }
-.identity-preview .avatar { width: 100%; height: 100%; object-fit: cover; }
-.identity-preview .profile-level-preview {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  font-size: .87rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.identity-preview strong { font-size: 1.24rem; color: var(--s-ink); letter-spacing: -.02em; font-weight: 560; }
-.preferences .level-badge { box-shadow: none; }
 .preferences .profile-form label.assisted-learning-toggle, .preferences .settings-section-card label:has(input[type=checkbox]) {
   display: flex;
   gap: 10px;
@@ -343,14 +324,14 @@
 }
 .preferences input[type=checkbox] { accent-color: var(--s-primary); width: 18px; height: 18px; }
 .preferences .assisted-learning-inline { background: none; border: none; width: fit-content; padding: 0; }
-.preferences .settings-section-card :is(.theme-card,.tier-upgrade-card,.profile-decoration-option,.content-editor-form,.content-editor-list-wrap,.agency-code-panel,.settings-feature-toggle-card,.app-banner-editor,.progression-hero) {
+.preferences .settings-section-card :is(.theme-card,.tier-upgrade-card,.content-editor-form,.content-editor-list-wrap,.agency-code-panel,.settings-feature-toggle-card,.app-banner-editor) {
   border-color: var(--s-line);
   color: var(--s-ink);
   background: var(--s-raised);
   box-shadow: none;
   min-width: 0;
 }
-.preferences .settings-section-card :is(.theme-card.active,.profile-decoration-option.active) { border-color: var(--s-accent); }
+.preferences .settings-section-card .theme-card.active { border-color: var(--s-accent); }
 @media(max-width: 990px) {
   .preferences-nav { display: none; }
   .preferences select.preferences-picker {
@@ -367,10 +348,7 @@
 }
 @media(max-width: 690px) {
   .preferences .profile-form { grid-template-columns: minmax(0,1fr); gap: 17px; }
-  .identity-preview { gap: 24px; padding: 6px 8px 24px; flex-wrap: wrap; }
-  .identity-preview .avatar-frame { width: 58px; height: 58px; }
   .preferences .profile-form > .primary { width: 100%; }
-  .identity-preview .profile-level-preview { flex: 1 1 140px; }
 }
 
 /* Rankings. The score list stays first when the two columns stack. */

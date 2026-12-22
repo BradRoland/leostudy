@@ -1,0 +1,290 @@
+.rewards, .reward-gallery { display: grid; gap: 24px; grid-template-columns: minmax(0,1fr); }
+.rewards { font-variant-numeric: tabular-nums; color: var(--s-ink); }
+.rewards-overview, .app-shell .collection-item, .reward-detail, .account-read-dialog > section {
+  border: 1px solid var(--s-frame);
+  background: var(--s-panel);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.profile-print, .member-print {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.7vw, 32px);
+  min-width: 0;
+  min-height: 140px;
+  padding: 28px clamp(26px, 4vw, 48px);
+  border-radius: 15px;
+  background: #0d1421;
+  color: #fff;
+}
+.profile-print > .rank-art-banner, .member-print > .rank-art-banner { z-index: -1; }
+.profile-print > .rank-art-banner > svg {
+  width: 78%;
+  margin-left: auto;
+  mask-image: linear-gradient(to right, transparent 11%, black 62%);
+}
+.rewards-overview .profile-print { border-radius: 0; min-height: 155px; }
+.print-face { flex: none; position: relative; width: 78px; height: 78px; }
+.print-face > img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; display: block; }
+.rank-medal { display: block; pointer-events: none; position: relative; width: 65px; height: 60px; flex: none; filter: drop-shadow(0 2px 4px #07102338); }
+.print-emblem { position: absolute; bottom: -11%; right: -18%; z-index: 3; width: 52%; height: 52%; filter: drop-shadow(0 2px 3px #050716b3); }
+.print-name { min-width: 0; display: grid; gap: 6px; max-width: 58%; text-shadow: 0 1px 5px #0007; }
+.app-shell .print-name > strong { color: #fff; font-size: clamp(1.2rem, 2.5vw, 1.8rem); font-weight: 610; line-height: 1.15; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.app-shell .print-name > span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #e3e9fb; font-size: .92rem; font-weight: 480; line-height: 1.3; }
+.print-name i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+.app-shell .profile-form .print-action { align-items: center; display: flex; gap: 8px; color: var(--s-accent); background: transparent; padding: 0; width: fit-content; font-weight: 520; font-size: .93rem; }
+.print-action .studio-icon { width: 17px; }
+.rewards-progress { display: grid; grid-template-columns: 1fr minmax(258px,.65fr); gap: 5%; align-items: center; padding: 22px clamp(20px,3.1vw,36px); }
+.rewards-progress > div > span, .reward-range span { color: var(--s-muted); font-size: .85rem; }
+.reward-range { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rewards b { font-weight: 570; letter-spacing: -.014em; }
+:is(.rewards, .reward-dialog, .earned-reward) progress {
+  display: block; height: 7px; width: 100%; border: 0; border-radius: 99px; margin: 11px 0 7px; overflow: hidden;
+  background: var(--s-frame); color: var(--s-mint); accent-color: var(--s-mint); appearance: none;
+}
+:is(.rewards, .reward-dialog, .earned-reward) progress::-webkit-progress-bar { background: transparent; }
+:is(.rewards, .reward-dialog, .earned-reward) progress::-webkit-progress-value { background: var(--s-mint); border-radius: 99px; }
+:is(.rewards, .reward-dialog, .earned-reward) progress::-moz-progress-bar { background: var(--s-mint); border-radius: 99px; }
+.earned-reward {
+  display: flex; gap: 12px; align-items: center; min-width: 0; margin: 10px 0; padding: 16px;
+  color: var(--s-ink); background: var(--s-panel); border-radius: 16px; border: 1px solid var(--s-line);
+  text-align: left; font-variant-numeric: tabular-nums;
+}
+.earned-reward-info { flex: 1; min-width: 0; }
+.earned-reward .reward-range span { flex: none; }
+.earned-reward .rank-medal { width: clamp(40px,18%,66px); height: auto; }
+.earned-reward .reward-range b { font-size: .96rem; letter-spacing: -.014em; font-weight: 590; line-height: 1.25; }
+.earned-reward-info > span { display: block; color: var(--s-muted); font-size: .81rem; line-height: 1.45; }
+.earned-reward progress { margin: 9px 0; }
+.xp-gain-toast {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 58;
+  width: min(380px, calc(100vw - 28px)); transform: translateX(-50%); margin: 0;
+  pointer-events: none; box-shadow: 0 8px 32px #060b1640;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduced-effects) .xp-gain-toast { animation: xp-toast-rise 2.75s ease forwards; }
+  .app-shell:not(.reduced-effects) .earned-reward.session-xp-reward-card { animation: session-xp-card-in .32s ease; }
+}
+.app-shell .next-reward {
+  padding: 5px 10px; display: flex; align-items: center; text-align: left; color: var(--s-ink);
+  border: 0; background: transparent; border-radius: 10px; gap: 14px;
+}
+.app-shell button.next-reward:hover { background: var(--s-hover); }
+.next-reward > .studio-icon { margin-left: auto; color: var(--s-muted); }
+.next-reward .rank-medal { width: 56px; height: 54px; }
+.next-reward > span { display: grid; gap: 1px; }
+.next-reward small { color: var(--s-muted); font-size: .82rem; }
+.next-reward b { color: var(--s-ink); font-size: 1.08rem; }
+.reward-record { border-top: 1px solid var(--s-line); padding: 0 clamp(20px,3.1vw,36px); }
+.reward-record summary {
+  cursor: pointer; font-weight: 515; font-size: .92rem; list-style: none; min-height: 50px;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+}
+.reward-record summary::-webkit-details-marker { display: none; }
+.reward-record[open] .studio-icon { transform: rotate(180deg); }
+.reward-record dl { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin: 8px 0 16px; }
+.reward-record dt, .reward-record p { font-size: .87rem; color: var(--s-muted); }
+.reward-record dd { margin: 4px 0 0; font-size: 1.4rem; font-weight: 550; }
+.reward-record p { margin: 0 0 20px; line-height: 1.48; }
+.reward-gallery { gap: 16px; padding-top: 2px; }
+.reward-head, .reward-tools { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.reward-head h2 { display: flex; align-items: baseline; gap: 12px; font-size: 1.38rem; }
+.reward-head h2 span { font-size: .92rem; color: var(--s-muted); font-weight: 480; letter-spacing: 0; }
+.reward-filters, .reward-tools > div { display: flex; align-items: center; gap: 4px; }
+.reward-filters { padding: 4px; background: var(--s-panel); border: 1px solid var(--s-line); border-radius: 12px; }
+.app-shell :is(.reward-filters, .reward-tools) button {
+  color: var(--s-muted); background: transparent; padding: 8px 14px; min-height: 34px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; font-size: .89rem; font-weight: 500; border-radius: 8px;
+}
+.app-shell .reward-filters button[aria-pressed=true] { background: var(--s-raised); color: var(--s-ink); box-shadow: 0 1px 4px #0001; }
+.app-shell .reward-tools button[aria-pressed=true] { background: var(--s-tint); color: var(--s-accent); }
+.app-shell :is(.reward-filters, .reward-tools) button:hover { color: var(--s-ink); background: var(--s-hover); }
+.reward-tools .studio-icon, .collection-caption .studio-icon { width: 15px; height: 15px; stroke-width: 2; }
+.reward-wearing { color: var(--s-muted); font-size: .94rem; }
+.reward-wearing b { color: var(--s-ink); padding-left: 4px; }
+.reward-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.app-shell button.collection-item {
+  padding: 0; display: grid; grid-template-columns: minmax(0,1fr); text-align: left;
+  color: var(--s-ink); border-radius: 15px; font-size: 1rem; min-width: 0;
+  box-shadow: none; transition: border-color .23s, background-color .23s;
+}
+.app-shell .collection-item[data-equipped=true] { border-color: var(--s-accent); box-shadow: 0 0 0 1px var(--s-accent); }
+.app-shell .collection-item:hover { background: var(--s-raised); border-color: var(--s-accent); }
+.collection-art { position: relative; display: flex; align-items: center; height: clamp(98px,10vw,122px); padding-left: 6.8%; overflow: hidden; }
+.collection-art .rank-medal { width: 34%; height: 71%; filter: drop-shadow(0 5px 10px #0006); }
+.collection-art .rank-medal:is([data-rank="10"],[data-rank="11"],[data-rank="12"],[data-rank="13"],[data-rank="14"],[data-rank="15"]) { width: 42%; margin-left: -4%; height: 80%; }
+.collection-caption {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 14px 16px; line-height: 1.35;
+}
+.collection-caption span { font-size: .83rem; color: var(--s-muted); display: flex; gap: 5px; align-items: center; font-weight: 500; }
+.collection-item[data-equipped=true] .collection-caption span { color: var(--s-accent); }
+.reward-quiet { color: var(--s-muted); font-size: .9rem; }
+.reward-detail, .account-read-dialog > section { width: min(100%,500px); color: var(--s-ink); padding: 18px 22px 22px; display: grid; gap: 14px; }
+.reward-detail :is(h2,p), .account-read-dialog :is(h2,p) { margin: 0; }
+.account-read-dialog p, .detail-emblem p { font-size: .94rem; color: var(--s-muted); line-height: 1.5; }
+.reward-detail header, .reward-detail footer {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--s-muted); font-size: .87rem; font-weight: 500;
+}
+.app-shell .reward-detail button[aria-label] {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; padding: 0; color: var(--s-ink);
+  border: 1px solid var(--s-frame); background: transparent;
+}
+.app-shell .reward-detail header button[aria-label] { border: 0; }
+.app-shell .reward-detail button[aria-label]:hover { background: var(--s-hover); }
+.reward-detail .profile-print { min-height: 144px; padding: 26px; gap: 20px; }
+.reward-detail .print-face { width: 64px; height: 64px; }
+.reward-detail .print-name > strong { font-size: 1.2rem; }
+.reward-detail .print-name > span { font-size: .85rem; }
+.detail-emblem { display: flex; gap: 18px; align-items: center; padding: 16px 0; }
+.detail-emblem h2 { font-size: 1.4rem; letter-spacing: -.03em; font-weight: 580; margin-bottom: 6px; }
+.detail-emblem .rank-medal { width: 26%; height: auto; max-height: 110px; }
+.detail-unlock { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; font-size: .88rem; color: var(--s-muted); }
+p.detail-unlock { justify-content: start; color: var(--s-mint); }
+.detail-unlock .studio-icon { width: 16px; height: 16px; }
+.detail-unlock span:first-child { display: inline-flex; align-items: center; gap: 5px; color: var(--s-ink); }
+.detail-unlock progress { margin-top: 2px; }
+.reward-detail footer { justify-content: start; gap: 9px; margin-top: 5px; }
+.reward-detail footer button:last-child { margin-left: auto; min-height: 44px; }
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) .collection-art > .rank-medal { transition: transform .42s var(--ease); }
+  .app-shell:not(.reduced-effects) button.collection-item:hover .rank-medal { transform: translateY(-2px) scale(1.06); }
+  .app-shell:not(.reduced-effects) :is(.detail-presentation,.reward-detail,.account-read-dialog > section) { animation: studio-appear .28s var(--ease); }
+}
+@media (max-width: 850px) {
+  .reward-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+}
+@media (max-width: 640px) {
+  .rewards-overview .profile-print, .profile-print, .reward-detail .profile-print { min-height: 120px; padding: 22px 20px; gap: 18px; }
+  .profile-print .print-face { width: 54px; height: 54px; }
+  .profile-print > .rank-art-banner > svg { width: 100%; mask-image: linear-gradient(to right, transparent 10%,#0006 50%, #000 100%); }
+  .profile-print .print-name > span { font-size: .81rem; gap: 6px; }
+  .rewards-progress { grid-template-columns: 1fr; padding: 16px 18px 0; gap: 10px; }
+  .app-shell .next-reward { padding: 9px 0; border-top: 1px solid var(--s-line); border-radius: 0; }
+  .next-reward .rank-medal { width: 44px; height: 44px; }
+  .next-reward b { font-size: .94rem; }
+  .reward-record dl { grid-template-columns: repeat(2,1fr); }
+  .reward-head, .reward-tools { align-items: stretch; flex-direction: column; gap: 10px; }
+  .reward-tools { flex-direction: row; align-items: center; }
+  .reward-wearing { display: none; }
+  .reward-gallery { gap: 10px; }
+  .reward-grid { gap: 10px; }
+  .reward-filters button { flex: 1; }
+  .reward-tools > div { width: 100%; justify-content: space-between; }
+  .app-shell :is(.reward-tools,.reward-filters) button { padding: 7px 10px; min-height: 36px; font-size: .85rem; }
+  .collection-art { height: clamp(80px,23vw,108px); padding-left: 4%; }
+  .collection-art .rank-medal { width: 49%; }
+  .collection-art .rank-medal[data-rank] { margin-left: 0; width: 48%; }
+  .collection-art .rank-art-banner > svg { mask-image: linear-gradient(to right, transparent 15%, #0007 44%, black 74%); }
+  .collection-caption { padding: 10px 11px; flex-flow: column; align-items: start; gap: 5px; }
+  .collection-caption b { font-size: .95rem; }
+  .collection-caption span { font-size: .81rem; }
+  .reward-detail { padding: 8px 14px 16px; gap: 9px; }
+  .reward-detail footer button:last-child { font-size: .87rem; padding: 8px 12px; }
+  .detail-emblem { gap: 13px; }
+}
+@media (max-width: 370px) {
+  .reward-detail .profile-print, .profile-form .profile-print { padding: 18px 16px; min-height: 104px; gap: 14px; }
+  .profile-print .print-face { width: 48px; height: 48px; }
+  .reward-detail footer { gap: 5px; }
+  .reward-detail footer button:last-child { padding-inline: 10px; }
+}
+
+
+/* The avatar box is the photo's diameter. Only the outer frame and badge overhang. */
+.app-shell .avatar-decoration-wrap:has(> .rank-art-frame) {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-shell .avatar-decoration-wrap > img, .app-shell .print-face > img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: cover;
+  clip-path: circle(50% at 50% 50%);
+  border-radius: 50%;
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print,
+.app-shell .global-chat-modal .profile-modal-header.member-print {
+  padding: 24px 26px;
+  gap: 22px;
+  min-height: 134px;
+  border: 0;
+  margin: 0;
+  flex-wrap: nowrap;
+  justify-content: start;
+  text-align: left;
+  overflow: hidden;
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print .leader-avatar-wrap {
+  width: auto; height: auto; flex: none; margin: 0;
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print .leader-avatar-frame {
+  width: 66px; height: 66px; padding: 0;
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print .leader-profile-head,
+.app-shell .studio-overlay .profile-modal-card > .member-print .onevone-profile-name-wrap { min-width: 0; display: grid; gap: 8px; }
+.member-print .rank-art-banner::after {
+  background: linear-gradient(90deg, #090d19a8, #090d197f 66%, transparent);
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print :is(.leader-profile-name-row,.leader-profile-pills) {
+  justify-content: start;
+  gap: 5px;
+}
+.app-shell .studio-overlay .profile-modal-card > .member-print .leader-profile-name:not(.tier-name-custom),
+.app-shell .global-chat-modal .member-print .profile-modal-info > h4 {
+  color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 4px #060913a8;
+  font-size: 1.18rem; letter-spacing: -.02em; overflow-wrap: anywhere; white-space: normal; line-height: 1.25;
+}
+.app-shell .member-print :is(.leader-theme-pill,.member-level,.global-chat-profile-level,.profile-modal-agency) {
+  display: inline-flex; align-items: center; gap: 4px; border-radius: 7px; font-size: .78rem; font-weight: 490;
+  background: #0d1122bf; padding: 4px 7px; border: 1px solid #ffffff29;
+  color: #f2f4ff !important; -webkit-text-fill-color: #f2f4ff !important;
+}
+.app-shell .studio-overlay .profile-modal-card > .onevone-profile-head.member-print { display: flex; }
+.app-shell .member-print .onevone-profile-identity { gap: 18px; flex: 1; min-width: 0; }
+.app-shell .member-print .secondary { background: #0d1122df; color: #fff; border: 1px solid #ffffff26; margin-left: auto; flex: none; }
+.app-shell .global-chat-initials { position: relative; overflow: visible; width: 100%; align-self: start; }
+.app-shell .leader-avatar-wrap .leader-crown-modal { top: -10px; left: 94%; color: #ffe2a1; }
+.app-shell .onevone-lobby-main .preview-practice { align-content: start; align-items: start; display: grid; gap: 20px; }
+.preview-practice a, .account-read-dialog a, .account-screen .account-form a.preview-switch {
+  text-decoration: none; color: var(--s-accent); font-size: .89rem; font-weight: 530;
+}
+.account-screen .account-form a.preview-switch { text-align: center; }
+.app-shell .studio-top button.account-read-trigger {
+  color: var(--s-mint); font-size: .82rem; font-weight: 580; padding: 7px 10px; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--s-mint) 33%, transparent); border-radius: 20px;
+}
+.app-shell .studio-top button.account-read-trigger:hover { background: var(--s-hover); }
+.app-shell .account-screen .account-form label.preview-consent {
+  display: flex; flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; margin-top: 2px;
+  color: var(--s-muted); font-weight: 440; line-height: 1.45; font-size: .89rem; text-align: left;
+}
+.app-shell .account-screen .account-form label.preview-consent input[type=checkbox] {
+  margin: 2px 0 0; width: 17px; min-width: 17px; height: 17px; min-height: 17px;
+  padding: 0; flex-shrink: 0; accent-color: var(--s-primary); cursor: pointer;
+}
+@media (max-width: 600px) {
+  .app-shell .studio-overlay .profile-modal-card > .member-print,
+  .app-shell .global-chat-modal .profile-modal-header.member-print { min-height: 119px; padding: 22px 16px; gap: 18px; }
+  .app-shell .studio-overlay .profile-modal-card > .member-print .leader-avatar-frame { width: 52px; height: 52px; }
+  .app-shell .studio-overlay .profile-modal-card .member-print .leader-profile-name { font-size: 1.04rem; }
+  .app-shell .studio-overlay .profile-modal-card > .onevone-profile-head.member-print { flex-wrap: wrap; }
+  .app-shell .member-print .onevone-profile-identity { min-width: min(100%, 210px); }
+  .app-shell .member-print .leader-profile-pills { flex-wrap: wrap; }
+  .app-shell .studio-top button.account-read-trigger { font-size: .76rem; padding: 6px 8px; }
+}
+@media (max-width: 360px) {
+  .app-shell .studio-top:has(.account-read-trigger) .studio-top-inner { gap: 3px; }
+  .app-shell .studio-top:has(.account-read-trigger) .studio-controls { gap: 6px; }
+  .app-shell .studio-top:has(.account-read-trigger) .leo-brand { font-size: 1rem; }
+}

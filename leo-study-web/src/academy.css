@@ -334,7 +334,7 @@
     transform-origin: left;
     animation: account-progress-in .42s var(--ease);
   }
-  .app-shell:not(.reduced-effects) .onboarding-overlay .leo-brand svg { animation: leo-pulse 1.2s ease-in-out infinite alternate; }
+  .app-shell:not(.reduced-effects) .onboarding-overlay .leo-brand img { animation: leo-pulse 1.2s ease-in-out infinite alternate; }
 }
 @keyframes leo-pulse { to { opacity: .55; transform: scale(.94); } }
 @keyframes account-title-in { from { opacity: .15; filter: blur(5px); transform: translateY(7px); } }
@@ -351,7 +351,7 @@
   max-width: 420px;
   color: var(--s-ink);
 }
-.app-shell .class-load-error .leo-brand svg { animation: none; }
+.app-shell .class-load-error .leo-brand img { animation: none; }
 .class-load-error h1 { font-size: 1.4rem; letter-spacing: -.03em; margin: 14px 0 0; }
 .class-load-error p { color: var(--s-muted); margin: 0 0 8px; }
 .class-load-error button { width: 100%; }

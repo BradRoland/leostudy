@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useCallback, type SyntheticEvent } from 'react'
 import { getEffectiveProfileDecorationForLevel } from '../lib/profileDecorationData'
+import { RankFrame, RankBanner } from './RankArt'
+import { RankMedal } from './RankMedal'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
-import { supabase } from '../lib/supabase'
+import { readOnlyPreview, supabase } from '../lib/supabase'
 import { StudioIcon } from './StudioIcon'
 
 function Smile() {
@@ -68,6 +70,7 @@ type UserProfileStats = {
 }
 
 type ChatLevelProfile = {
+  equippedKey?: string
   level: number
   tierName: string
   totalXp: number
@@ -110,6 +113,7 @@ function chatCacheScope(classId?: string) {
 }
 
 function readChatCache(scope: string) {
+  if (readOnlyPreview) return null
   if (typeof window === 'undefined') return null
   try {
     const raw = window.sessionStorage.getItem(`${CHAT_CACHE_KEY}:${scope}`)
@@ -132,6 +136,7 @@ function readChatCache(scope: string) {
 }
 
 function writeChatCache(scope: string, messages: PublicMessage[], reactions: MessageReactionMap) {
+  if (readOnlyPreview) return
   if (typeof window === 'undefined') return
   try {
     const payload = {
@@ -219,7 +224,7 @@ export function GlobalChatWidget({
   const isFullMode = mode === 'full'
   const messageTable = classId ? 'class_messages' : 'public_messages'
   const reactionTable = classId ? 'class_message_reactions' : 'public_message_reactions'
-  const cacheScope = chatCacheScope(classId)
+  const cacheScope = readOnlyPreview ? currentUserId + ':' + chatCacheScope(classId) : chatCacheScope(classId)
   const reportTable = classId ? 'class_message_reports' : 'public_message_reports'
   const canModerateMessages = Boolean(isOwner || canModerateClass)
   const [isOpen, setIsOpen] = useState(() => {
@@ -501,7 +506,7 @@ export function GlobalChatWidget({
 
   // Subscribe to realtime messages
   useEffect(() => {
-    if (!supabaseClient || subscribedRef.current) return
+    if (readOnlyPreview || !supabaseClient || subscribedRef.current) return
     subscribedRef.current = true
 
     const messageFilter = classId ? `class_id=eq.${classId}` : undefined
@@ -1103,6 +1108,9 @@ export function GlobalChatWidget({
                 <div key={msg.id} className={`global-chat-message ${own ? 'own' : ''} ${msg.is_deleted ? 'deleted' : ''}`}>
                   <span className="global-chat-initials" aria-hidden="true">
                     {system ? <StudioIcon name="update" /> : initials || '?'}
+                    {!system && userLevels?.[msg.user_id] && (
+                      <RankFrame rankKey={getEffectiveProfileDecorationForLevel(level.level, userLevels[msg.user_id].equippedKey).key} />
+                    )}
                   </span>
                   <div className="global-chat-content">
                     <div className="global-chat-message-header">
@@ -1131,7 +1139,7 @@ export function GlobalChatWidget({
                               onMouseLeave={() => hideReactionHover(msg.id, emoji)}
                               onFocus={event => showReactionHover(event, msg.id, emoji, users)}
                               onBlur={() => hideReactionHover(msg.id, emoji)}
-                              onClick={() => void toggleReaction(msg.id, emoji)}
+                              aria-disabled={readOnlyPreview} onClick={() => { if (!readOnlyPreview) void toggleReaction(msg.id, emoji) }}
                             >
                               <span>{emoji}</span> {users.length}
                             </button>
@@ -1140,7 +1148,7 @@ export function GlobalChatWidget({
                       </div>
                     )}
                   </div>
-                  {!msg.is_deleted && (
+                  {!readOnlyPreview && !msg.is_deleted && (
                     <div className="global-chat-tools">
                       <button type="button" className="global-chat-reaction-add" aria-label="Add reaction" title="Add reaction"
                         aria-expanded={reactionPicker === msg.id}
@@ -1205,7 +1213,7 @@ export function GlobalChatWidget({
                 New messages <StudioIcon name="down" />
               </button>
             )}
-            {isAuthenticated ? (
+            {readOnlyPreview ? <span>Read-only · Messages and reactions are off</span> : isAuthenticated ? (
               <>
                 <button className="global-chat-insert" type="button" aria-label="Insert emoji" aria-expanded={emojiOpen}
                   onClick={() => {
@@ -1282,7 +1290,8 @@ export function GlobalChatWidget({
             </div>
           ) : (
           <div className="global-chat-modal profile-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="profile-modal-header">
+            <div className="profile-modal-header member-print">
+              <RankBanner rankKey={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey).key} />
 	              <div className={`profile-modal-avatar avatar-decoration-wrap level-halo-frame ${selectedProfile.haloClass}`}>
 	                {selectedProfile.avatarUrl ? (
                   <img src={selectedProfile.avatarUrl} alt={selectedProfile.username} />
@@ -1291,9 +1300,8 @@ export function GlobalChatWidget({
                     {selectedProfile.username.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <ProfileAvatarDecoration
-                  decoration={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey)}
-                />
+                <ProfileAvatarDecoration decoration={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey)} />
+                <RankMedal rankKey={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey).key} className="print-emblem" />
               </div>
 	              <div className="profile-modal-info">
 	                <h4>{selectedProfile.username}</h4>

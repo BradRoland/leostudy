@@ -1,23 +1,11 @@
+import { BrandMark } from './BrandMarks'
 import { SignalField } from './SignalField'
 import { useId, useState, type ReactNode } from 'react'
 
 export function Wordmark() {
-  const mark = useId()
   return (
     <span className="leo-brand">
-      <svg viewBox="0 0 36 40" width="32" height="36" aria-hidden="true">
-        <defs>
-          <linearGradient id={mark} x1="0%" x2="85%" y1="8%" y2="100%">
-            <stop stopColor="#66f1dc" />
-            <stop offset=".54" stopColor="#77c2ff" />
-            <stop offset="1" stopColor="#a091ff" />
-          </linearGradient>
-        </defs>
-        <g fill={`url(#${mark})`}>
-          <path d="M18 1 34 8v11c0 8.5-6.3 15-16 20C8.3 34 2 27.5 2 19V8Zm0 4.8L6.2 10.9V19c0 6 4.4 11 11.8 15.2C25.4 30 29.8 25 29.8 19v-8.1Z" fillRule="evenodd" />
-          <path d="m9 14 9-4.2 9 4.2v4.7l-9-4.2-9 4.2Zm.3 8.4 8.7-4.2 8.7 4.2-2.4 3.5-6.3-3-6.3 3Z" />
-        </g>
-      </svg>
+      <BrandMark />
       <span>LEO <span>Study</span></span>
     </span>
   )

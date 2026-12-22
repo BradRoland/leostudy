@@ -6,8 +6,10 @@ import { loadLocalContentBundle, type ContentBankItem } from '../content'
 import { getDuelBlasterMotionSpeedBounds, normalizeDuelBlasterVelocity } from '../lib/blasterMotion'
 import { applyConnect4Move, chooseConnect4BotMove, connect4Columns, connect4Rows, createConnect4State, findConnect4WinningCells, normalizeConnect4State, type Connect4Cell, type Connect4Player, type Connect4State } from '../lib/connect4'
 import { getEffectiveProfileDecorationForLevel } from '../lib/profileDecorationData'
+import { RankBanner } from './RankArt'
+import { RankMedal } from './RankMedal'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
-import { supabase } from '../lib/supabase'
+import { demoOrigin, readOnlyPreview, supabase } from '../lib/supabase'
 import { ActivityIcon } from './ActivityMenu'
 import './DuelSession.css'
 
@@ -2140,6 +2142,7 @@ export function OneVsOnePanel(props: {
   }, [activeDuelClassId, currentUserId, duelStatsMode, isSignedIn])
 
   const loadPublicRooms = useCallback(async () => {
+    if (readOnlyPreview) return
     if (!supabase || !isSignedIn) return
     const { data, error: rpcError } = await supabase.rpc('list_public_1v1_rooms')
     if (rpcError) {
@@ -2183,6 +2186,7 @@ export function OneVsOnePanel(props: {
   }, [connect4Enabled, isSignedIn])
 
   const loadOnlineInviteUsers = useCallback(async () => {
+    if (readOnlyPreview) return
     if (!supabase || !isSignedIn) return
     if (!activeDuelClassId) {
       setOnlineInviteUsers([])
@@ -3102,7 +3106,7 @@ export function OneVsOnePanel(props: {
   }, [])
 
   useEffect(() => {
-    if (!isSignedIn) return
+    if (readOnlyPreview || !isSignedIn) return
     void loadPublicRooms()
     const timer = window.setInterval(() => {
       void loadPublicRooms()
@@ -6229,6 +6233,9 @@ export function OneVsOnePanel(props: {
     ? streakLeaderboard.filter((entry) => entry.user_id !== topCurrentStreakEntry.user_id)
     : streakLeaderboard
   const selectedDuelProfile = selectedDuelProfileUserId ? duelProfileByUserId[selectedDuelProfileUserId] || null : null
+  const selectedReward = selectedDuelProfile
+    ? getEffectiveProfileDecorationForLevel(selectedDuelProfile.level, selectedDuelProfile.profileDecorationKey)
+    : null
   const selectedProfileHasTopCurrentStreak = Boolean(
     selectedDuelProfile
     && topCurrentStreakUserId
@@ -7098,6 +7105,16 @@ export function OneVsOnePanel(props: {
             </aside>
 
             <div className="onevone-lobby-main">
+              {readOnlyPreview ? (
+                <div className="card onevone-card onevone-entry-card preview-practice">
+                  <div className="onevone-entry-top">
+                    <h3>Practice 1v1</h3>
+                    <p className="muted">Play against a bot with your own study history. Practice won’t change your record.</p>
+                  </div>
+                  <button type="button" className="primary" onClick={() => openBotSetupModal()}>1v1 Versus Bot</button>
+                  <a href={demoOrigin + '/signin'} target="_blank" rel="noopener noreferrer">Try rooms and invites with sample accounts ↗</a>
+                </div>
+              ) : <>
               <div className="card onevone-card onevone-entry-card">
                 <div className="onevone-entry-top">
                   <h3>Start a Match</h3>
@@ -7210,6 +7227,7 @@ export function OneVsOnePanel(props: {
                   })}
                 </div>
               </div>
+              </>}
             </div>
           </div>
         </>
@@ -8742,7 +8760,8 @@ export function OneVsOnePanel(props: {
       {selectedDuelProfile ? (
         <StudioOverlay title="Player profile" className="profile-modal-overlay leaderboard-profile-overlay" dismiss={() => setSelectedDuelProfileUserId(null)}>
           <div className="card profile-modal-card onevone-profile-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="onevone-profile-head">
+            <div className="onevone-profile-head member-print">
+              <RankBanner rankKey={selectedReward?.key} />
               <div className="onevone-profile-identity">
                 <span className="leader-avatar-wrap">
                   <span className={`leader-avatar-frame avatar-decoration-wrap level-halo-frame ${selectedDuelProfile.haloClass}`}>
@@ -8752,9 +8771,8 @@ export function OneVsOnePanel(props: {
                       className="leader-avatar"
                       onError={handleAvatarImageError}
                     />
-                    <ProfileAvatarDecoration
-                      decoration={getEffectiveProfileDecorationForLevel(selectedDuelProfile.level, selectedDuelProfile.profileDecorationKey)}
-                    />
+                    <ProfileAvatarDecoration decoration={selectedReward} />
+                    {selectedReward && <RankMedal rankKey={selectedReward.key} className="print-emblem" />}
                   </span>
                 </span>
                 <div className="onevone-profile-name-wrap">
@@ -8770,7 +8788,10 @@ export function OneVsOnePanel(props: {
                     </span>
                   </div>
                   <div className="leader-profile-pills">
-                    <p className="leader-theme-pill">Tier: {supporterTierLabel[selectedDuelProfile.supporterTier]}</p>
+                    <span className="member-level">Level {selectedDuelProfile.level}
+                      {selectedReward && selectedReward.key !== 'none' && ' · ' + selectedReward.title}
+                    </span>
+                    <p className="leader-theme-pill">{supporterTierLabel[selectedDuelProfile.supporterTier]}</p>
                     {selectedProfileHasTopCurrentStreak ? (
                       <p className="leader-theme-pill onevone-top-streak-pill">
                         Biggest current streak
