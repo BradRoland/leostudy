@@ -6,6 +6,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createStripeTierService } from './stripe-tier-service.mjs'
+import { bannerHandler } from './profile-banners.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const appRoot = path.resolve(__dirname, '..')
@@ -31,7 +32,7 @@ if (!stripeWebhookSecret || !process.env.STRIPE_SECRET_KEY || !process.env.SUPAB
   process.exit(1)
 }
 
-const { stripe, supabase, applyTierFromCheckoutSession, verifySupabaseServiceAccess } = createStripeTierService()
+const { supabase, handleStripeWebhook: processStripeEvent, verifySupabaseServiceAccess, verifySupportLinks } = createStripeTierService()
 
 try {
   await verifySupabaseServiceAccess()
@@ -60,6 +61,18 @@ if (process.env.LEO_MESSAGES_PATH) {
     messageStartup = 'unverified'
     console.warn('Could not verify the private message directory at startup.')
   })
+}
+
+const bannerDirectory = process.env.LEO_MESSAGES_PATH
+  ? path.join(path.dirname(process.env.LEO_MESSAGES_PATH), 'profile-banners') : null
+const handleBanner = bannerHandler(bannerDirectory, supabase)
+let supportLinks = 'checking'
+let bannerStartup = bannerDirectory ? 'checking' : 'disabled'
+void verifySupportLinks().then(result => { supportLinks = result }).catch(() => { supportLinks = 'unverified' })
+if (bannerDirectory) {
+  void import('sharp').then(({ default: sharp }) => {
+    bannerStartup = sharp.format.webp.output.buffer && sharp.format.gif.input.buffer ? 'ready' : 'unverified'
+  }).catch(() => { bannerStartup = 'unverified' })
 }
 
 function readRawBody(req) {
@@ -179,21 +192,8 @@ async function handleStripeWebhook(req, res) {
   }
 
   const body = await readRawBody(req)
-  let event
-  try {
-    event = stripe.webhooks.constructEvent(body, signature, stripeWebhookSecret)
-  } catch (error) {
-    console.warn('stripe coolify webhook signature verification failed', error.message)
-    res.writeHead(400)
-    res.end('Invalid stripe signature')
-    return
-  }
-
-  if (event.type === 'checkout.session.completed') {
-    await applyTierFromCheckoutSession(event.data.object)
-  }
-
-  sendJson(res, 200, { received: true })
+  const { status, body: payload } = await processStripeEvent(body, signature, stripeWebhookSecret)
+  sendJson(res, status, payload)
 }
 
 async function handleClassRequestDiscordNotification(req, res) {
@@ -488,7 +488,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/api/health')) {
       sendJson(res, 200, {
         ok: true, service: 'leo-study-web',
-        ...(req.url === '/api/health' ? { messageStartup } : {}),
+        ...(req.url === '/api/health' ? { messageStartup, bannerStartup, supportLinks } : {}),
       })
       return
     }
@@ -518,6 +518,10 @@ const server = http.createServer(async (req, res) => {
       return
     }
 
+    if (req.url?.startsWith('/api/profile-banners/')) {
+      await handleBanner(req, res)
+      return
+    }
     if (req.url?.startsWith('/api/messages/')) {
       if (!privateMessages) {
         sendJson(res, 503, { disabled: true, error: 'Private messages are unavailable on this server.' })

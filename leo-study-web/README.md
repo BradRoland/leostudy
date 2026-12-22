@@ -343,7 +343,7 @@ Users are not hard-paywalled. Tiers can unlock perks such as profile flair, cosm
 
 1. Create Stripe Payment Links for each tier.
 2. Add public links to the `VITE_STRIPE_LINK_*` variables.
-3. Add private Stripe keys and price/payment-link IDs to Vercel or your hardware environment.
+3. Set the Stripe secret and webhook signing secret on the server. Set the three public checkout URLs at build and runtime. Use a key with Payment Links read access or supply the configured Payment Link IDs. A single mapped Price ID also works with Checkout read access.
 4. Configure a webhook endpoint:
 
 ```text
@@ -354,9 +354,13 @@ https://YOUR_DOMAIN/api/stripe/webhook
 
 ```text
 checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
 ```
 
-The webhook upgrades `profiles.supporter_tier` using `client_reference_id` first and customer email fallback second.
+The webhook verifies the signed event and grants a tier only for paid, complete one-time checkouts. Failed and pending payments grant nothing. The signed-in user's `client_reference_id` determines the account. Legacy payments without a reference require a matching email confirmed by checkout time. Only an existing profile can be upgraded. A failed grant returns an error for Stripe to retry. Recurring events and lower tiers never reduce an existing tier.
+
+In Coolify, `/api/health` reports `supportLinks` for the active Stripe link check. This verifies the three configured URLs against Stripe, not signature delivery. The separate `bannerStartup` check verifies GIF input and WebP output support. Back up the private `profile-banners` directory alongside the message volume. Banner files are independent of SQLite. Uploads require Pro, are limited to 8 MB, and are re-encoded as 4:1 WebP images including animation. Keep the existing volume mounted on redeploy.
 
 For local webhook testing:
 

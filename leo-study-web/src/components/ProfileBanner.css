@@ -1,0 +1,31 @@
+.banner-preview {
+  color: #fff; position: relative; isolation: isolate; border-radius: 15px; overflow: hidden;
+  display: flex; align-items: center; gap: 3%; padding-inline: 5%; aspect-ratio: 4;
+  background: linear-gradient(120deg,#111626,#262f52 60%,#485f96);
+}
+.banner-preview > img { width: 11%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #ffffff99; }
+.app-shell .banner-preview > strong { color: white; text-shadow: 0 2px 5px #0008; font-size: clamp(.95rem,2vw,1.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.banner-editor input[hidden] { display: none !important; }
+.banner-media { position: absolute; inset: 0; display: block; overflow: hidden; background: #141b29; }
+.banner-preview .banner-media { z-index: -2; }
+.banner-preview::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#040814c9,transparent 82%); }
+.app-shell .banner-media > :is(img,canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.banner-media[data-focus=north] > * { object-position: top; }
+.banner-media[data-focus=south] > * { object-position: bottom; }
+.banner-media[data-focus=east] > * { object-position: right; }
+.banner-media[data-focus=west] > * { object-position: left; }
+.banner-media canvas { display: none; }
+.reduced-effects .banner-media img { display: none; }
+.reduced-effects .banner-media canvas { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .banner-media img { display: none; }
+  .banner-media canvas { display: block; }
+}
+.banner-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.banner-controls .look-mode { margin-right: auto; }
+.app-shell .look-editor .banner-controls button.primary { color: #fff; background: var(--s-primary); border-radius: 11px; padding: 12px 18px; }
+.banner-editor > [role=status] { color: var(--s-mint); font-size: .9rem; }
+@media(max-width:600px) {
+  .banner-controls .look-mode { width: 100%; }
+  .banner-controls .look-mode button { flex: 1; justify-content: center; }
+}

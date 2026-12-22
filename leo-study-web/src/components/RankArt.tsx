@@ -1,4 +1,5 @@
 import { memo, useId } from 'react'
+import { BannerPicture } from './ProfileBanner'
 import { palette } from './rankColors'
 import './RankArt.css'
 
@@ -450,7 +451,7 @@ function print(rank: Rank) {
   }
 }
 
-export const RankBanner = memo(function RankBanner({ rankKey }: Props) {
+export const RankBanner = memo(function RankBanner({ rankKey, bannerUser }: Props & { bannerUser?: string }) {
   const color = knownRank(rankKey) ? palette[rankKey][2] : '#242e42'
   return (
     <span aria-hidden="true" className="rank-art-banner"
@@ -460,6 +461,7 @@ export const RankBanner = memo(function RankBanner({ rankKey }: Props) {
           {print(rankKey)}
         </svg>
       )}
+      {bannerUser && <BannerPicture key={bannerUser} user={bannerUser} />}
     </span>
   )
 })

@@ -2,6 +2,7 @@ import { createStripeTierService } from '../../backend/stripe-tier-service.mjs'
 
 export const config = {
   maxDuration: 30,
+  api: { bodyParser: false },
 }
 
 function readRawBody(req) {
@@ -34,25 +35,11 @@ export default async function handler(req, res) {
       return
     }
 
-    const { stripe, applyTierFromCheckoutSession, verifySupabaseServiceAccess } = createStripeTierService()
-    await verifySupabaseServiceAccess()
-
-    let event
-    try {
-      event = stripe.webhooks.constructEvent(body, signature, stripeWebhookSecret)
-    } catch (error) {
-      console.warn('stripe vercel webhook signature verification failed', error.message)
-      res.status(400).send('Invalid stripe signature')
-      return
-    }
-
-    if (event.type === 'checkout.session.completed') {
-      await applyTierFromCheckoutSession(event.data.object)
-    }
-
-    res.status(200).json({ received: true })
-  } catch (error) {
-    console.error('stripe vercel webhook handler error', error)
+    const { handleStripeWebhook } = createStripeTierService()
+    const { status, body: payload } = await handleStripeWebhook(body, signature, stripeWebhookSecret)
+    res.status(status).json(payload)
+  } catch {
+    console.error('stripe vercel webhook handler error')
     res.status(500).send('Webhook processing failed')
   }
 }

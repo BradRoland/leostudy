@@ -45,6 +45,7 @@ type PublicMessageReaction = {
 type MessageReactionMap = Record<string, Record<string, string[]>>
 
 type UserProfileStats = {
+  bannerUser?: string
   user_id: string
   username: string
   avatarUrl: string
@@ -961,7 +962,7 @@ export function GlobalChatWidget({
       // Get user profile
       const { data: profile } = await supabaseClient
         .from('profiles')
-        .select('user_id, username, avatar_path, agency, bio')
+        .select('user_id, username, avatar_path, agency, bio, supporter_tier')
         .eq('user_id', userId)
         .maybeSingle()
       
@@ -1037,6 +1038,7 @@ export function GlobalChatWidget({
         const autoDecorationKey = levelProfile?.autoDecorationKey ?? (typeof levelSnapshot?.autoDecorationKey === 'string' ? levelSnapshot.autoDecorationKey : undefined)
 
         setSelectedProfile({
+          bannerUser: profile.supporter_tier === 'tier10' ? userId : undefined,
           user_id: userId,
           username: profile.username || 'Unknown',
           avatarUrl,
@@ -1344,7 +1346,7 @@ export function GlobalChatWidget({
           ) : (
           <div className="global-chat-modal profile-modal" onClick={(e) => e.stopPropagation()}>
             <div className="profile-modal-header member-print">
-              <RankBanner rankKey={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey).key} />
+              <RankBanner bannerUser={selectedProfile.bannerUser} rankKey={getEffectiveProfileDecorationForLevel(selectedProfile.level, selectedProfile.profileDecorationKey).key} />
 	              <div className={`profile-modal-avatar avatar-decoration-wrap level-halo-frame ${selectedProfile.haloClass}`}>
 	                {selectedProfile.avatarUrl ? (
                   <img src={selectedProfile.avatarUrl} alt={selectedProfile.username} />

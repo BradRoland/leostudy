@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { demoOrigin, localDesignPreview, readOnlyPreview } from '../lib/supabase'
 import { StudioIcon } from './StudioIcon'
 import { StudioOverlay } from './StudioOverlay'
@@ -10,7 +10,7 @@ const plans = [
   { id: 'tier5', name: 'Supporter+', price: 5, icon: 'theme',
     features: ['Everything in Supporter', 'All website themes', 'Early access to new features'] },
   { id: 'tier10', name: 'Pro Supporter', price: 10, icon: 'settings',
-    features: ['Everything in Supporter+', 'Custom name fonts, colors and glow', 'Saved name styles'] },
+    features: ['Everything in Supporter+', 'Photo and animated GIF banners', 'Custom name fonts, colors and glow', 'Saved name styles'] },
 ] as const
 
 type Plan = typeof plans[number]
@@ -19,17 +19,36 @@ type Props = {
   current: Tier
   onPreview: (tier: Tier) => Promise<void>
   onCheckout: (tier: Plan['id']) => boolean
+  onRefresh: () => Promise<boolean>
   onReport: () => void
   onCustomize: () => void
 }
 
-export function SupportPlans({ current, onPreview, onCheckout, onReport, onCustomize }: Props) {
+export function SupportPlans({ current, onPreview, onCheckout, onRefresh, onReport, onCustomize }: Props) {
   const [selected, setSelected] = useState<Plan | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [checked, setChecked] = useState(false)
   const currentIndex = plans.findIndex(p => p.id === current)
   const demo = localDesignPreview && !readOnlyPreview
   const close = () => { if (!busy) { setSelected(null); setError('') } }
+
+  useEffect(() => {
+    if (localDesignPreview) return
+    const check = () => { if (!document.hidden) void onRefresh().catch(() => {}) }
+    const returned = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setSelected(null)
+        check()
+      }
+    }
+    window.addEventListener('pageshow', returned)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('pageshow', returned)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [onRefresh])
 
   async function tryTier(tier: Tier) {
     if (!demo || busy) return
@@ -80,6 +99,18 @@ export function SupportPlans({ current, onPreview, onCheckout, onReport, onCusto
           <button type="button" disabled={busy} onClick={() => void tryTier('free')}>Reset demo plan</button>}
         {!readOnlyPreview && <button type="button" onClick={onReport}>Report a bug <StudioIcon name="diagonal" /></button>}
       </div>
+      {!demo && !readOnlyPreview && <div className="giving-foot">
+        <p role="status">{checked ? 'Plan refreshed. If your payment is still processing, check again in a few minutes.' :
+          'Already paid? Your plan updates after Stripe confirms payment.'}</p>
+        <button type="button" disabled={busy} onClick={async () => {
+          setBusy(true)
+          setError('')
+          const ok = await onRefresh().catch(() => false)
+          setChecked(ok)
+          if (!ok) setError('Could not check your plan. Please try again.')
+          setBusy(false)
+        }}>{busy ? 'Checking…' : 'Refresh status'} <StudioIcon name="flip" /></button>
+      </div>}
       {error && !selected && <p role="alert">{error}</p>}
       {selected && (
         <StudioOverlay className="giving-dialog" title={selected.name} dismiss={close}>
@@ -101,6 +132,7 @@ export function SupportPlans({ current, onPreview, onCheckout, onReport, onCusto
               ) : (
                 <button type="button" className="primary" onClick={() => {
                   if (!onCheckout(selected.id)) setError('Checkout is unavailable for this plan. No payment was made.')
+                  else setSelected(null)
                 }}>Continue to Stripe <StudioIcon name="diagonal" /></button>
               )}
             </div>

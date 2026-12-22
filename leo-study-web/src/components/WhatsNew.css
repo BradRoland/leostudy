@@ -1,0 +1,52 @@
+.update-book {
+  width: min(960px,100%); max-height: calc(100dvh - 52px); display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+  color: var(--s-ink); background: var(--s-panel); border: 1px solid var(--s-frame);
+  border-radius: 22px; overflow: hidden; box-shadow: 0 20px 80px #0005;
+}
+.update-book > :is(header,footer) { display: flex; align-items: center; gap: 12px; padding: 14px 22px; }
+.update-book > header { border-bottom: 1px solid var(--s-line); }
+.update-book > header h2 { margin: 0; font-size: 1.24rem; font-weight: 620; letter-spacing: -.035em; }
+.update-book > header span { background: var(--s-hover); color: var(--s-accent); font-size: .83rem; font-weight: 620; padding: 5px 11px; border-radius: 99px; }
+.update-book > header button { margin-left: auto; }
+.update-book > footer { justify-content: space-between; border-top: 1px solid var(--s-line); }
+.update-book > footer span { color: var(--s-muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.app-shell .update-book button, .app-shell .update-zoom button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; font: inherit; font-size: .92rem;
+  min-height: 38px; background: transparent; border: none; padding: 9px; color: var(--s-ink); border-radius: 10px;
+}
+.update-book button svg { width: 18px; height: 18px; }
+.app-shell .update-book button:hover:not(:disabled), .app-shell .update-book nav [aria-current] { background: var(--s-hover); color: var(--s-accent); }
+.app-shell .update-book > footer button:last-child { padding-inline: 18px; background: var(--s-primary); color: white; }
+.update-grid { display: grid; grid-template-columns: 205px minmax(0,1fr); min-height: 0; }
+.update-grid nav, .update-grid article { overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; min-height: 0; }
+.update-grid nav { display: flex; gap: 4px; flex-direction: column; padding: 14px; border-right: 1px solid var(--s-line); }
+.app-shell .update-grid nav button { justify-content: flex-start; padding: 10px 12px; min-height: 41px; color: var(--s-muted); }
+.app-shell .update-grid nav button:last-child { margin-top: auto; font-size: .84rem; }
+.update-grid > select { display: none; }
+.update-grid article { padding: 22px 26px 26px; line-height: 1.55; }
+.update-book article h3 { font-size: clamp(1.15rem,2.1vw,1.5rem); font-weight: 600; letter-spacing: -.034em; line-height: 1.22; }
+.update-grid article :is(p,ul) { font-size: .965rem; color: var(--s-muted); margin: 10px 0 0; }
+.update-archive details { padding-block: 14px; border-bottom: 1px solid var(--s-line); }
+.update-archive summary { cursor: pointer; }
+.app-shell .update-book .update-shot {
+  width: 100%; aspect-ratio: 16/9; position: relative; background: #080b12; padding: 0;
+  margin-bottom: 20px; display: flex; border: 1px solid var(--s-frame); border-radius: 14px; overflow: hidden; cursor: zoom-in;
+}
+.update-shot img { width: 100%; height: 100%; object-fit: contain; }
+.update-shot .studio-icon, .update-zoom .studio-icon {
+  position: absolute; top: 9px; right: 9px; color: white; background: #0b1221de; padding: 6px; border-radius: 50%; box-sizing: content-box;
+}
+.app-shell .update-zoom button { position: relative; max-width: 100%; padding: 0; cursor: zoom-out; }
+.update-zoom img { display: block; width: 100%; max-height: 90dvh; object-fit: contain; border-radius: 12px; }
+@media (max-width: 720px) {
+  dialog.studio-overlay.updates-overlay[open] { padding-inline: 10px !important; }
+  .update-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .update-grid > nav { display: none; }
+  .app-shell .update-grid > select { display: block; margin: 12px 16px 0; width: calc(100% - 32px); font-size: 16px; }
+  .update-grid article { padding: 16px; }
+  .update-book > :is(header,footer) { padding: 9px 16px; }
+  .update-shot .studio-icon { top: 4px; right: 4px; padding: 3px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) .update-story { animation: studio-pop .24s var(--ease); }
+}

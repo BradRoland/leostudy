@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { StudioIcon } from './StudioIcon'
 import { appThemePresets } from './CustomizationThemes'
 import './Customization.css'
@@ -19,6 +19,7 @@ export type NameStylePreset = {
 }
 
 type Props = {
+  banner: ReactNode
   mode: 'light' | 'dark'
   themeId: string
   canUseThemes: boolean
@@ -69,9 +70,10 @@ function Lock() {
   )
 }
 
-export function Customization({ mode, themeId, canUseThemes, onMode, onTheme, onSupport, nameEditor }: Props) {
+export function Customization({ mode, themeId, canUseThemes, onMode, onTheme, onSupport, nameEditor, banner }: Props) {
   return (
     <div className="look-editor">
+      {banner}
       <section aria-labelledby="look-themes">
         <div className="look-heading">
           <h3 id="look-themes">Website theme</h3>

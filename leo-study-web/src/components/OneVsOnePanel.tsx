@@ -8871,7 +8871,7 @@ export function OneVsOnePanel(props: {
         <StudioOverlay title="Player profile" className="profile-modal-overlay leaderboard-profile-overlay" dismiss={() => setSelectedDuelProfileUserId(null)}>
           <div className="card profile-modal-card onevone-profile-modal" onClick={(event) => event.stopPropagation()}>
             <div className="onevone-profile-head member-print">
-              <RankBanner rankKey={selectedReward?.key} />
+              <RankBanner rankKey={selectedReward?.key} bannerUser={selectedDuelProfile.supporterTier === 'tier10' ? selectedDuelProfile.user_id : undefined} />
               <div className="onevone-profile-identity">
                 <span className="leader-avatar-wrap">
                   <span className={`leader-avatar-frame avatar-decoration-wrap level-halo-frame ${selectedDuelProfile.haloClass}`}>

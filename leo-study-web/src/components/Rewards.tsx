@@ -10,6 +10,7 @@ import { StudioOverlay } from './StudioOverlay'
 import './Rewards.css'
 
 type Identity = {
+  bannerUser?: string
   avatar: string
   name: string
   onError: (event: SyntheticEvent<HTMLImageElement>) => void
@@ -31,7 +32,7 @@ export function ProfilePrint({ identity, decoration, children }: {
 }) {
   return (
     <div className="profile-print">
-      <RankBanner rankKey={decoration.key} />
+      <RankBanner rankKey={decoration.key} bannerUser={identity.bannerUser} />
       <span className="print-face">
         <img src={identity.avatar} alt="" onError={identity.onError} />
         <RankFrame rankKey={decoration.key} />
@@ -243,7 +244,7 @@ export function Rewards({ identity, profile, selectedKey, choose, readOnly, achi
               <button type="button" aria-label="Close preview" onClick={() => setInspect(null)}><StudioIcon name="close" /></button>
             </header>
             <div className="detail-presentation" key={inspect.key} aria-live="polite">
-              <ProfilePrint identity={identity} decoration={inspect}>
+              <ProfilePrint identity={{ ...identity, bannerUser: undefined }} decoration={inspect}>
                 <span>Level {level} <i /> {formatted(totalXp)} XP</span>
               </ProfilePrint>
               <div className="detail-emblem">

@@ -1,9 +1,11 @@
+import { WhatsNew } from './components/WhatsNew'
 import {
   autoDecorationKeyForLevel, getEffectiveProfileDecorationForLevel, getProfileDecoration, levelFromXp, maxLevel,
   rewardCollection, xpRequiredForLevel, type ProfileDecoration,
 } from './lib/profileDecorationData'
 import { EarnedReward, ExperienceRail, LevelMoment, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
 import { RankFrame, RankBanner } from './components/RankArt'
+import { BannerEditor } from './components/ProfileBanner'
 import { RankMedal } from './components/RankMedal'
 import { codeMatcher, qualifiedCodeSet } from './lib/codeSearch'
 import { scoreWindow } from './components/scoreSeries'
@@ -10915,20 +10917,17 @@ function App() {
   }, [currentPath])
 
   const refreshSupporterTier = async () => {
-    if (!supabase || !currentUserId || !profile) return
+    if (!supabase || !currentUserId || !profile) return false
     const { data: profileRow } = await supabase
       .from('profiles')
       .select('user_id,username,avatar_path,supporter_tier,bio,agency,created_at')
       .eq('user_id', currentUserId)
       .maybeSingle()
 
-    if (!profileRow) return
+    if (!profileRow) return false
     const mapped = mapProfileRow(profileRow as Record<string, unknown>, currentUserId)
-    setProfile(mapped)
-    if (mapped.username) {
-      setProfileUsername(mapped.username)
-      writeCachedProfileUsername(currentUserId, mapped.username)
-    }
+    setProfile(previous => previous?.userId === currentUserId ? { ...previous, supporterTier: mapped.supporterTier } : previous)
+    return true
   }
 
   const toggleDisplayMode = async () => {
@@ -11294,7 +11293,7 @@ function App() {
     goToPath(path)
   }
   const supportPlans = (
-    <SupportPlans current={activeProfileTier} onCheckout={startTierCheckout}
+    <SupportPlans current={activeProfileTier} onCheckout={startTierCheckout} onRefresh={refreshSupporterTier}
       onCustomize={() => openSettingsTab('customization')}
       onReport={() => openSettingsTab('bug_report')}
       onPreview={async tier => {
@@ -11390,6 +11389,7 @@ function App() {
     }
   }
   const identity = {
+    bannerUser: activeProfileTier === 'tier10' ? currentUserId : undefined,
     avatar: avatarFor(profileAvatarPreviewUrl || profile?.avatarUrl || ''),
     name: profileDisplayName || 'Your profile',
     onError: handleAvatarImageError,
@@ -13942,7 +13942,7 @@ function App() {
             </div>
             <footer className="today-footer">
               <blockquote>“{homeDailyQuote}”</blockquote>
-              <button aria-label="Open what's new" onClick={() => setHomeWhatsNewOpen(true)}>What's new</button>
+              <button aria-label="Open what's new" onClick={() => setHomeWhatsNewOpen(true)}>What's new · 0.70</button>
               <button onClick={() => openDestination('/support')}>Support</button>
             </footer>
           </section>
@@ -15091,8 +15091,11 @@ function App() {
                     {isOwner && <span>Owner</span>}
                   </ProfilePrint>
                   <button type="button" className="print-action" onClick={() => setSettingsTab('progression')}>
-                    {selectedProfileDecoration.title} <StudioIcon name="right" /> Change badge and banner
+                    {selectedProfileDecoration.title} <StudioIcon name="right" /> Change badge and rank banner
                   </button>
+                  {!readOnlyPreview && <button type="button" className="print-action" onClick={() => setSettingsTab('customization')}>
+                    {identity.bannerUser ? 'Edit profile banner' : 'Custom banners with Pro'} <StudioIcon name="right" />
+                  </button>}
                   <label>
                     Username
                     <input
@@ -15214,6 +15217,8 @@ function App() {
               {settingsTab === 'customization' ? (
                 <div className="settings-section-card">
                   <Customization
+                    banner={!readOnlyPreview && <BannerEditor key={currentUserId} user={identity.bannerUser || ''}
+                      name={identity.name} avatar={identity.avatar} onSupport={() => openSettingsTab('support')} />}
                     mode={profileDetails.displayMode}
                     themeId={selectedTheme.id}
                     canUseThemes={canUseThemes}
@@ -16084,41 +16089,7 @@ function App() {
         </StudioOverlay>
       ) : null}
 
-      {homeWhatsNewOpen ? (
-        <StudioOverlay title="What’s new" className="profile-modal-overlay home-whats-new-overlay" dismiss={() => setHomeWhatsNewOpen(false)}>
-          <div className="card home-whats-new-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="home-whats-new-head">
-              <div className="home-whats-new-title-wrap">
-                <h3>What’s new</h3>
-              </div>
-              <button className="secondary" onClick={() => setHomeWhatsNewOpen(false)}>
-                Close
-              </button>
-            </div>
-            <div className="home-whats-new-list">
-              <article className="home-whats-new-card release-current">
-                <h4>Your study dashboard</h4>
-                <ul>
-                  <li>Start a session from Home or return to your last activity. Use the search button to jump to a page or find a code.</li>
-                  <li>Explore saved scores and the average of up to five scores at a time. Drag across the chart or use the arrow keys.</li>
-                  <li>New classmates can add a profile picture after joining their class.</li>
-                </ul>
-              </article>
-              <h4 className="release-previous">Earlier updates · v0.62</h4>
-              {releaseNotesV062.map((group) => (
-                <article key={`v062-note-${group.title}`} className="home-whats-new-card">
-                  <h4>{group.title}</h4>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={`${group.title}-${item}`}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        </StudioOverlay>
-      ) : null}
+      {homeWhatsNewOpen && <WhatsNew previous={releaseNotesV062} close={() => setHomeWhatsNewOpen(false)} />}
 
       {showResetConfirmModal ? (
         <StudioOverlay title="Confirm reset"
@@ -16250,7 +16221,8 @@ function App() {
               </button>
             </div>
             <div className="leader-player member-print">
-              <RankBanner rankKey={selectedPrint?.key} />
+              <RankBanner rankKey={selectedPrint?.key} bannerUser={selectedSelf ? identity.bannerUser :
+                selectedLeaderboardEntry.supporterTier === 'tier10' ? selectedLeaderboardEntry.userId : undefined} />
               <span className="leader-avatar-wrap">
                 {selectedLeaderboardIsTop ? <span className="leader-crown leader-crown-modal" aria-label="Top Player"><StudioIcon name="leaderboard" /></span> : null}
                 <span className={`${leaderAvatarFrameClass(selectedLeaderboardEntry.userId, 'modal-avatar')} avatar-decoration-wrap`}>

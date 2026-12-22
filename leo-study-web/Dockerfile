@@ -30,6 +30,14 @@ RUN npm prune --omit=dev
 FROM node:22-alpine AS runtime
 
 WORKDIR /app
+# The webhook matches Stripe's Payment Link URL against the same public
+# checkout links as the frontend when explicit price/link IDs aren't set.
+ARG VITE_STRIPE_LINK_TIER2
+ARG VITE_STRIPE_LINK_TIER5
+ARG VITE_STRIPE_LINK_TIER10
+ENV VITE_STRIPE_LINK_TIER2=$VITE_STRIPE_LINK_TIER2
+ENV VITE_STRIPE_LINK_TIER5=$VITE_STRIPE_LINK_TIER5
+ENV VITE_STRIPE_LINK_TIER10=$VITE_STRIPE_LINK_TIER10
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=80
