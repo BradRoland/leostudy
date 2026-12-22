@@ -383,8 +383,19 @@
 .onevone-wrap .onevone-waiting-chat-list:has(.onevone-waiting-chat-empty) { min-height: 0; height: auto; }
 .app-shell .onevone-wrap .onevone-result-shell { width: min(100%,680px) !important; padding: clamp(16px,3vmin,28px) !important; gap: 15px; }
 .onevone-wrap .onevone-result-shell > :is(h3, p) { margin: 0; }
-.onevone-wrap .onevone-result-shell > h3 { font-size: 1.6rem; font-weight: 570; letter-spacing: -.04em; }
-.onevone-wrap .onevone-result-shell .onevone-winner-banner { background: var(--s-raised); font-weight: 560; }
+.onevone-wrap .onevone-result-shell > h3 { font-size: 1.6rem; font-weight: 570; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.onevone-wrap .onevone-result-shell > h3[data-won=true] { color: var(--s-mint); }
+.onevone-wrap .duel-result-mode, .onevone-wrap .duel-practice-summary p {
+  color: var(--s-muted); font-size: .875rem; line-height: 1.45; margin: 0;
+}
+.onevone-wrap .duel-result-mode + h3 { margin-top: -6px; }
+.onevone-wrap .duel-practice-summary {
+  display: grid; gap: 12px; padding-block: 16px; border-block: 1px solid var(--s-line);
+}
+.onevone-wrap .duel-practice-summary h4 { margin: 0; font-size: .98rem; font-weight: 570; }
+.app-shell .onevone-wrap .onevone-result-shell > .actions-row button.primary {
+  background: var(--s-action) !important; color: var(--s-on-action) !important; border-color: transparent;
+}
 .app-shell .onevone-wrap .onevone-result-item {
   display: grid;
   gap: 5px 18px;
@@ -395,8 +406,9 @@
 }
 .app-shell .onevone-wrap .onevone-result-item strong { font-weight: 570; overflow-wrap: anywhere; }
 .app-shell .onevone-wrap .onevone-result-item.winner { background: color-mix(in srgb,var(--s-mint) 8%,var(--s-panel)); border-color: color-mix(in srgb,var(--s-mint) 30%,transparent); }
-.onevone-wrap .onevone-result-item .good { grid-column: 1 / -1; font-size: .82rem; }
+.onevone-wrap .onevone-result-item span:last-child { color: var(--s-muted); font-size: .83rem; }
 .app-shell .onevone-wrap .onevone-result-summary { grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 7px !important; }
+.app-shell .onevone-wrap .onevone-bot-result-summary:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
 .app-shell .onevone-wrap .onevone-result-summary-chip { justify-items: center; background: none; padding: 7px 4px; min-width: 0; text-align: center; }
 .app-shell .onevone-wrap .onevone-result-summary-chip :is(small,span) { font-size: .79rem; }
 .app-shell .onevone-wrap .onevone-result-summary-chip strong { font-size: 1.1rem; font-weight: 570; }
@@ -418,7 +430,7 @@
   .app-shell .onevone-wrap .onevone-result-shell { gap: 12px; }
   .app-shell .onevone-wrap .onevone-result-item { gap: 5px 12px; }
   .app-shell .onevone-wrap .onevone-bot-result-summary { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
-  .onevone-bot-result-summary > :last-child { grid-column: span 2; }
+  .onevone-bot-result-summary > :nth-child(3) { grid-column: span 2; }
 }
 @media (min-height: 700px) {
   .app-shell .onevone-wrap .onevone-quiz-shell { height: min(644px,var(--available)) !important; }

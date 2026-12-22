@@ -3,12 +3,14 @@ import './GameToolbar.css'
 
 type Props = {
   game: 'Matching' | 'Speed Test' | 'Code Blaster'
+  seconds: number
+  duration: number
   exitClass: string
   onExit: () => void
   metrics: [string, string | number][]
 }
 
-export function GameToolbar({ game, metrics, exitClass, onExit }: Props) {
+export function GameToolbar({ game, seconds, duration, metrics, exitClass, onExit }: Props) {
   const { confirmAction, confirmation } = useConfirmation('play-exit')
   const requestExit = async () => {
     if (await confirmAction({
@@ -20,7 +22,7 @@ export function GameToolbar({ game, metrics, exitClass, onExit }: Props) {
   }
   return (
     <>
-      <header className="play-toolbar" aria-label={game}>
+      <header className="play-toolbar" aria-label={game} data-urgent={seconds <= 5}>
         <h2>{game}</h2>
         <dl>
           {metrics.map(([label, value]) => (
@@ -29,6 +31,9 @@ export function GameToolbar({ game, metrics, exitClass, onExit }: Props) {
         </dl>
         <button type="button" className={'secondary ' + exitClass}
           aria-haspopup="dialog" aria-label={'Exit ' + game} onClick={() => void requestExit()}>Exit</button>
+        <div aria-hidden="true" className="play-time-line"><span style={{
+          transform: 'scaleX(' + Math.max(0, Math.min(1, seconds / duration)) + ')',
+        }}/></div>
       </header>
       {confirmation}
     </>

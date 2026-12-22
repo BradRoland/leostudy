@@ -93,7 +93,7 @@
   --activity-outline: color-mix(in srgb, var(--s-accent) 42%, transparent);
   min-width: 0;
 }
-.app-shell :is(.study-hub,.games-section,.onevone-wrap,.games-mode-layout,.onevone-lobby-layout,.onevone-lobby-main,.game-start-panel,.study-guide-layout,.study-insights-grid,.study-practice-setup-grid,.games-hub-leaderboards) {
+.app-shell :is(.study-hub,.games-section,.onevone-wrap,.study-guide-layout,.study-insights-grid,.study-practice-setup-grid) {
   gap: var(--activity-gap) !important;
 }
 .app-shell :is(.study-hub, .study-session-page,.games-section,.game-settings-modal) :is(.segmented,.game-control) { min-width: 0; }
@@ -122,7 +122,7 @@
   background: var(--activity-wash) !important;
   border-color: var(--activity-outline) !important;
 }
-.app-shell :is(.study-hub > article, .study-insights-grid > article, .game-start-panel > div, .onevone-lobby-main > .onevone-card, .onevone-rail-card, .study-setup-card, .study-practice-setup-card, .study-practice-source-card, .games-section .game-leader-panel) {
+.app-shell :is(.study-hub > article, .study-insights-grid > article, .study-setup-card, .study-practice-setup-card, .study-practice-source-card) {
   padding: var(--activity-pad);
   background: var(--s-panel) !important;
   border-color: var(--s-line) !important;
@@ -132,7 +132,7 @@
   align-content: start;
   min-width: 0;
 }
-.app-shell :is(.study-hub,.study-setup-card,.onevone-entry-top,.game-leader-panel,.study-practice-card-head,.study-guide-hero-copy,.study-practice-hero-copy) :is(h3,p) {
+.app-shell :is(.study-hub,.study-setup-card,.onevone-entry-top,.study-practice-card-head,.study-guide-hero-copy,.study-practice-hero-copy) :is(h3,p) {
   margin-block: 0;
   line-height: 1.48;
 }
@@ -140,7 +140,7 @@
   letter-spacing: -.018em;
   font-weight: 625;
 }
-.app-shell :is(.study-hub,.game-leader-panel,.onevone-entry-top,.study-guide-hero-copy,.study-practice-hero-copy) .muted {
+.app-shell :is(.study-hub,.onevone-entry-top,.study-guide-hero-copy,.study-practice-hero-copy) .muted {
   font-size: .9rem;
   line-height: 1.5;
 }
@@ -290,123 +290,12 @@
 .app-shell .study-setup-card .game-control { gap: 10px; font-size: .95rem; font-weight: 550; }
 .app-shell .study-setup-card .game-control .seg { flex: 1 1 0; min-width: 0; white-space: normal; }
 
-/* Solo play and 1v1 */
-.games-boards-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 12px;
-  gap: 8px;
-}
-.games-board-switch { display: none; }
-.app-shell .games-section .activity-standings {
-  margin: 0;
-  font-weight: 600;
-  letter-spacing: -.022em;
-  font-size: 1.35rem;
-}
-.app-shell .games-section .games-hub-filter-card {
-  padding: 0;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-.app-shell .games-section .games-hub-leaderboards { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.app-shell .games-section .games-mode-layout { grid-template-columns: minmax(0,1fr) minmax(0,1.48fr); }
-.app-shell .game-leader-panel .leader-row-button:hover { background: var(--s-hover); }
-.app-shell .game-leader-panel .leader-row-button .leader-player-name-block { flex-wrap: wrap; }
-.app-shell .game-leader-panel .leader-row-button .leader-player-name-text { overflow-wrap: anywhere; }
-.app-shell .game-leader-panel .leader-result small { max-width: 92px; white-space: normal; }
-.app-shell .game-leader-panel .leader-result strong { font-size: .94rem; }
-.app-shell .game-leader-panel .leader-row-button:first-of-type .leader-rank { color: var(--s-mint) !important; }
-@media (max-width: 920px) {
-  .app-shell .games-section .games-hub-leaderboards { grid-template-columns: minmax(0,1fr); }
-  .app-shell .games-section .games-board-switch {
-    display: block;
-    width: auto;
-    min-height: 44px;
-    background: var(--s-panel);
-    padding-inline: 8px;
-    font-size: .94rem;
-    border-radius: 11px;
-    cursor: pointer;
-  }
-  .app-shell .games-section .games-hub-leaderboards > [data-selected=false],
-  .app-shell .games-section .games-hub-filter-card[data-board="1v1"],
-  .app-shell .games-section .games-hub-filter-card[data-board="Code Blaster"] .game-filter-group:first-child {
-    display: none;
-  }
-  .app-shell .games-section .games-hub-filter-card[data-board="Code Blaster"] .game-filter-group:last-child { grid-column: 1/-1; }
-  .app-shell .games-section .activity-standings { font-size: clamp(1.02rem,4.8vw,1.28rem); }
-}
-@media (max-width: 372px) {
-  .games-boards-header { align-items: stretch; flex-direction: column; gap: 14px; }
-}
-.app-shell .games-section .game-leaderboard-filters { gap: 14px; }
-.app-shell .games-section .games-mode-layout .game-leaderboard-filters { grid-template-columns: minmax(0,1fr); }
-.app-shell .games-mode-layout .leaderboard-card-head-split {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: 12px;
-}
-.app-shell .games-mode-layout .game-start-panel {
-  display: grid;
-  min-width: 0;
-}
-.app-shell .games-section .game-filter-group { gap: 8px; }
-.app-shell .games-section .game-filter-label { font-weight: 500; font-size: .86rem; color: var(--s-muted); }
-.app-shell .games-section .game-mode-scope-switch { width: 100%; max-width: none; }
-.app-shell .games-section :is(.game-filter-group,.game-mode-scope-switch,.onevone-rail-mode) .seg { flex: 1 1 0; min-width: 0; padding-inline: 5px; }
-.app-shell .games-section .game-start-panel .game-start-cta-card {
-  background: var(--s-panel) !important;
-  padding-block: 30px;
-  gap: 12px;
-}
-.app-shell .games-section .game-start-panel .game-start-button { min-height: 48px; font-size: 1rem; }
-.app-shell .game-start-stats-card .game-insight-card { border: 0; padding: 0; }
-.app-shell .game-start-stats-card .game-trend-card { border-top: 1px solid var(--s-line); padding: 20px 0 0; border-radius: 0; }
-.app-shell .game-start-stats-card .game-category-fill { background: var(--s-mint) !important; }
-.app-shell .onevone-lobby-layout { grid-template-columns: minmax(0,1fr) minmax(0,2fr); }
-.app-shell .onevone-lobby-layout .onevone-entry-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.app-shell .onevone-entry-grid button:is(.onevone-create-button,.onevone-invite-cta) {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  justify-items: start;
-  gap: 7px;
-  border-radius: 14px;
-  padding: 20px;
-  border: 1px solid var(--s-line) !important;
-  background: var(--s-raised) !important;
-  color: var(--s-ink) !important;
-}
-.app-shell .onevone-entry-grid button:is(.onevone-create-button,.onevone-invite-cta):hover:enabled {
-  background: var(--activity-wash) !important;
-  border-color: var(--activity-outline) !important;
-}
-.app-shell .onevone-entry-grid button.onevone-create-button {
-  background: var(--activity-wash) !important;
-  border-color: var(--activity-outline) !important;
-}
-.onevone-entry-grid .activity-glyph { margin-bottom: 10px; color: var(--s-accent); }
-.onevone-entry-grid .onevone-bot-cta .activity-glyph { color: var(--s-mint); }
-.app-shell .onevone-entry-grid > button span { font-weight: 620; font-size: 1.05rem; }
-.app-shell .onevone-entry-grid > button small { color: var(--s-muted); font-size: .875rem; font-weight: 425; }
-.app-shell .onevone-entry-grid .onevone-join-block {
-  align-content: center;
-  border-radius: 14px;
-  padding: 18px;
-  gap: 10px;
-}
+/* Private rooms and practice */
 .app-shell .onevone-join-block > label { font-size: .9rem; color: var(--s-ink); font-weight: 560; }
 .app-shell .onevone-join-row input { min-width: 0; width: 100%; font-weight: 500; }
 .app-shell .onevone-join-row .primary { width: auto; min-height: 44px; }
 .app-shell .onevone-join-block .bad { margin: 0; font-size: .88rem; }
 .onevone-streak-fire .activity-glyph { width: 16px; height: 16px; }
-.app-shell .onevone-wrap .onevone-rail-mode { grid-template-columns: repeat(2,minmax(0,1fr)); display: grid !important; }
-.app-shell .onevone-wrap .onevone-rail-mode[data-connect-four=true] {
-  grid-template-columns: .62fr repeat(2,minmax(0,1fr));
-}
-.onevone-rail-mode[data-connect-four=true] > button:first-child { grid-row: 1 / span 2; }
 .app-shell .studio-overlay .onevone-profile-record[data-connect-four=true] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -415,13 +304,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
-@media (min-width: 761px) and (max-width: 955px) {
-  .app-shell .onevone-wrap .onevone-rail-mode[data-connect-four=true] {
-    grid-template-columns: .62fr repeat(4,minmax(0,1fr));
-  }
-  .onevone-rail-mode[data-connect-four=true] > button:first-child { grid-row: auto; }
-}
-.app-shell .onevone-wrap :is(.onevone-rail-spotlight,.onevone-bot-board,.onevone-bot-difficulty,.onevone-bot-scouting,.onevone-bot-builder-panel,.onevone-bot-command-panel,.onevone-bot-summary-strip > span,.onevone-player-slot) {
+.app-shell .onevone-wrap :is(.onevone-bot-board,.onevone-bot-difficulty,.onevone-bot-scouting,.onevone-bot-builder-panel,.onevone-bot-command-panel,.onevone-bot-summary-strip > span,.onevone-player-slot) {
   background: var(--s-panel);
   color: var(--s-ink);
   border-color: var(--s-line);
@@ -549,7 +432,7 @@
   .study-hub .study-focus-block { grid-column: auto; grid-row: auto; }
   .study-hub .study-focus-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .study-hub .study-focus-grid { gap: 16px; }
-  .app-shell :is(.games-mode-layout,.onevone-lobby-layout,.study-practice-shell .study-practice-setup-grid,.study-guide-shell .study-guide-layout) {
+  .app-shell :is(.study-practice-shell .study-practice-setup-grid,.study-guide-shell .study-guide-layout) {
     grid-template-columns: minmax(0,1fr);
   }
   .app-shell .study-guide-shell .study-guide-sidebar {
@@ -579,9 +462,6 @@
     padding: 8px 10px;
     text-overflow: ellipsis;
   }
-  .app-shell .games-section .games-mode-layout .game-start-panel { display: contents !important; }
-  .games-section .game-start-cta-card, .onevone-lobby-layout .onevone-lobby-main { grid-row: 1; }
-  .app-shell .onevone-wrap .onevone-rail-mode { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .app-shell :is(.study-hub,.games-section,.study-session-page) .segmented .seg { min-height: 42px; }
 }
 @media (max-width: 760px) {
@@ -604,9 +484,6 @@
   .app-shell .study-session-page .study-practice-module-switch .seg { min-width: 0; padding: 5px; white-space: normal; }
   .app-shell .study-session-page .study-practice-module-switch-secondary .seg { flex-basis: 100%; }
   .app-shell .games-section .game-leaderboard-filters { display: grid !important; grid-template-columns: minmax(0,1fr); }
-  .app-shell .games-section :is(.game-filter-group,.onevone-rail-head,.onevone-lobby-main,.onevone-leaderboard-rail,.onevone-entry-grid) { min-width: 0; }
-  .app-shell .games-section :is(.game-filter-group,.onevone-rail-head) .segmented .seg { padding: 4px; font-size: .81rem; }
-  .app-shell .onevone-wrap .onevone-rail-mode { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .app-shell .onevone-wrap .onevone-bot-setup-modal .onevone-bot-difficulty-grid {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   }
@@ -620,20 +497,9 @@
 }
 @media (max-width: 600px) {
   .study-hub .study-focus-grid,
-  .app-shell .onevone-lobby-layout .onevone-entry-grid,
   .app-shell .study-hub .study-insights-grid { grid-template-columns: minmax(0,1fr); }
   .study-hub .study-focus-grid { gap: 0; }
   .app-shell .study-focus-grid .subject-review { padding: 12px 0; gap: 6px; }
-  .app-shell .onevone-entry-grid button:is(.onevone-create-button,.onevone-invite-cta) {
-    grid-template-columns: auto minmax(0,1fr);
-    gap: 4px 12px;
-    padding: 16px;
-    min-height: 82px;
-  }
-  .onevone-entry-grid .activity-glyph { grid-row: 1/3; margin: 0; }
-  .app-shell .onevone-entry-grid > button small { font-size: .8rem; text-align: left; }
-  .app-shell .onevone-entry-grid > button span { font-size: 1rem; }
-  .app-shell .onevone-entry-grid .onevone-join-block { padding: 12px; }
 }
 
 /* The same control order works with a keyboard and on a compact touch screen. */

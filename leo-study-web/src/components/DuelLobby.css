@@ -1,0 +1,167 @@
+.duel-hub { grid-template-columns: minmax(0,1.45fr) minmax(390px,1fr); }
+.duel-start { display: grid; gap: var(--activity-gap); grid-template-columns: minmax(0,1fr); }
+.duel-launch { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.app-shell .duel-launch button {
+  --cue: var(--s-accent);
+  display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 6px;
+  border: 1px solid var(--s-line); border-radius: 17px; padding: clamp(15px,1.5vw,22px);
+  background: var(--s-panel); color: var(--s-ink); text-align: left; box-shadow: none;
+}
+.app-shell .duel-launch .onevone-create-button {
+  --cue: var(--s-mint);
+  background: color-mix(in srgb, var(--s-mint) 6%,var(--s-panel));
+}
+.duel-launch .activity-glyph { color: var(--cue); width: 25px; height: 25px; margin-bottom: 13px; }
+.duel-launch .studio-icon { grid-area: 1/2; color: var(--s-muted); width: 17px; }
+.duel-launch button span { grid-column: 1/-1; font-weight: 615; font-size: 1.04rem; line-height: 1.25; letter-spacing: -.022em; }
+.duel-launch button small { grid-column: 1/-1; font-weight: 420; color: var(--s-muted); font-size: .87rem; text-wrap: pretty; }
+.app-shell .duel-launch button:is(:focus-visible,:hover):enabled { border-color: var(--cue); box-shadow: none; }
+.app-shell .duel-start .duel-join { padding-block: 18px; }
+.app-shell .duel-join .onevone-join-block {
+  padding: 0; background: transparent; border: none; border-radius: 0; box-shadow: none;
+  display: grid; grid-template-columns: 1fr minmax(0, .98fr); align-items: center; gap: 12px;
+}
+.app-shell .duel-join .onevone-join-block label, .duel-browser .onevone-list-head button,
+.app-shell .duel-empty button, .duel-ranks .play-score b {
+  display: flex; gap: 8px; align-items: center;
+}
+.app-shell .duel-join .onevone-join-block label { font-size: 1rem; font-weight: 560; }
+.duel-join label svg { color: var(--s-accent); }
+.duel-join .onevone-join-block .bad { grid-column: 1/-1; color: var(--s-error); }
+.app-shell .duel-join .onevone-join-row input {
+  padding-inline: 14px; border: 1px solid var(--s-frame); color: var(--s-ink); background: var(--s-bg);
+  font-size: 1rem; font-weight: 580; letter-spacing: .19em;
+}
+.duel-join input::placeholder { letter-spacing: normal; font-weight: 440; }
+.app-shell .duel-join input[aria-invalid=true] { border-color: var(--s-error); }
+.app-shell .duel-join .primary { background: var(--s-action); color: var(--s-on-action); border: none; padding-inline: 19px; }
+.duel-browser h2 span { color: var(--s-muted); font-size: .92rem; padding-left: 4px; }
+.duel-browser .onevone-list-head button svg, .duel-empty .studio-icon { width: 16px; height: 16px; }
+.duel-empty {
+  display: grid; gap: 4px; padding: 20px 0 6px; border-top: 1px solid var(--s-line); text-align: center; justify-items: center;
+}
+.duel-empty strong { font-size: 1rem; font-weight: 570; }
+.app-shell .duel-empty button {
+  min-height: 42px; padding-inline: 10px; border: none; color: var(--s-accent);
+  background: transparent; font-size: .91rem; font-weight: 545; box-shadow: none;
+}
+.app-shell .duel-empty button:hover { background: var(--s-hover); }
+.duel-record { display: grid; gap: 12px; }
+.duel-record h3 { font-size: .99rem; }
+.duel-numbers { margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.duel-numbers dt { color: var(--s-muted); font-size: .82rem; }
+.duel-numbers dd {
+  margin: 3px 0 0; color: var(--s-ink); font-size: 1.32rem; line-height: 1.3; letter-spacing: -.02em;
+  font-weight: 600; overflow-wrap: anywhere;
+}
+.duel-bot-record dd { font-size: 1.18rem; }
+.duel-ranks .play-choices:first-of-type { grid-auto-columns: auto; }
+.app-shell .duel-ranks .play-choices:first-of-type button { font-size: .82rem; }
+.app-shell .duel-ranks .play-rank { background: transparent; min-height: 59px; padding-block: 9px; }
+.duel-ranks .leader-player > span:last-child { overflow-wrap: anywhere; min-width: 0; font-weight: 530; line-height: 1.25; }
+.duel-ranks .onevone-online-avatar-frame { flex-shrink: 0; width: 32px; height: 32px; }
+.duel-ranks .onevone-online-avatar-frame img { width: 100%; height: 100%; }
+.duel-ranks .play-score b { font-size: .9rem; justify-content: flex-end; gap: 4px; }
+.duel-ranks .play-score .activity-glyph { width: 16px; color: var(--s-mint); }
+.app-shell .duel-ranks .duel-streak-lead {
+  display: flex; align-items: center; gap: 12px; padding: 13px;
+  border: 0; border-radius: 12px; background: var(--s-hover); text-align: left; width: 100%;
+  color: var(--s-muted); font-size: .81rem; font-weight: 450;
+}
+.duel-streak-lead > span { flex: 1; min-width: 0; }
+.duel-streak-lead b { display: block; color: var(--s-ink); font-size: .93rem; font-weight: 550; overflow-wrap: anywhere; }
+.duel-streak-lead strong, .duel-streak-lead .activity-glyph { color: var(--s-mint); font-weight: 575; font-size: .91rem; }
+.app-shell .onevone-wrap .studio-overlay .onevone-mode-segmented {
+  display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+}
+.app-shell .onevone-wrap .studio-overlay .onevone-mode-segmented .seg {
+  padding: 9px 5px; min-height: 60px; line-height: 1.3; white-space: normal; align-content: center; gap: 3px;
+}
+.app-shell .onevone-wrap .studio-overlay .onevone-mode-segmented .seg small { font-weight: 430; }
+.app-shell .onevone-wrap .studio-overlay .onevone-mode-segmented .seg:last-child:nth-child(odd) { grid-column: 1/-1; }
+.app-shell .onevone-wrap .studio-overlay .segmented .seg[aria-pressed=true] { background: var(--s-tint) !important; color: var(--s-ink) !important; }
+@media (max-width: 1040px) {
+  .duel-launch { gap: 8px; }
+  .app-shell .duel-launch button { padding: 13px; }
+}
+@media (max-width: 920px) {
+  .duel-hub { grid-template-columns: minmax(0,1fr); }
+  .duel-start { display: contents; }
+  .duel-bot-record { order: 2; }
+}
+@media (max-width: 640px) {
+  .duel-launch { grid-template-columns: minmax(0,1fr); }
+  .app-shell .duel-launch button {
+    grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+    align-content: center; min-height: 74px; gap: 3px 14px; padding: 12px 16px;
+  }
+  .duel-launch button span, .duel-launch button small { grid-column: 2; }
+  .duel-launch .activity-glyph { margin: 0; width: 22px; grid-row: 1/3; }
+  .duel-launch .studio-icon { grid-area: 1 / 3 / 3; }
+  .duel-launch button small { font-size: .83rem; }
+  .app-shell .duel-join .onevone-join-block { grid-template-columns: minmax(0,1fr); }
+  .duel-numbers { gap: 7px; }
+  .duel-bot-record .duel-numbers { grid-template-columns: repeat(3,minmax(0,1fr)) auto; }
+  .duel-numbers dt { font-size: .78rem; }
+  .duel-numbers dd { font-size: 1.06rem; }
+  .duel-browser .onevone-list-head button { padding-inline: 10px; }
+}
+@media (max-width: 385px) {
+  .duel-ranks .play-choices:first-of-type:has(button:nth-child(5)) {
+    grid-auto-flow: row; grid-template-columns: .65fr 1fr 1fr;
+  }
+  .duel-ranks .play-choices:first-of-type:has(button:nth-child(5)) button:first-child { grid-row: span 2; }
+  .duel-numbers, .duel-bot-record .duel-numbers { grid-template-columns: 1fr 1fr; }
+  .duel-ranks .play-rank .leader-player { gap: 6px; }
+  .duel-ranks .play-score b { font-size: .82rem; }
+}
+.duel-code > span, .onevone-waiting-chat-head strong {
+  display: inline-flex; align-items: center; gap: 7px; justify-content: center;
+}
+.duel-code > span .studio-icon, .onevone-waiting-chat-head .studio-icon { width: 16px; height: 16px; color: var(--s-accent); }
+.app-shell .onevone-wrap .onevone-waiting-room :is(.onevone-waiting-footer,.onevone-waiting-chat) { max-width: none; }
+.app-shell .onevone-wrap .onevone-waiting-chat {
+  border: none; border-top: 1px solid var(--s-line); border-radius: 0; background: none;
+  padding: 16px 0 0; gap: 12px; box-shadow: none;
+}
+.app-shell .onevone-wrap .onevone-waiting-chat-empty { margin: 0; font-size: .86rem; }
+.app-shell .onevone-wrap .onevone-waiting-chat-input input { background: var(--s-bg); border-color: var(--s-line); min-height: 44px; }
+.onevone-waiting-chat-head strong { font-size: .95rem; font-weight: 580; }
+.app-shell .onevone-wrap .onevone-player-slot-status {
+  display: inline-flex; align-items: center; gap: 6px; color: var(--s-muted); background: var(--s-raised);
+}
+.onevone-player-slot-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.app-shell .onevone-wrap .onevone-player-slot:has(.onevone-player-slot-status.ready) {
+  border-color: color-mix(in srgb,var(--s-mint) 60%,transparent);
+  background: color-mix(in srgb,var(--s-mint) 5%,var(--s-panel));
+}
+.app-shell .onevone-wrap .onevone-player-slot-status.ready { color: var(--s-mint); background: var(--s-panel); }
+.app-shell .onevone-wrap .onevone-waiting-buttons .primary {
+  color: var(--s-on-action); background: var(--s-action); border-color: transparent;
+}
+.app-shell .onevone-wrap .onevone-waiting-buttons .primary.ready {
+  color: var(--s-ink); background: var(--s-raised); border-color: var(--s-line);
+}
+@media (max-height: 730px) {
+  .app-shell .onevone-wrap .onevone-waiting-room { gap: 12px; padding-block: 14px; }
+  .app-shell .onevone-wrap .onevone-player-slot { padding-block: 9px; gap: 5px; }
+  .app-shell .onevone-wrap .onevone-player-slot-avatar-frame { margin-block: 5px; }
+  .app-shell .onevone-wrap .onevone-waiting-footer, .app-shell .onevone-wrap .onevone-waiting-chat { gap: 9px; }
+  .app-shell .onevone-wrap .onevone-waiting-chat { padding-top: 9px; }
+}
+@media (max-height: 660px) and (max-width: 640px) {
+  .studio-main:has(.duel-hub) { padding-top: 8px; }
+  .studio-main .games-section:has(.duel-hub) { --activity-gap: 8px; }
+  .app-shell .duel-launch button { min-height: 59px; padding-block: 7px; gap: 2px 12px; }
+  .app-shell .duel-join form.onevone-join-block { padding: 0 !important; gap: 7px; }
+  .app-shell .duel-start .duel-join { padding-block: 12px; }
+  .app-shell .duel-hub .duel-ranks { padding-top: 14px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) .onevone-player-slot { transition: border-color .24s, background-color .24s; }
+  .app-shell:not(.reduced-effects) .onevone-player-slot-status.ready { animation: studio-appear .22s var(--ease); }
+
+  .app-shell:not(.reduced-effects) .duel-launch button { transition: border-color .2s, background-color .2s; }
+  .app-shell:not(.reduced-effects) .duel-launch .studio-icon { transition: transform .28s var(--ease); }
+  .app-shell:not(.reduced-effects) .duel-launch button:is(:hover,:focus-visible) .studio-icon { transform: translateX(3px); }
+}

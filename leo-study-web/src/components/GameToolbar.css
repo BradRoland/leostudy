@@ -21,6 +21,20 @@
 .play-toolbar dt { font-size: .8rem; font-weight: 470; color: var(--s-muted); }
 .play-toolbar dd { font-size: 1.15rem; font-weight: 610; font-variant-numeric: tabular-nums; line-height: 1.23; margin: 0; }
 .play-toolbar dl > div:first-child dd { color: var(--s-mint); }
+.play-toolbar[data-urgent=true] dl > div:first-child dd { color: var(--s-error); }
+.play-time-line {
+  position: absolute; inset: auto 0 -1px; height: 3px; overflow: hidden; border-radius: 4px;
+}
+.play-time-line span { display: block; height: 100%; background: var(--s-mint); transform-origin: left; }
+.play-toolbar[data-urgent=true] .play-time-line span { background: var(--s-error); }
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) .play-time-line span { transition: transform .32s ease-out; }
+}
+.play-score-detail { min-width: 0; padding-block: 10px; border-block: 1px solid var(--s-line); }
+.play-score-detail summary { cursor: pointer; font-size: .92rem; font-weight: 540; color: var(--s-accent); }
+.play-score-detail[open] summary { margin-bottom: 16px; }
+.play-score-detail .score-history { padding-bottom: 8px; }
+
 .app-shell .play-toolbar button.secondary {
   position: static;
   align-self: center;
@@ -103,6 +117,13 @@ body:has(:is(.match-session-overlay,.speed-session-overlay,.blaster-session-over
   line-height: 1.29 !important;
   overflow-wrap: anywhere;
 }
+.app-shell .games-section .match-grid-session .match-card:not(.match-selected,.match-wrong,.match-done):has(.match-card-code) {
+  background: color-mix(in srgb, var(--s-accent) 8%,var(--s-raised));
+  border-color: color-mix(in srgb, var(--s-accent) 30%,transparent);
+  color: var(--s-ink);
+}
+.app-shell .games-section .match-card:not(.match-selected,.match-wrong,.match-done) small { color: var(--s-mint); }
+.app-shell .games-section .match-card:not(.match-selected,.match-wrong,.match-done):has(.match-card-code) small { color: var(--s-accent); }
 .app-shell .games-section :is(.match-session-shell-running,.onevone-match-round) .match-card small { font-size: clamp(.74rem,1.6vw,.92rem) !important; }
 @media (max-width: 640px) and (orientation: portrait) {
   .app-shell .games-section :is(.match-session-shell-running,.onevone-match-round) .match-grid-session {
@@ -136,6 +157,9 @@ body:has(:is(.match-session-overlay,.speed-session-overlay,.blaster-session-over
   --s-muted: #c0c9e4;
   --s-line: #ffffff24;
   --s-mint: #64f4e1;
+  --s-error: #ff969c;
+  background: #0c1120;
+  border-color: #ffffff25;
   --s-raised: #27324d;
   display: grid;
   grid-template-rows: auto auto auto minmax(0,1fr);
@@ -149,6 +173,17 @@ body:has(:is(.match-session-overlay,.speed-session-overlay,.blaster-session-over
   overflow: hidden;
 }
 .blaster-session-shell .play-toolbar { border: none; }
+.blaster-session-shell .play-time-line { display: none; }
+.blaster-session-shell .blaster-field {
+  background: radial-gradient(circle, #8795c218 1px, transparent 1.35px) center / 24px 24px;
+  border-radius: 16px;
+}
+.blaster-session-shell .blaster-ship svg { display: block; width: 78%; margin-inline: auto; }
+.app-shell .blaster-field .blaster-target:is(:hover,:active,:focus-visible):not(:disabled) {
+  transform: translate(-50%,-50%) rotate(var(--rotation,0deg));
+  background: #313e68; border-color: #e2e7ff; box-shadow: inset 0 0 0 4px #141d35;
+}
+
 .blaster-session-shell .play-toolbar .blaster-exit-button { color: #fff; }
 .blaster-session-shell .blaster-level-progress {
   height: 5px;
@@ -175,9 +210,10 @@ body:has(:is(.match-session-overlay,.speed-session-overlay,.blaster-session-over
 }
 .blaster-session-shell .blaster-field .blaster-target {
   --diameter: min(var(--target-size), 23cqw, 25cqh);
-  --edge: calc(var(--diameter) * .62);
-  left: clamp(var(--edge),var(--target-x),100% - var(--edge));
-  top: clamp(var(--edge),var(--target-y),100% - var(--edge));
+  left: 0;
+  top: 0;
+  will-change: translate;
+  transition: background-color .12s, border-color .12s;
   width: var(--diameter);
   height: var(--diameter);
   min-width: 0;

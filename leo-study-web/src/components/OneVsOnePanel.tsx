@@ -14,7 +14,9 @@ import { RankMedal } from './RankMedal'
 import { ProfileAvatarDecoration } from '../lib/profileDecorations'
 import { demoOrigin, readOnlyPreview, supabase } from '../lib/supabase'
 import { ActivityIcon } from './ActivityMenu'
+import { Choices } from './GameSetup'
 import './DuelSession.css'
+import './DuelLobby.css'
 
 import { duelCategoryLabel, duelGameTypeLabels, type DuelCategory, type DuelGameType } from '../lib/duelDisplay'
 
@@ -815,7 +817,7 @@ function PrivateRoomCode({ code, onShare }: { code: string; onShare?: (code: str
 
   return (
     <div className="duel-code">
-      <span>Private room code</span>
+      <span><StudioIcon name="lock" /> Private room code</span>
       <strong>{code}</strong>
       <button type="button" className="secondary" onClick={() => void copy()}>Copy</button>
       {onShare && <button type="button" className="secondary duel-share-code" onClick={() => onShare(code)}>
@@ -1972,6 +1974,7 @@ export function OneVsOnePanel(props: {
   const lockGameSetupPageScroll = showInviteModal || showBotSetupModal || showCreateRoomModal || showChangeModeModal || showPowerupGlossary
   const [activityLog, setActivityLog] = useState<DuelRoomActivity[]>([])
   const [selectedQuizRounds, setSelectedQuizRounds] = useState(10)
+  const [rankBy, setRankBy] = useState<'Wins' | 'Streaks'>('Wins')
   const [duelStatsMode, setDuelStatsMode] = useState<DuelStatsMode>('all')
   const [initialDuelLeaderboardCache] = useState(() => readDuelLeaderboardCache(currentUserId, 'all', activeDuelClassId))
   const [winsLeaderboard, setWinsLeaderboard] = useState<DuelStatsLeaderboardEntry[]>(() => initialDuelLeaderboardCache?.wins || [])
@@ -6433,9 +6436,7 @@ export function OneVsOnePanel(props: {
   const topCurrentStreakEntry = streakLeaderboard.length > 0 ? streakLeaderboard[0] : null
   const topCurrentStreakUserId = topCurrentStreakEntry ? topCurrentStreakEntry.user_id : null
   const topCurrentStreakValue = topCurrentStreakEntry ? topCurrentStreakEntry.current_win_streak : 0
-  const remainingStreakLeaderboard = topCurrentStreakEntry
-    ? streakLeaderboard.filter((entry) => entry.user_id !== topCurrentStreakEntry.user_id)
-    : streakLeaderboard
+  const rankedPlayers = rankBy === 'Wins' ? winsLeaderboard : streakLeaderboard
   const selectedDuelProfile = selectedDuelProfileUserId ? duelProfileByUserId[selectedDuelProfileUserId] || null : null
   const selectedReward = selectedDuelProfile
     ? getEffectiveProfileDecorationForLevel(selectedDuelProfile.level, selectedDuelProfile.profileDecorationKey)
@@ -6470,7 +6471,7 @@ export function OneVsOnePanel(props: {
       </span>
     )
   }
-  const renderOnlineInviteAvatar = (user: OnlineInviteUser) => (
+  const renderClassmateAvatar = (user: OnlineInviteUser | DuelStatsLeaderboardEntry) => (
     <span className={`onevone-online-avatar-frame avatar-decoration-wrap level-halo-frame ${user.haloClass}`}>
       <img
         src={user.avatarUrl || defaultAvatarUrl}
@@ -6483,18 +6484,6 @@ export function OneVsOnePanel(props: {
       />
     </span>
   )
-  const renderDuelLeaderboardAvatar = (
-    entry: Pick<DuelStatsLeaderboardEntry, 'avatarUrl' | 'username'>,
-    variant: 'rail' | 'spotlight' = 'rail',
-  ) => (
-    <img
-      src={entry.avatarUrl || defaultAvatarUrl}
-      alt={entry.username}
-      className={variant === 'spotlight' ? 'onevone-spotlight-avatar' : 'onevone-rail-avatar'}
-      onError={handleAvatarImageError}
-    />
-  )
-
   const myRoundsCompleted = useMemo(() => {
     if (!room) return 0
     const row = players.find((entry) => entry.user_id === currentUserId)
@@ -6835,15 +6824,11 @@ export function OneVsOnePanel(props: {
         ) : (
           <div className="onevone-result-overlay onevone-bot-result-overlay">
             <div className="card onevone-card onevone-result-shell onevone-bot-result-shell">
-              <p className="muted tiny">1v1 vs Bot · Connect 4</p>
-              <h3>{connect4BotMatch.winner === 'user' ? 'You beat the bot.' : connect4BotMatch.winner === 'bot' ? 'Bot wins this one.' : 'Draw.'}</h3>
-              <div className={connect4BotMatch.winner === 'user' ? 'onevone-winner-banner good' : 'onevone-winner-banner'}>
-                {connect4BotMatch.winner === 'user'
-                  ? `Winner: ${myDisplayName}`
-                  : connect4BotMatch.winner === 'bot'
-                    ? `Winner: ${connect4BotMatch.botName}`
-                    : 'Result: Draw'}
-              </div>
+              <p className="duel-result-mode">Bot practice · Connect 4</p>
+              <h3 data-won={connect4BotMatch.winner === 'user'}>
+                {connect4BotMatch.winner === 'user' ? 'You beat ' + connect4BotMatch.botName
+                  : connect4BotMatch.winner === 'bot' ? connect4BotMatch.botName + ' wins' : 'Draw with ' + connect4BotMatch.botName}
+              </h3>
               <div className="onevone-result-summary onevone-bot-result-summary">
                 <article className="onevone-result-summary-chip">
                   <span className="muted tiny">Moves</span>
@@ -6864,7 +6849,7 @@ export function OneVsOnePanel(props: {
                   exitBotMatch()
                   openBotSetupModal('connect4')
                 }}>
-                  Start New Connect 4 Bot Match
+                  New Connect 4 match
                 </button>
                 <button className="secondary" type="button" onClick={exitBotMatch}>
                   Exit
@@ -7089,15 +7074,11 @@ export function OneVsOnePanel(props: {
         ) : (
           <div className="onevone-result-overlay onevone-bot-result-overlay">
             <div className="card onevone-card onevone-result-shell onevone-bot-result-shell">
-              <p className="muted tiny">1v1 vs Bot · {botGameLabel}</p>
-              <h3>{botMatch.winner === 'user' ? 'You beat the bot.' : botMatch.winner === 'bot' ? 'Bot wins this one.' : 'Draw.'}</h3>
-              <div className={botMatch.winner === 'user' ? 'onevone-winner-banner good' : 'onevone-winner-banner'}>
-                {botMatch.winner === 'user'
-                  ? `Winner: ${myDisplayName}`
-                  : botMatch.winner === 'bot'
-                    ? `Winner: ${botMatch.botName}`
-                    : 'Result: Draw'}
-              </div>
+              <p className="duel-result-mode">Bot practice · {botGameLabel}</p>
+              <h3 data-won={botMatch.winner === 'user'}>
+                {botMatch.winner === 'user' ? 'You beat ' + botMatch.botName
+                  : botMatch.winner === 'bot' ? botMatch.botName + ' wins' : 'Draw with ' + botMatch.botName}
+              </h3>
               <div className="onevone-result-summary onevone-bot-result-summary">
                 <article className="onevone-result-summary-chip">
                   <span className="muted tiny">Your Score</span>
@@ -7112,31 +7093,29 @@ export function OneVsOnePanel(props: {
                   <strong>{botDifficultyDisplay(botMatch.difficulty, botMatch.resolvedDifficulty)}</strong>
                 </article>
               </div>
-              <div className="onevone-new-game-panel">
-                <div className="onevone-new-game-head">
-                  <p className="muted tiny">Bot stats do not affect real 1v1 streaks</p>
-                  <strong>1v1 vs Bots Board</strong>
-                </div>
-                <div className="onevone-my-summary-grid onevone-bot-summary-grid">
-                  <span>Bot wins: <strong>{botStats.wins}</strong></span>
-                  <span>Bot losses: <strong>{botStats.losses}</strong></span>
-                  <span>Bot streak: <strong>{botStats.current_win_streak}</strong></span>
-                  <span>Best score: <strong>{botStats.best_score}</strong></span>
-                </div>
-              </div>
+              <section className="duel-practice-summary">
+                <h4>Your practice record</h4>
+                <dl className="duel-numbers">
+                  <div><dt>Wins</dt><dd>{botStats.wins}</dd></div>
+                  <div><dt>Losses</dt><dd>{botStats.losses}</dd></div>
+                  <div><dt>Streak</dt><dd>{botStats.current_win_streak}</dd></div>
+                  <div><dt>Best score</dt><dd>{botStats.best_score}</dd></div>
+                </dl>
+                <p>Bot matches don’t affect your class streak.</p>
+              </section>
               <div className="actions-row">
                 <button className="primary" type="button" onClick={() => {
                   const lastBotGameType = botMatch.gameType
                   exitBotMatch()
                   openBotSetupModal(lastBotGameType)
                 }}>
-                  Start New Bot Match
+                  New bot match
                 </button>
                 <button className="secondary" type="button" onClick={() => {
                   exitBotMatch()
                   openInviteModal()
                 }}>
-                  Invite a Classmate
+                  Invite a classmate
                 </button>
                 <button className="secondary" type="button" onClick={exitBotMatch}>
                   Exit
@@ -7147,147 +7126,9 @@ export function OneVsOnePanel(props: {
         )
       ) : !inRoom ? (
         <>
-          <h1>1v1 Multiplayer</h1>
-          <div className="onevone-lobby-layout">
-            <aside className="onevone-leaderboard-rail">
-              <div className="card onevone-card onevone-rail-card">
-                <div className="onevone-rail-head">
-                  <h3>Class 1v1 Leaderboard</h3>
-                  <div className="segmented compact-segmented onevone-rail-mode" role="group"
-                    aria-label="1v1 rankings by game" data-connect-four={connect4Enabled}>
-                    {duelStatsModes.map(mode => (mode !== 'connect4' || connect4Enabled) && (
-                      <button key={mode} type="button" aria-pressed={duelStatsMode === mode}
-                        className={duelStatsMode === mode ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setDuelStatsMode(mode)}>
-                        {duelStatsLabels[mode]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-	                <div className="onevone-rail-spotlight">
-	                  <p className="muted tiny">Biggest Current Streak</p>
-	                  {topCurrentStreakEntry ? (
-	                    <button
-	                      type="button"
-	                      className="onevone-rail-button onevone-spotlight-row"
-	                      aria-label={`View ${topCurrentStreakEntry.username} profile`}
-	                      onClick={() => setSelectedDuelProfileUserId(topCurrentStreakEntry.user_id)}
-	                    >
-	                      <div className="onevone-spotlight-user">
-	                        {renderDuelLeaderboardAvatar(topCurrentStreakEntry, 'spotlight')}
-	                        <div className="onevone-spotlight-copy">
-	                          <span
-	                            className={`onevone-rail-name ${displayNameClass(topCurrentStreakEntry.supporterTier, true)}`}
-	                            style={displayNameStyle(topCurrentStreakEntry.nameStyle, topCurrentStreakEntry.supporterTier)}
-	                          >
-	                            {topCurrentStreakEntry.username}
-	                          </span>
-	                          <small>{topCurrentStreakEntry.wins} wins • {topCurrentStreakEntry.losses} losses</small>
-	                        </div>
-	                      </div>
-	                      <span className="onevone-streak-chip">
-	                        <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
-	                        {topCurrentStreakEntry.current_win_streak}
-	                      </span>
-	                    </button>
-	                  ) : (
-	                    <p className="muted tiny onevone-spotlight-empty">Win two in a row to appear here.</p>
-	                  )}
-	                </div>
-
-	                <div className="onevone-rail-section">
-                  <p className="muted tiny">Most Class Wins</p>
-	                  {winsLeaderboard.length === 0 ? <p className="muted tiny">No class wins yet.</p> : (
-                    <div className="onevone-rail-list">
-                      {winsLeaderboard.map((entry, index) => (
-                        <button
-                          type="button"
-                          key={`duel-win-${entry.user_id}`}
-                          className="onevone-rail-row onevone-rail-button"
-                          aria-label={`View ${entry.username} profile`}
-                          onClick={() => setSelectedDuelProfileUserId(entry.user_id)}
-                        >
-	                          <span className="onevone-rail-rank">#{index + 1}</span>
-                          {renderDuelLeaderboardAvatar(entry)}
-                          <span className="onevone-rail-name-wrap">
-                            <span
-                              className={`onevone-rail-name ${displayNameClass(entry.supporterTier, true)}`}
-                              style={displayNameStyle(entry.nameStyle, entry.supporterTier)}
-                            >
-                              {entry.username}
-                            </span>
-                            {entry.current_win_streak > 0 ? (
-                              <span className="onevone-inline-streak" aria-label={`Current win streak ${entry.current_win_streak}`}>
-                                <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
-                                {entry.current_win_streak}
-                              </span>
-                            ) : null}
-                          </span>
-                          <strong>{entry.wins}</strong>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-	                </div>
-
-	                <div className="onevone-rail-section">
-	                  <p className="muted tiny">Streak Board</p>
-	                  {remainingStreakLeaderboard.length === 0 ? <p className="muted tiny">No additional streaks yet.</p> : (
-	                    <div className="onevone-rail-list">
-	                      {remainingStreakLeaderboard.map((entry, index) => (
-	                        <button
-	                          type="button"
-	                          key={`duel-streak-${entry.user_id}`}
-	                          className="onevone-rail-row onevone-rail-button"
-	                          aria-label={`View ${entry.username} profile`}
-                          onClick={() => setSelectedDuelProfileUserId(entry.user_id)}
-                        >
-	                          <span className="onevone-rail-rank">#{index + 2}</span>
-                          {renderDuelLeaderboardAvatar(entry)}
-                          <span className="onevone-rail-name-wrap">
-                            <span
-	                              className={`onevone-rail-name ${displayNameClass(entry.supporterTier, true)}`}
-	                              style={displayNameStyle(entry.nameStyle, entry.supporterTier)}
-	                            >
-	                              {entry.username}
-	                            </span>
-	                          </span>
-	                          <span className="onevone-streak-chip">
-	                            <span className="onevone-streak-fire" aria-hidden><ActivityIcon name="fire" /></span>
-	                            {entry.current_win_streak}
-	                          </span>
-	                        </button>
-	                      ))}
-	                    </div>
-	                  )}
-                </div>
-
-                {myDuelStats ? (
-                  <div className="onevone-my-summary">
-                  <p className="muted tiny">Your Class 1v1 Summary</p>
-                    <div className="onevone-my-summary-grid">
-                      <span>Wins: <strong>{myDuelStats.wins}</strong></span>
-                      <span>Matches: <strong>{myDuelStats.matches_played}</strong></span>
-                      <span>Current streak: <strong>{myDuelStats.current_win_streak}</strong></span>
-                      <span>Best streak: <strong>{myDuelStats.best_win_streak}</strong></span>
-                    </div>
-                  </div>
-                ) : null}
-                <div className="onevone-my-summary onevone-bot-board">
-                  <p className="muted tiny">1v1 Versus Bots</p>
-                  <div className="onevone-my-summary-grid">
-                    <span>Wins: <strong>{botStats.wins}</strong></span>
-                    <span>Matches: <strong>{botStats.matches_played}</strong></span>
-                    <span>Bot streak: <strong>{botStats.current_win_streak}</strong></span>
-                    <span>Best bot: <strong>{botStats.best_difficulty ? duelBotResolvedDifficultyLabels[botStats.best_difficulty] : '—'}</strong></span>
-                  </div>
-                  <small className="muted tiny">Separate from real 1v1 stats and streaks.</small>
-                </div>
-              </div>
-            </aside>
-
-            <div className="onevone-lobby-main">
+          <h1>1v1 lobby</h1>
+          <div className="duel-hub">
+            <div className="duel-start">
               {readOnlyPreview ? (
                 <div className="card onevone-card onevone-entry-card preview-practice">
                   <div className="onevone-entry-top">
@@ -7298,47 +7139,36 @@ export function OneVsOnePanel(props: {
                   <a href={demoOrigin + '/signin'} target="_blank" rel="noopener noreferrer">Try rooms and invites with sample accounts ↗</a>
                 </div>
               ) : <>
-              <div className="card onevone-card onevone-entry-card">
-                <div className="onevone-entry-top">
-                  <h3>Start a Match</h3>
-                  <p className="muted">Create your own room or join with a private code.</p>
-                </div>
-                <div className="onevone-entry-grid">
-                  <button
-                    className="primary onevone-create-button"
-                    type="button"
-                    onClick={() => { setError(''); setNotice(''); setShowCreateRoomModal(true) }}
-                    disabled={loading || !supabase}
-                  >
-                    <ActivityIcon name="room" />
-                    <span>Create your own room</span>
-                    <small>Pick a game and set your own rules.</small>
-                  </button>
-                  <button
-                    className="secondary onevone-invite-cta"
-                    type="button"
-                    onClick={() => openInviteModal()}
-                    disabled={loading || !supabase}
-                  >
-                    <ActivityIcon name="invite" />
-                    <span>Invite a Classmate</span>
-                    <small>Challenge someone online in your class.</small>
-                  </button>
-                  <button
-                    className="secondary onevone-invite-cta onevone-bot-cta"
-                    type="button"
-                    onClick={() => openBotSetupModal()}
-                    disabled={loading}
-                  >
-                    <ActivityIcon name="bot" />
-                    <span>1v1 Versus Bot</span>
-                    <small>Practice privately at your own difficulty.</small>
-                  </button>
-                  <form className="onevone-join-block" onSubmit={event => {
+              <div className="duel-launch" role="group" aria-label="Start a match">
+                <button className="onevone-create-button" type="button"
+                  onClick={() => { setError(''); setNotice(''); setShowCreateRoomModal(true) }}
+                  disabled={loading || !supabase}>
+                  <ActivityIcon name="room" />
+                  <span>Create a room</span>
+                  <small>Public or private</small>
+                  <StudioIcon name="arrow" />
+                </button>
+                <button className="onevone-invite-cta" type="button"
+                  onClick={() => openInviteModal()} disabled={loading || !supabase}>
+                  <ActivityIcon name="invite" />
+                  <span>Invite a classmate</span>
+                  <small>Challenge someone online</small>
+                  <StudioIcon name="arrow" />
+                </button>
+                <button className="onevone-invite-cta onevone-bot-cta" type="button"
+                  onClick={() => openBotSetupModal()} disabled={loading}>
+                  <ActivityIcon name="bot" />
+                  <span>Play a bot</span>
+                  <small>Practice at your pace</small>
+                  <StudioIcon name="arrow" />
+                </button>
+              </div>
+              <div className="play-panel duel-join">
+                <form className="onevone-join-block" noValidate onSubmit={event => {
                     event.preventDefault()
                     void joinRoom()
                   }}>
-                    <label htmlFor="private-room-code">Join private room</label>
+                    <label htmlFor="private-room-code"><StudioIcon name="lock" /> Join a private room</label>
                     <div className="onevone-join-row">
                       <input
                         id="private-room-code" value={joinCodeInput} inputMode="numeric" enterKeyHint="go"
@@ -7353,21 +7183,29 @@ export function OneVsOnePanel(props: {
                       <button className="primary" type="submit" disabled={loading || !supabase}>{joiningTarget === 'code' ? 'Joining…' : 'Join'}</button>
                     </div>
                     {joinCodeError && <p id="join-code-error" className="bad" role="alert">{joinCodeError}</p>}
-                  </form>
-                </div>
+                </form>
               </div>
 
-              <div className="card onevone-card duel-browser">
+              <div className="play-panel duel-browser">
                 <div className="onevone-list-head">
-                  <h3>Public Rooms {publicRooms.length > 0 ? `(${publicRooms.length})` : ''}</h3>
+                  <h2>Public rooms {publicRooms.length > 0 && <span>{publicRooms.length}</span>}</h2>
                   <button className="secondary" onClick={() => void loadPublicRooms()} disabled={loading || publicRoomsBusy || !supabase}>
-                    Refresh
+                    <StudioIcon name="flip" /> Refresh
                   </button>
                 </div>
                 {publicRoomsError ? <p className="bad" role="alert">{publicRoomsError}</p> :
-                  publicRooms.length === 0 && <p className="muted" role="status">
-                    {!activeDuelClassId ? 'Join a class to see public rooms.' : !publicRoomsChecked ? 'Checking for open rooms…' : 'No open rooms in your class. Create a public room to start a match.'}
-                  </p>}
+                  publicRooms.length === 0 && <div className="duel-empty" role="status">
+                    {!activeDuelClassId ? <p>Join a class to see public rooms.</p>
+                      : !publicRoomsChecked ? <p>Checking for open rooms…</p>
+                      : <>
+                        <strong>No public rooms open</strong>
+                        <p>Create a room for your classmates to join.</p>
+                        <button type="button" disabled={loading || !supabase}
+                          onClick={() => { setError(''); setNotice(''); setIsPublicRoom(true); setShowCreateRoomModal(true) }}>
+                          Create public room <StudioIcon name="arrow"/>
+                        </button>
+                      </>}
+                  </div>}
                 <div className="onevone-public-list">
                   {publicRooms.map((item) => {
                     const isActive = item.status === 'in_progress'
@@ -7420,7 +7258,60 @@ export function OneVsOnePanel(props: {
                 </div>
               </div>
               </>}
+              <section className="play-panel duel-bot-record">
+                <h2>Bot practice</h2>
+                <p>Practice matches have their own record.</p>
+                <dl className="duel-numbers">
+                  <div><dt>Wins</dt><dd>{botStats.wins}</dd></div>
+                  <div><dt>Matches</dt><dd>{botStats.matches_played}</dd></div>
+                  <div><dt>Streak</dt><dd>{botStats.current_win_streak}</dd></div>
+                  <div><dt>Best bot</dt><dd>{botStats.best_difficulty ? duelBotResolvedDifficultyLabels[botStats.best_difficulty] : '—'}</dd></div>
+                </dl>
+              </section>
             </div>
+            <aside className="play-panel duel-ranks">
+              <h2>Class standings</h2>
+              <Choices label="1v1 rankings by game" options={duelStatsModes.filter(mode => mode !== 'connect4' || connect4Enabled)}
+                active={duelStatsMode} choose={setDuelStatsMode} text={mode => duelStatsLabels[mode]} />
+              {myDuelStats && <section className="duel-record">
+                <h3>Your record</h3>
+                <dl className="duel-numbers">
+                  <div><dt>Wins</dt><dd>{myDuelStats.wins}</dd></div>
+                  <div><dt>Matches</dt><dd>{myDuelStats.matches_played}</dd></div>
+                  <div><dt>Streak</dt><dd>{myDuelStats.current_win_streak}</dd></div>
+                  <div><dt>Best streak</dt><dd>{myDuelStats.best_win_streak}</dd></div>
+                </dl>
+              </section>}
+              <Choices label="Rank players by" options={['Wins', 'Streaks'] as const} active={rankBy} choose={setRankBy}/>
+              <div className="play-rows" key={rankBy + duelStatsMode}>
+                {rankedPlayers.length === 0 && <p role="status">{rankBy === 'Wins' ? 'No class wins yet.' : 'Win twice in a row to start a streak.'}</p>}
+                {rankedPlayers.map((entry, index) => (
+                  <button key={entry.user_id} type="button" className="play-rank onevone-rail-button"
+                    data-own={entry.user_id === currentUserId}
+                    aria-label={'View ' + entry.username + ' profile'}
+                    onClick={() => setSelectedDuelProfileUserId(entry.user_id)}>
+                    <span className="play-place">#{index + 1}</span>
+                    <span className="leader-player">
+                      {renderClassmateAvatar(entry)}
+                      <span className={displayNameClass(entry.supporterTier, true)}
+                        style={displayNameStyle(entry.nameStyle, entry.supporterTier)}>{entry.username}</span>
+                    </span>
+                    <span className="play-score">
+                      <b>{rankBy === 'Wins' ? entry.wins + (entry.wins === 1 ? ' win' : ' wins') :
+                        <><ActivityIcon name="fire" /> {entry.current_win_streak} in a row</>}</b>
+                      {rankBy === 'Streaks' && <small>{entry.wins} W · {entry.losses} L</small>}
+                      {rankBy === 'Wins' && entry.current_win_streak > 0 && <small>{entry.current_win_streak} streak</small>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {rankBy === 'Wins' && topCurrentStreakEntry &&
+                <button className="duel-streak-lead" type="button" onClick={() => setSelectedDuelProfileUserId(topCurrentStreakEntry.user_id)}>
+                  <ActivityIcon name="fire"/>
+                  <span>Longest active streak <b>{topCurrentStreakEntry.username}</b></span>
+                  <strong>{topCurrentStreakValue} in a row</strong>
+                </button>}
+            </aside>
           </div>
         </>
       ) : null}
@@ -7431,7 +7322,7 @@ export function OneVsOnePanel(props: {
           dismiss={() => { if (!loading) setShowCreateRoomModal(false) }}
         >
           <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Create Room</h3>
+            <h3>Create a room</h3>
             <div className="game-control" role="group" aria-label="Game Mode">
               <h4>Game Mode</h4>
               <div className="segmented onevone-mode-segmented">
@@ -8253,7 +8144,7 @@ export function OneVsOnePanel(props: {
                     {onlineInviteUsers.map((user) => (
                       <article key={`online-user-${user.user_id}`} className="onevone-online-row">
                         <div className="onevone-online-user">
-                          {renderOnlineInviteAvatar(user)}
+                          {renderClassmateAvatar(user)}
                           <div className="onevone-online-copy">
                             <strong>{user.username}</strong>
                           </div>
@@ -8382,13 +8273,15 @@ export function OneVsOnePanel(props: {
 
               <div className="onevone-waiting-footer">
                 {lobbyReadyCount < 2 ? (
-                  <p className="muted">{!opponentPlayer ? 'Waiting for a second player.' : myPlayer?.is_ready ? 'Waiting for your opponent.' : 'Ready to play?'}</p>
+                  <p className="muted" role="status">{!opponentPlayer ? 'Waiting for a second player.' : myPlayer?.is_ready
+                    ? 'Waiting for your opponent to ready up.' : opponentPlayer.is_ready ? 'Your opponent is ready.' : 'Ready to play?'}</p>
                 ) : (
-                  <p className="good">Match starting soon!</p>
+                  <p className="good" role="status">Starting match…</p>
                 )}
                 <div className="onevone-waiting-buttons">
                   <button 
                     className={`primary ${myPlayer?.is_ready ? 'ready' : ''}`}
+                    aria-pressed={Boolean(myPlayer?.is_ready)}
                     disabled={readyPending || leaving || !myPlayer || lobbySettingsSaving}
                     onClick={() => void setReady(!myPlayer?.is_ready)}
                   >
@@ -8398,10 +8291,10 @@ export function OneVsOnePanel(props: {
                 </div>
                 <div className="onevone-waiting-chat">
                   <div className="onevone-waiting-chat-head">
-                    <strong>Room chat</strong>
+                    <strong><StudioIcon name="chat"/> Room chat</strong>
                     <span className="muted tiny">You and your opponent</span>
                   </div>
-                  <div className="onevone-waiting-chat-list">
+                  <div className="onevone-waiting-chat-list" role="log" aria-label="Room messages">
                     {waitingChatMessages.length === 0 ? (
                       <p className="onevone-waiting-chat-empty muted tiny">Say hi before the match starts.</p>
                     ) : waitingChatMessages.map((entry) => {
@@ -8421,10 +8314,11 @@ export function OneVsOnePanel(props: {
                   <div className="onevone-waiting-chat-input">
                     <input
                       type="text"
+                      aria-label="Message your opponent"
                       value={waitingChatInput}
                       onChange={(event) => setWaitingChatInput(event.target.value)}
                       onKeyDown={(event) => {
-                        if (event.key !== 'Enter') return
+                        if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.repeat) return
                         event.preventDefault()
                         void sendWaitingChatMessage()
                       }}
@@ -8848,22 +8742,12 @@ export function OneVsOnePanel(props: {
                     <span className="muted tiny">You were spectating</span>
                   </div>
                 )}
-                <h3>Match results</h3>
-                <div
-                  className={
-                    room.winner_user_id
-                      ? (room.winner_user_id === currentUserId ? 'onevone-winner-banner good' : 'onevone-winner-banner')
-                      : 'onevone-winner-banner onevone-winner-banner-draw'
-                  }
-                >
-                  {room.winner_user_id
-                    ? isSpectator 
-                      ? `Winner: ${getPlayerName(room.winner_user_id, 'Player')}`
-                      : room.winner_user_id === currentUserId
-                      ? `Winner: ${myDisplayName}`
-                      : `Winner: ${getPlayerName(room.winner_user_id, opponentDisplayName)}`
-                    : 'Result: Draw'}
-                </div>
+                <p className="duel-result-mode">1v1 · {duelGameTypeLabels[room.game_type]} · Match results</p>
+                <h3 data-won={room.winner_user_id === currentUserId}>
+                  {!room.winner_user_id ? 'Draw' :
+                    (room.winner_user_id === currentUserId ? myDisplayName :
+                      getPlayerName(room.winner_user_id, isSpectator ? 'Player' : opponentDisplayName)) + ' wins'}
+                </h3>
                 {room.game_type === 'blaster' && myResultRow && opponentResultRow ? (
                   <p className="muted tiny onevone-tiebreak-note">
                     Rope Blaster finish: <strong>{blasterResultRule}</strong> • {formatBlasterRuleLabel(room.settings)} • Final pressure gap {Math.abs(finalBlasterScoreGap)} / {finalBlasterRopeLimit}
@@ -8874,7 +8758,7 @@ export function OneVsOnePanel(props: {
                     {sessionXpReward}
                   </div>
                 ) : null}
-                {tieBreakerDecision && !isSpectator ? (
+                {tieBreakerDecision && tieBreakerDecision.rule !== 'Score' && !isSpectator ? (
                   <p className="muted tiny onevone-tiebreak-note">
                     {tieBreakerDecision.summary}
                   </p>
@@ -8892,7 +8776,6 @@ export function OneVsOnePanel(props: {
                         <strong>{name}</strong>
                         <span>{formatPoints(entry.score)}</span>
                         <span>{formatElapsed(entry.total_time_ms)} total</span>
-                        {isWinner ? <span className="good">Winner</span> : null}
                       </article>
                     )
                   })}

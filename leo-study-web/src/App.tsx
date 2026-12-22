@@ -59,6 +59,8 @@ import { StudioOverlay } from './components/StudioOverlay'
 import { StudioNav } from './components/StudioNav'
 import { StudioIcon } from './components/StudioIcon'
 import { ScreenContent } from './components/ScreenContent'
+import { BlasterField } from './components/BlasterField'
+import { Choices, GameBoards, GameSetup } from './components/GameSetup'
 import { GameToolbar } from './components/GameToolbar'
 
 const StudyGuidePage = lazy(() => import('./components/StudyGuidePage').then(module => ({ default: module.StudyGuidePage })))
@@ -358,8 +360,6 @@ type BlasterTarget = {
   floatY: number
   size: number
   rotation: number
-  speed: number
-  delay: number
 }
 
 type LeaderboardEntry = {
@@ -2374,10 +2374,6 @@ function blasterLevelSeconds(baseSeconds: number, level: number) {
   return Math.max(minimumSeconds, easedSeconds)
 }
 
-function blasterAsteroidSpeedMultiplier(level: number) {
-  return Math.min(3.4, 1 + Math.max(0, level - 1) * 0.12)
-}
-
 function blasterAsteroidDistance(left: Pick<BlasterTarget, 'x' | 'y' | 'size'>, right: Pick<BlasterTarget, 'x' | 'y' | 'size'>) {
   const dx = left.x - right.x
   const dy = left.y - right.y
@@ -2422,8 +2418,6 @@ function createBlasterAsteroid(section: CodeSection, promptId: string, index: nu
     floatY: (index % 3 === 0 ? 1 : -1) * verticalVelocity,
     size,
     rotation: -18 + Math.random() * 36,
-    speed: 9 + Math.random() * 5,
-    delay: Math.random() * -2,
   }
 }
 
@@ -3948,6 +3942,8 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
     () => compressTrendPoints(report.scoreTrend.length > 0 ? report.scoreTrend : [report.score], 64),
     [report.scoreTrend, report.score],
   )
+  const solo = report.mode !== 'study_test'
+  const answers = report.correct + report.incorrect
   const improvedRank = report.currentRank !== null && report.previousRank !== null && report.currentRank < report.previousRank
   const movedCount =
     report.currentRank !== null && report.previousRank !== null && report.currentRank < report.previousRank
@@ -3956,14 +3952,14 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
 
   return (
     <div className="card session-report-card">
-      <div className="session-report-head">
+      {!solo && <div className="session-report-head">
         <div>
           <h3>{sessionModeLabel(report.mode)} Performance</h3>
           <p className="muted">{report.contextLabel} • Score: {report.score} pts</p>
         </div>
-      </div>
+      </div>}
 
-      {report.scoreTrend.length > 1 && (
+      {!solo && report.scoreTrend.length > 1 && (
         <div className="session-trend-wrap">
           <InteractiveTrendChart
             chartId={`session-report-${report.mode}-${report.contextLabel}`}
@@ -3991,8 +3987,8 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
           <strong>{report.incorrect}</strong>
         </div>
         <div>
-          <small>Score</small>
-          <strong>{report.score}</strong>
+          <small>{solo ? 'Accuracy' : 'Score'}</small>
+          <strong>{solo ? answers ? Math.round(100 * report.correct / answers) + '%' : '—' : report.score}</strong>
         </div>
       </div>
 
@@ -4009,9 +4005,13 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
         </p>
       ) : null}
 
+      {solo && trendValues.length > 1 && <details className="play-score-detail">
+        <summary>Score history</summary>
+        <ScoreHistory attempts={trendValues} />
+      </details>}
       {report.leaderboardPreview.length > 0 ? (
         <div className="session-leader-preview">
-          <p className="session-leader-title">Leaderboard Preview</p>
+          <p className="session-leader-title">Class leaderboard</p>
           {report.leaderboardPreview.map((entry) => (
             <div key={`${report.mode}-leader-${entry.rank}-${entry.playerName}`} className={`session-leader-row ${entry.isCurrentUser ? 'is-you' : ''}`}>
               <span>#{entry.rank}</span>
@@ -4027,221 +4027,6 @@ function SessionPerformanceReportCard({ report }: { report: SessionPerformanceRe
           ) : null}
         </div>
       ) : null}
-    </div>
-  )
-}
-
-type GameStartInsightsPanelProps = {
-  title: ScoreGameName
-  icon: 'games' | 'study' | 'blaster'
-  startLabel: string
-  disabled?: boolean
-  disabledHint?: string | null
-  onStart: () => void
-  duration: HomeDurationFilter
-  filter: CodeFilter
-  sessionTrack: SessionTrack
-  focusTips: string[]
-  codeSetBreakdown: Array<{ codeSet: CodeSet; attempts: number; accuracyPercent: number }>
-}
-
-function GameStartInsightsPanel(props: GameStartInsightsPanelProps) {
-  const {
-    title,
-    icon,
-    startLabel,
-    disabled = false,
-    disabledHint = null,
-    onStart,
-    duration,
-    filter,
-    sessionTrack,
-    focusTips,
-    codeSetBreakdown,
-  } = props
-  const [hoveredTrendIndex, setHoveredTrendIndex] = useState<number | null>(null)
-  const trendValues = useMemo(() => compressTrendPoints(sessionTrack.scoreHistory || [], 64), [sessionTrack.scoreHistory])
-  const chartValues = useMemo(
-    () => (
-      trendValues.length > 0
-        ? trendValues
-        : sessionTrack.lastAttempt
-          ? [sessionTrack.lastAttempt.score]
-          : []
-    ),
-    [sessionTrack.lastAttempt, trendValues],
-  )
-  const trend = useMemo(() => (chartValues.length > 0 ? buildTrendPath(chartValues) : null), [chartValues])
-  const activeTrendIndex = chartValues.length === 0
-    ? -1
-    : hoveredTrendIndex !== null && hoveredTrendIndex >= 0 && hoveredTrendIndex < chartValues.length
-      ? hoveredTrendIndex
-      : chartValues.length - 1
-  const activeTrendPoint = trend && activeTrendIndex >= 0 ? trend.coords[activeTrendIndex] : null
-  const activeTrendScore = activeTrendIndex >= 0 ? chartValues[activeTrendIndex] : null
-  const previousTrendScore = activeTrendIndex > 0 ? chartValues[activeTrendIndex - 1] : null
-  const trendDelta = activeTrendScore !== null && previousTrendScore !== null
-    ? activeTrendScore - previousTrendScore
-    : null
-  const trendSuggestion = activeTrendScore === null
-    ? 'Complete a round to start tracking.'
-    : trendDelta === null
-      ? 'First tracked score. Keep stacking clean runs.'
-      : trendDelta > 0
-        ? 'Your score trend is improving. Keep the pressure.'
-        : trendDelta < 0
-          ? 'Scores slipped. Slow down, then rebuild speed.'
-          : 'Score held steady. Push for the next jump.'
-  const weakestCategory = [...codeSetBreakdown]
-    .filter((entry) => entry.attempts > 0)
-    .sort((left, right) => left.accuracyPercent - right.accuracyPercent)[0]
-  const bestCategory = [...codeSetBreakdown]
-    .filter((entry) => entry.attempts > 0)
-    .sort((left, right) => right.accuracyPercent - left.accuracyPercent)[0]
-
-  return (
-    <div className="game-start-panel">
-      <div className="card game-start-cta-card">
-        <button className="primary game-start-button" onClick={onStart} disabled={disabled}>
-          <AppIcon name={icon} className="button-icon" />
-          {startLabel}
-        </button>
-        <p className="muted tiny game-start-note">
-          {title === 'Code Blaster'
-            ? `Fixed run • ${filter === 'all' ? 'All Codes' : codeSetLabel[filter]}`
-            : `${duration}s • ${filter === 'all' ? 'All Codes' : codeSetLabel[filter]}`}
-        </p>
-        {disabled && disabledHint ? <p className="muted tiny game-start-note">{disabledHint}</p> : null}
-      </div>
-
-      <div className="card game-start-stats-card">
-        <div className="game-insight-grid">
-          <article className="game-insight-card">
-            <p className="game-insight-label">Last attempt</p>
-            {sessionTrack.lastAttempt ? (
-              <>
-                <p className="game-insight-value">{sessionTrack.lastAttempt.score} pts</p>
-                <p className="muted tiny">
-                  {sessionTrack.lastAttempt.correct} correct / {sessionTrack.lastAttempt.incorrect} incorrect
-                </p>
-              </>
-            ) : (
-              <p className="muted tiny">No attempt yet for this mode.</p>
-            )}
-          </article>
-
-          <article className="game-insight-card">
-            <p className="game-insight-label">Focus recommendation</p>
-            <p className="game-insight-value">
-              {weakestCategory
-                ? `${codeSetLabel[weakestCategory.codeSet]} (${weakestCategory.accuracyPercent}% avg)`
-                : 'Play a round to generate focus targets'}
-            </p>
-            {focusTips.length > 0 ? (
-              <p className="muted tiny">Focus: {focusTips.join(' • ')}</p>
-            ) : null}
-          </article>
-        </div>
-
-        <article className="game-trend-card">
-          <div className="game-trend-head">
-            <p className="game-insight-label">{title} progress trend</p>
-            <span className="muted tiny">{chartValues.length > 0 ? `${chartValues.length} points` : 'No data yet'}</span>
-          </div>
-          {trend && activeTrendPoint && activeTrendScore !== null ? (
-            <svg
-              viewBox={`0 0 ${trend.width} ${trend.height}`}
-              className="game-trend-chart"
-              role="img"
-              aria-label={`${title} score trend`}
-              onMouseLeave={() => setHoveredTrendIndex(null)}
-            >
-              <path d={trend.path} className="session-trend-glow" />
-              <path d={trend.path} className="session-trend-line" />
-              {trend.coords.map((point, index) => (
-                <g key={`${title}-trend-point-${index}`}>
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r={hoveredTrendIndex === index ? 3.8 : 3}
-                    className={hoveredTrendIndex === index ? 'game-trend-point game-trend-point-active' : 'game-trend-point'}
-                  />
-                  <circle
-                    cx={point.x}
-                    cy={point.y}
-                    r={9}
-                    className="game-trend-point-hit"
-                    onMouseEnter={() => setHoveredTrendIndex(index)}
-                    onFocus={() => setHoveredTrendIndex(index)}
-                    onClick={() => setHoveredTrendIndex(index)}
-                    aria-label={`Attempt ${index + 1}: ${Math.round(chartValues[index])} points`}
-                  />
-                </g>
-              ))}
-              <line
-                x1={activeTrendPoint.x}
-                y1={activeTrendPoint.y}
-                x2={activeTrendPoint.x}
-                y2={trend.height - 8}
-                className="game-trend-hover-line"
-              />
-              <circle cx={activeTrendPoint.x} cy={activeTrendPoint.y} r="5" className="session-trend-dot game-trend-dot-active" />
-              <text
-                x={Math.min(trend.width - 38, Math.max(12, activeTrendPoint.x + 8))}
-                y={Math.max(16, activeTrendPoint.y - 10)}
-                className="game-trend-hover-label"
-              >
-                {Math.round(activeTrendScore)} pts
-              </text>
-            </svg>
-          ) : (
-            <p className="muted tiny">Your graph appears after your first completed run.</p>
-          )}
-          {activeTrendScore !== null ? (
-            <div className="game-trend-insight">
-              <span className="game-trend-insight-item">
-                Attempt {activeTrendIndex + 1}: <strong>{Math.round(activeTrendScore)} pts</strong>
-              </span>
-              <span className="game-trend-insight-item">
-                {trendDelta === null
-                  ? 'No prior point yet.'
-                  : trendDelta >= 0
-                    ? `+${Math.round(trendDelta)} pts vs previous`
-                    : `${Math.round(trendDelta)} pts vs previous`}
-              </span>
-              <span className="game-trend-insight-item">{trendSuggestion}</span>
-            </div>
-          ) : null}
-        </article>
-
-        <div className="game-category-focus">
-          {codeSetBreakdown.map((entry) => (
-            <div
-              key={`${title}-focus-${entry.codeSet}`}
-              className="game-category-row"
-              title={`${codeSetLabel[entry.codeSet]}: ${entry.attempts > 0 ? `${entry.accuracyPercent}% accuracy (${entry.attempts} attempts)` : 'No attempts yet'}`}
-            >
-              <span className="game-category-name">{codeSetLabel[entry.codeSet]}</span>
-              <div className="game-category-track">
-                <div
-                  className="game-category-fill"
-                  style={{ width: `${entry.attempts > 0 ? entry.accuracyPercent : 0}%` }}
-                  aria-hidden
-                />
-              </div>
-              <span className="game-category-metric">
-                {entry.attempts > 0 ? `${entry.accuracyPercent}%` : '—'}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <p className="muted tiny game-motivation-line">
-          {bestCategory
-            ? `${codeSetLabel[bestCategory.codeSet]} is currently your strongest set. Keep pushing consistency in weaker areas.`
-            : 'Start a session to unlock personalized coaching insights.'}
-        </p>
-      </div>
     </div>
   )
 }
@@ -4734,7 +4519,6 @@ function App() {
   const [matchCorrectCount, setMatchCorrectCount] = useState(0)
   const [matchIncorrectCount, setMatchIncorrectCount] = useState(0)
   const [matchingReport, setMatchingReport] = useState<SessionPerformanceReport | null>(null)
-  const [showMatchSetupModal, setShowMatchSetupModal] = useState(false)
 
   const [speedRemaining, setSpeedRemaining] = useState(30)
   const [speedRunning, setSpeedRunning] = useState(false)
@@ -4747,8 +4531,6 @@ function App() {
   const [speedCurrentQuestion, setSpeedCurrentQuestion] = useState<QuizQuestion | null>(null)
   const [speedDeck, setSpeedDeck] = useState<QuizQuestion[]>([])
   const [speedSessionQuestions, setSpeedSessionQuestions] = useState<QuizQuestion[]>([])
-  const [showSpeedSetupModal, setShowSpeedSetupModal] = useState(false)
-  const lockGameSetupPageScroll = showMatchSetupModal || showSpeedSetupModal
   const [speedFeedback, setSpeedFeedback] = useState('')
   const [blasterRemaining, setBlasterRemaining] = useState(30)
   const [blasterRunning, setBlasterRunning] = useState(false)
@@ -4760,58 +4542,12 @@ function App() {
   const [blasterStreak, setBlasterStreak] = useState(0)
   const [blasterLevel, setBlasterLevel] = useState(1)
   const [blasterLevelPopup, setBlasterLevelPopup] = useState<number | null>(null)
-  const [blasterShipAngle, setBlasterShipAngle] = useState(0)
+
   const [blasterPrompt, setBlasterPrompt] = useState<CodeSection | null>(null)
   const [blasterTargets, setBlasterTargets] = useState<BlasterTarget[]>([])
   const [blasterFeedback, setBlasterFeedback] = useState('')
   const [blasterParticles, setBlasterParticles] = useState<Array<{ id: string; x: number; y: number; tone: 'good' | 'bad' }>>([])
   const [blasterReport, setBlasterReport] = useState<SessionPerformanceReport | null>(null)
-
-  useEffect(() => {
-    if (!lockGameSetupPageScroll || typeof window === 'undefined' || typeof document === 'undefined') return
-
-    const html = document.documentElement
-    const body = document.body
-    const scrollY = window.scrollY || html.scrollTop || 0
-    const scrollbarGap = Math.max(0, window.innerWidth - html.clientWidth)
-    const previousHtmlOverflow = html.style.overflow
-    const previousHtmlOverscrollBehavior = html.style.overscrollBehavior
-    const previousBodyOverflow = body.style.overflow
-    const previousBodyOverscrollBehavior = body.style.overscrollBehavior
-    const previousBodyPosition = body.style.position
-    const previousBodyTop = body.style.top
-    const previousBodyLeft = body.style.left
-    const previousBodyRight = body.style.right
-    const previousBodyWidth = body.style.width
-    const previousBodyPaddingRight = body.style.paddingRight
-
-    html.style.overflow = 'hidden'
-    html.style.overscrollBehavior = 'none'
-    body.style.overflow = 'hidden'
-    body.style.overscrollBehavior = 'none'
-    body.style.position = 'fixed'
-    body.style.top = `-${scrollY}px`
-    body.style.left = '0'
-    body.style.right = '0'
-    body.style.width = '100%'
-    if (scrollbarGap > 0) {
-      body.style.paddingRight = `${scrollbarGap}px`
-    }
-
-    return () => {
-      html.style.overflow = previousHtmlOverflow
-      html.style.overscrollBehavior = previousHtmlOverscrollBehavior
-      body.style.overflow = previousBodyOverflow
-      body.style.overscrollBehavior = previousBodyOverscrollBehavior
-      body.style.position = previousBodyPosition
-      body.style.top = previousBodyTop
-      body.style.left = previousBodyLeft
-      body.style.right = previousBodyRight
-      body.style.width = previousBodyWidth
-      body.style.paddingRight = previousBodyPaddingRight
-      window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })
-    }
-  }, [lockGameSetupPageScroll])
 
   const [speedAnswerLocked, setSpeedAnswerLocked] = useState(false)
   const [scenarioTrainingSection, setScenarioTrainingSection] = useState<ScenarioTrainingSection>('tmas1')
@@ -4870,8 +4606,6 @@ function App() {
   const blasterSessionFilterRef = useRef<CodeFilter>('all')
   const blasterSessionFinalizedRef = useRef(false)
   const blasterLevelRef = useRef(1)
-  const blasterMotionFrameRef = useRef<number | null>(null)
-  const blasterMotionLastAtRef = useRef(0)
   const finalizeBlasterSessionRef = useRef<(() => void) | null>(null)
   const matchCorrectCountRef = useRef(0)
   const matchIncorrectCountRef = useRef(0)
@@ -7420,37 +7154,6 @@ function App() {
     [flashcards, studyFlashSessionOrder],
   )
 
-  const matchingLeaderboard = useMemo(
-    () =>
-      topEntryPerUser(
-        leaderboard
-          .filter((entry) => entry.game === 'Matching')
-          .filter((entry) => entry.matchDuration === gamesSelection.duration && entry.matchFilter === gamesSelection.filter),
-      )
-        .slice(0, 8),
-    [leaderboard, gamesSelection.duration, gamesSelection.filter],
-  )
-
-  const speedLeaderboard = useMemo(
-    () =>
-      topEntryPerUser(
-        leaderboard
-          .filter((entry) => entry.game === 'Speed Test')
-          .filter((entry) => entry.matchDuration === gamesSelection.duration && entry.matchFilter === gamesSelection.filter),
-      )
-        .slice(0, 8),
-    [leaderboard, gamesSelection.duration, gamesSelection.filter],
-  )
-  const blasterLeaderboard = useMemo(
-    () =>
-      topEntryPerUser(
-        leaderboard
-          .filter((entry) => entry.game === 'Code Blaster')
-          .filter((entry) => entry.matchDuration === codeBlasterFixedDuration && entry.matchFilter === gamesSelection.filter),
-      )
-        .slice(0, 8),
-    [leaderboard, gamesSelection.filter],
-  )
   const duelHubLeaderboard = useMemo(() => {
     const perUser = new Map<string, LeaderboardEntry>()
     for (const entry of leaderboard) {
@@ -7476,12 +7179,6 @@ function App() {
       )
       .slice(0, 8)
   }, [leaderboard])
-  const hubBoards = [
-    { game: 'Matching', entries: matchingLeaderboard },
-    { game: 'Speed Test', entries: speedLeaderboard },
-    { game: 'Code Blaster', entries: blasterLeaderboard },
-    { game: '1v1', entries: duelHubLeaderboard },
-  ] as const
   const homeMatchingLeaders = useMemo(
     () =>
       topEntryPerUser(
@@ -8915,11 +8612,6 @@ function App() {
     }))
   }
 
-  const beginMatchingFromSetup = () => {
-    setShowMatchSetupModal(false)
-    startMatching()
-  }
-
   const exitMatchingSession = () => {
     setSessionXpReward(null)
     setMatchRunning(false)
@@ -9002,11 +8694,6 @@ function App() {
         speed: stats.gamePlays.speed + 1,
       },
     }))
-  }
-
-  const beginSpeedFromSetup = () => {
-    setShowSpeedSetupModal(false)
-    startSpeedTest()
   }
 
   const exitSpeedSession = () => {
@@ -9258,7 +8945,6 @@ function App() {
     setBlasterLevel(1)
     blasterLevelRef.current = 1
     setBlasterLevelPopup(null)
-    setBlasterShipAngle(0)
     setBlasterFeedback('')
     setBlasterReport(null)
     setBlasterDone(false)
@@ -9297,15 +8983,6 @@ function App() {
       blasterLevelPopupTimerRef.current = null
     }
   }
-
-  const aimBlasterShip = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!blasterRunning || blasterDone) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const shipX = rect.left + rect.width / 2
-    const shipY = rect.top + rect.height * 0.86
-    const angle = Math.atan2(event.clientY - shipY, event.clientX - shipX) * (180 / Math.PI) + 90
-    setBlasterShipAngle(Math.max(-76, Math.min(76, angle)))
-  }, [blasterDone, blasterRunning])
 
   const answerBlasterTarget = useCallback((target: BlasterTarget, event: React.MouseEvent<HTMLButtonElement>) => {
     if (!blasterRunning || blasterDone || !blasterPrompt) return
@@ -9764,77 +9441,6 @@ function App() {
     const timer = window.setInterval(tick, 1000)
 
     return () => window.clearInterval(timer)
-  }, [blasterDone, blasterRunning])
-
-  useEffect(() => {
-    if (!blasterRunning || blasterDone) return
-    blasterMotionLastAtRef.current = globalThis.performance.now()
-    const moveAsteroids = (now: number) => {
-      const elapsedSeconds = Math.min(0.05, Math.max(0.001, (now - blasterMotionLastAtRef.current) / 1000))
-      blasterMotionLastAtRef.current = now
-      setBlasterTargets((targets) => {
-        const moved = targets.map((target) => {
-          const speedMultiplier = blasterAsteroidSpeedMultiplier(blasterLevelRef.current)
-          let x = target.x + target.floatX * speedMultiplier * elapsedSeconds
-          let y = target.y + target.floatY * speedMultiplier * elapsedSeconds
-          let floatX = target.floatX
-          let floatY = target.floatY
-          const radiusX = Math.max(4.2, target.size / 21)
-          const radiusY = Math.max(5.4, target.size / 18)
-
-          if (x < 6 + radiusX || x > 94 - radiusX) {
-            floatX *= -1
-            x = Math.max(6 + radiusX, Math.min(94 - radiusX, x))
-          }
-          if (y < 10 + radiusY || y > 74 - radiusY) {
-            floatY *= -1
-            y = Math.max(10 + radiusY, Math.min(74 - radiusY, y))
-          }
-
-          return { ...target, x, y, floatX, floatY }
-        })
-
-        for (let leftIndex = 0; leftIndex < moved.length; leftIndex += 1) {
-          for (let rightIndex = leftIndex + 1; rightIndex < moved.length; rightIndex += 1) {
-            const left = moved[leftIndex]
-            const right = moved[rightIndex]
-            const minimumDistance = Math.max(7.5, (left.size + right.size) / 20)
-            const distance = blasterAsteroidDistance(left, right)
-            if (distance <= 0 || distance >= minimumDistance) continue
-
-            const overlap = (minimumDistance - distance) / 2
-            const dx = (left.x - right.x) / distance
-            const dy = (left.y - right.y) / distance
-            moved[leftIndex] = {
-              ...left,
-              x: Math.max(8, Math.min(92, left.x + dx * overlap)),
-              y: Math.max(12, Math.min(74, left.y + dy * overlap)),
-              floatX: right.floatX,
-              floatY: right.floatY,
-            }
-            moved[rightIndex] = {
-              ...right,
-              x: Math.max(8, Math.min(92, right.x - dx * overlap)),
-              y: Math.max(12, Math.min(74, right.y - dy * overlap)),
-              floatX: left.floatX,
-              floatY: left.floatY,
-            }
-          }
-        }
-
-        return moved
-      })
-      blasterMotionFrameRef.current = window.requestAnimationFrame(moveAsteroids)
-    }
-
-    blasterMotionFrameRef.current = window.requestAnimationFrame(moveAsteroids)
-
-    return () => {
-      if (blasterMotionFrameRef.current !== null) {
-        window.cancelAnimationFrame(blasterMotionFrameRef.current)
-        blasterMotionFrameRef.current = null
-      }
-    }
   }, [blasterDone, blasterRunning])
 
   useEffect(() => {
@@ -10612,7 +10218,6 @@ function App() {
     setBlasterLives(3)
     setBlasterStreak(0)
     setBlasterLevel(1)
-    setBlasterShipAngle(0)
     setBlasterPrompt(null)
     setBlasterTargets([])
     setBlasterFeedback('')
@@ -10850,7 +10455,7 @@ function App() {
   const needsProfileSetup = !readOnlyPreview && Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
   const presentedLevel = useRef<typeof levelMoment>(null)
   const showLevelMoment = levelMoment?.user === currentUserId && !deployRefreshGameActive &&
-    !duelRoomOpen && !celebration && !showMatchSetupModal && !showWelcomeProfile && !needsProfileSetup &&
+    !duelRoomOpen && !celebration && !showWelcomeProfile && !needsProfileSetup &&
     !isClassesJoinPage && !isClassesRequestPage && !isInvitePage
   useEffect(() => {
     if (!levelMoment) return
@@ -13102,6 +12707,46 @@ function App() {
     if (currentUserId && (isClassWorkspacePage || isAuthCallbackPage)) return <Navigate to="/home" replace />
   }
 
+  const gamePaths = { Matching: '/games/matching', 'Speed Test': '/games/speed', 'Code Blaster': '/games/blaster', '1v1': '/games/duel' }
+  const renderGameBoard = (game: typeof hubBoard) => {
+    const entries = {
+      Matching: matchingModeLeaderboard, 'Speed Test': speedModeLeaderboard,
+      'Code Blaster': blasterModeLeaderboard, '1v1': duelHubLeaderboard,
+    }[game]
+    const isDuel = game === '1v1'
+    const period = gameModeLeaderboardsScope === 'weekly' ? 'Weekly' : 'All time'
+    const subject = gamesSelection.filter === 'all' ? 'All codes' : codeSetLabel[gamesSelection.filter]
+    const mode = game === 'Code Blaster' ? subject : gamesSelection.duration + 's · ' + subject
+    return <article className="play-panel play-board">
+      <header>
+        <div>
+          <h2>{isGamesHubPage ? game : 'Class leaderboard'}</h2>
+          <p>{isDuel ? 'Class wins and losses · All time' : mode}</p>
+        </div>
+        {!isDuel && <Choices label="Leaderboard period" options={['weekly', 'alltime'] as const}
+          active={gameModeLeaderboardsScope} choose={setGameModeLeaderboardsScope}
+          text={key => key === 'weekly' ? 'Weekly' : 'All time'} />}
+      </header>
+      {leaderboardError && <p className="bad" role="alert">{leaderboardError}</p>}
+      <div className="play-rows" key={isDuel ? game : game + mode + period}>
+        {!entries.length && !leaderboardError && <p role="status">{isDuel ? 'Play a duel to get ranked.' :
+          'No scores for this selection' + (period === 'Weekly' ? ' this week.' : ' yet.')}</p>}
+        {entries.map((entry, index) => (
+          <button key={entry.userId} type="button" className="play-rank" data-own={entry.userId === currentUserId}
+            onClick={() => { setSelectedLeaderboardEntry(entry); setSelectedLeaderboardIsTop(index === 0) }}>
+            <span className="play-place">#{index + 1}</span>
+            <span className="leader-player">{renderLeaderboardAvatar(entry, index === 0)}
+              <LeaderboardPlayerName entry={entry} /></span>
+            <span className="play-score">{isDuel ? <>
+              <b>{entry.duelWins}–{entry.duelLosses}</b>
+              <small>{entry.duelCurrentWinStreak ? entry.duelCurrentWinStreak + ' streak' : 'No streak'}</small>
+            </> : <b>{entry.score} pts</b>}</span>
+          </button>
+        ))}
+      </div>
+    </article>
+  }
+
   return (
     <div
       data-theme={selectedTheme.id}
@@ -14856,202 +14501,24 @@ function App() {
                   blaster: () => navigate('/games/blaster'),
                   duel: () => navigate('/games/duel'),
                 }} />
-                <div className="games-boards-header">
-                  <h2 className="activity-standings">Class leaderboards</h2>
-                  <select aria-label="Select a leaderboard" className="games-board-switch"
-                    value={hubBoard} onChange={event => setHubBoard(event.target.value as typeof hubBoard)}>
-                    {hubBoards.map(({ game }) => <option key={game}>{game}</option>)}
-                  </select>
-                </div>
-
-                <div className="card games-hub-filter-card" data-board={hubBoard}>
-                  <div className="game-leaderboard-filters">
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Time</span>
-                      <div className="segmented compact-segmented">
-                        {[15, 30, 60].map((duration) => (
-                          <button
-                            key={`hub-leader-time-${duration}`}
-                            className={gamesSelection.duration === duration ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, duration: duration as HomeDurationFilter }))}
-                          >
-                            {duration}s
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Code Set</span>
-                      <div className="segmented compact-segmented">
-                        {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                          <button
-                            key={`hub-leader-filter-${filter}`}
-                            className={gamesSelection.filter === filter ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}
-                          >
-                            {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {leaderboardError && <p className="bad" role="alert">{leaderboardError}</p>}
-                <div className="games-hub-leaderboards">
-                  {hubBoards.map(({ game, entries }) => (
-                    <article key={game} data-selected={game === hubBoard} className="card leaderboard-card game-leader-panel">
-                      <div className="leaderboard-card-head">
-                        <h3>{game} Leaderboard</h3>
-                        <p className="leaderboard-card-subtitle">
-                          {game === '1v1' ? 'Most wins and current streaks' : 'All-time best by player'}
-                        </p>
-                      </div>
-                      {entries.length === 0 ? (
-                        <p className="muted">{game === '1v1' ? 'Play a duel to get ranked.' : 'No scores for this mode yet.'}</p>
-                      ) : entries.map((entry, index) => (
-                        <button
-                          key={entry.userId}
-                          type="button"
-                          className="leader-row leader-row-button game-leader-row leader-row-rich"
-                          onClick={() => {
-                            setSelectedLeaderboardEntry(entry)
-                            setSelectedLeaderboardIsTop(index === 0)
-                          }}
-                        >
-                          <span className="leader-rank">#{index + 1}</span>
-                          <span className="leader-player">
-                            {renderLeaderboardAvatar(entry, index === 0)}
-                            <LeaderboardPlayerName entry={entry} />
-                          </span>
-                          <span className="leader-result">
-                            {game === '1v1' ? (
-                              <>
-                                <strong>{entry.duelWins}–{entry.duelLosses}</strong>
-                                <small>{entry.duelCurrentWinStreak > 0 ? `${entry.duelCurrentWinStreak} streak` : 'No streak'}</small>
-                              </>
-                            ) : (
-                              <>
-                                <strong>{entry.score} pts</strong>
-                                <small>{leaderboardEntryModeMeta(entry)}</small>
-                              </>
-                            )}
-                          </span>
-                        </button>
-                      ))}
-                    </article>
-                  ))}
-                </div>
+                <GameBoards game={hubBoard} setGame={setHubBoard} selection={gamesSelection} onChange={setGamesSelection}
+                  openGame={() => navigate(gamePaths[hubBoard])}>
+                  {renderGameBoard(hubBoard)}
+                </GameBoards>
               </>
             ) : null}
 
             {isGamesMatchingPage ? (
               <>
             <h1>Matching</h1>
-            {!matchRunning && !matchDone ? (
-              <div className="games-mode-layout">
-                <div className="card leaderboard-card game-leader-panel">
-                  {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                  <div className="leaderboard-card-head leaderboard-card-head-split">
-                    <div>
-                      <h3>Matching Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">
-                        {gameModeLeaderboardsScope === 'weekly'
-                          ? 'Top weekly scores for the selected mode'
-                          : 'Top all-time scores for the selected mode'}
-                      </p>
-                    </div>
-                    <div className="segmented compact-segmented game-mode-scope-switch">
-                      <button
-                        aria-pressed={gameModeLeaderboardsScope === 'weekly'}
-                        className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setGameModeLeaderboardsScope('weekly')}
-                      >
-                        Weekly
-                      </button>
-                      <button
-                        aria-pressed={gameModeLeaderboardsScope === 'alltime'}
-                        className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setGameModeLeaderboardsScope('alltime')}
-                      >
-                        All Time
-                      </button>
-                    </div>
-                  </div>
-                  <div className="game-leaderboard-filters">
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Time</span>
-                      <div className="segmented compact-segmented">
-                        {[15, 30, 60].map((duration) => (
-                          <button
-                            key={duration}
-                            className={gamesSelection.duration === duration ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, duration: duration as HomeDurationFilter }))}
-                          >
-                            {duration}s
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Code Set</span>
-                      <div className="segmented compact-segmented">
-                        {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                          <button
-                            key={filter}
-                            className={gamesSelection.filter === filter ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}
-                          >
-                            {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  {matchingModeLeaderboard.length === 0 ? (
-                    <p className="muted">
-                      {gameModeLeaderboardsScope === 'weekly'
-                        ? 'No weekly scores submitted yet.'
-                        : 'No all-time scores submitted yet.'}
-                    </p>
-                  ) : (
-                    matchingModeLeaderboard.map((entry, index) => (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        className="leader-row leader-row-button game-leader-row leader-row-rich"
-                        onClick={() => {
-                          setSelectedLeaderboardEntry(entry)
-                          setSelectedLeaderboardIsTop(index === 0)
-                        }}
-                      >
-                        <span className="leader-rank">#{index + 1}</span>
-                        <span className="leader-player">
-                          {renderLeaderboardAvatar(entry, index === 0)}
-                          <LeaderboardPlayerName entry={entry} />
-                        </span>
-                        <span className="leader-result">
-                          <small>{leaderboardEntryModeMeta(entry)}</small>
-                          <strong>{entry.score} pts</strong>
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-
-                <GameStartInsightsPanel
-                  title="Matching"
-                  icon="games"
-                  startLabel="Start Matching"
-                  onStart={() => setShowMatchSetupModal(true)}
-                  duration={gamesSelection.duration}
-                  filter={gamesSelection.filter}
-                  sessionTrack={matchingSessionTrack}
-                  focusTips={matchingFocusTips}
-                  codeSetBreakdown={gameCodeSetBreakdown}
-                />
-              </div>
-            ) : null}
+            {!matchRunning && !matchDone && (
+              <GameSetup game="Matching" selection={gamesSelection} onChange={setGamesSelection}
+                onStart={startMatching} track={matchingSessionTrack} focus={matchingFocusTips}
+                breakdown={gameCodeSetBreakdown}
+                disabled={!sections.some(item => gamesSelection.filter === 'all' || item.codeSet === gamesSelection.filter)}>
+                {renderGameBoard('Matching')}
+              </GameSetup>
+            )}
 
             {(matchRunning || matchDone) ? (
               <div className="match-session-overlay">
@@ -15065,7 +14532,7 @@ function App() {
                     .join(' ')}
                 >
                   {matchRunning && (
-                    <GameToolbar game="Matching" exitClass="match-exit-button" onExit={exitMatchingSession}
+                    <GameToolbar game="Matching" seconds={matchRemaining} duration={gamesSelection.duration} exitClass="match-exit-button" onExit={exitMatchingSession}
                       metrics={[['Time', matchRemaining + 's'], ['Round', matchRound], ['Score', matchScore]]} />
                   )}
                   {matchRunning ? (
@@ -15084,7 +14551,7 @@ function App() {
                             }}
                           >
                             <small>{card.kind === 'code' ? 'Code' : 'Definition'}</small>
-                            <strong>{card.text}</strong>
+                            <strong className={card.kind === 'code' ? 'match-card-code' : 'match-card-definition'}>{card.text}</strong>
                           </button>
                         )
                       })}
@@ -15100,15 +14567,12 @@ function App() {
                         {renderSessionXpReward()}
                       </div>
                       <div className="match-session-top match-session-top-finished">
-                        <span>Time: {matchRemaining}s</span>
-                        <span>Round: {matchRound}</span>
-                        <span>Score: {matchScore}</span>
+                        <span>{matchingReport?.contextLabel}</span>
+                        <span>Round {matchRound}</span>
                       </div>
                       {matchingReport ? <SessionPerformanceReportCard report={matchingReport} /> : (
                         <>
-                          <p>Your score: {matchScore}</p>
                           <p>High score: {Math.max(highScores.matching, matchScore)}</p>
-                          <p>Round reached: {matchRound}</p>
                         </>
                       )}
                       <div className="actions-row">
@@ -15130,118 +14594,20 @@ function App() {
             {isGamesSpeedPage ? (
               <>
             <h1>Speed Test</h1>
-            {!speedRunning && !speedDone ? (
-              <div className="games-mode-layout">
-                <div className="card leaderboard-card game-leader-panel">
-                  {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                  <div className="leaderboard-card-head leaderboard-card-head-split">
-                    <div>
-                      <h3>Speed Test Leaderboard</h3>
-                      <p className="leaderboard-card-subtitle">
-                        {gameModeLeaderboardsScope === 'weekly'
-                          ? 'Top weekly scores for the selected mode'
-                          : 'Top all-time scores for the selected mode'}
-                      </p>
-                    </div>
-                    <div className="segmented compact-segmented game-mode-scope-switch">
-                      <button
-                        aria-pressed={gameModeLeaderboardsScope === 'weekly'}
-                        className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setGameModeLeaderboardsScope('weekly')}
-                      >
-                        Weekly
-                      </button>
-                      <button
-                        aria-pressed={gameModeLeaderboardsScope === 'alltime'}
-                        className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
-                        onClick={() => setGameModeLeaderboardsScope('alltime')}
-                      >
-                        All Time
-                      </button>
-                    </div>
-                  </div>
-                  <div className="game-leaderboard-filters">
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Time</span>
-                      <div className="segmented compact-segmented">
-                        {[15, 30, 60].map((duration) => (
-                          <button
-                            key={`speed-leader-time-${duration}`}
-                            className={gamesSelection.duration === duration ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, duration: duration as HomeDurationFilter }))}
-                          >
-                            {duration}s
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="game-filter-group">
-                      <span className="game-filter-label">Code Set</span>
-                      <div className="segmented compact-segmented">
-                        {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                          <button
-                            key={`speed-leader-filter-${filter}`}
-                            className={gamesSelection.filter === filter ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}
-                          >
-                            {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  {speedModeLeaderboard.length === 0 ? (
-                    <p className="muted">
-                      {gameModeLeaderboardsScope === 'weekly'
-                        ? 'No weekly speed test scores submitted yet.'
-                        : 'No all-time speed test scores submitted yet.'}
-                    </p>
-                  ) : (
-                    speedModeLeaderboard.map((entry, index) => (
-                      <button
-                        key={`speed-${entry.id}`}
-                        type="button"
-                        className="leader-row leader-row-button game-leader-row leader-row-rich"
-                        onClick={() => {
-                          setSelectedLeaderboardEntry(entry)
-                          setSelectedLeaderboardIsTop(index === 0)
-                        }}
-                      >
-                        <span className="leader-rank">#{index + 1}</span>
-                        <span className="leader-player">
-                          {renderLeaderboardAvatar(entry, index === 0)}
-                          <LeaderboardPlayerName entry={entry} />
-                        </span>
-                        <span className="leader-result">
-                          <small>{leaderboardEntryModeMeta(entry)}</small>
-                          <strong>{entry.score} pts</strong>
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-
-                <GameStartInsightsPanel
-                  title="Speed Test"
-                  icon="study"
-                  startLabel="Start Speed Test"
-                  disabled={speedQuestionBank.length === 0}
-                  disabledHint={speedQuestionBank.length === 0 ? 'No speed test questions loaded.' : null}
-                  onStart={() => setShowSpeedSetupModal(true)}
-                  duration={gamesSelection.duration}
-                  filter={gamesSelection.filter}
-                  sessionTrack={speedSessionTrack}
-                  focusTips={speedFocusTips}
-                  codeSetBreakdown={gameCodeSetBreakdown}
-                />
-              </div>
-            ) : null}
+            {!speedRunning && !speedDone && (
+              <GameSetup game="Speed Test" selection={gamesSelection} onChange={setGamesSelection}
+                onStart={startSpeedTest} track={speedSessionTrack} focus={speedFocusTips}
+                breakdown={gameCodeSetBreakdown}
+                disabled={!speedQuestionBank.some(item => gamesSelection.filter === 'all' || item.codeSet === gamesSelection.filter)}>
+                {renderGameBoard('Speed Test')}
+              </GameSetup>
+            )}
 
             {(speedRunning || speedDone) ? (
               <div className="speed-session-overlay">
                 <div className={speedDone && !speedRunning ? 'speed-session-shell speed-session-shell-done' : 'speed-session-shell'}>
                   {speedRunning && (
-                    <GameToolbar game="Speed Test" exitClass="speed-exit-button" onExit={exitSpeedSession}
+                    <GameToolbar game="Speed Test" seconds={speedRemaining} duration={gamesSelection.duration} exitClass="speed-exit-button" onExit={exitSpeedSession}
                       metrics={[['Time', speedRemaining + 's'], ['Score', speedScore], ['Answered', speedAnsweredCount]]} />
                   )}
                   {speedRunning && speedCurrentQuestion ? (
@@ -15275,15 +14641,11 @@ function App() {
                         {renderSessionXpReward()}
                       </div>
                       <div className="speed-session-top speed-session-top-finished">
-                        <span>Time: {speedRemaining}s</span>
-                        <span>Score: {speedScore}</span>
-                        <span>Answered: {speedAnsweredCount}</span>
+                        <span>{speedReport?.contextLabel}</span>
+                        <span>{speedAnsweredCount} answered</span>
                       </div>
                       {speedReport ? <SessionPerformanceReportCard report={speedReport} /> : (
-                        <>
-                          <p>Your score: {speedScore}</p>
-                          <p>Questions answered: {speedAnsweredCount}</p>
-                        </>
+                        <p>Round complete</p>
                       )}
                       <div className="actions-row">
                         <button className="primary" onClick={startSpeedTest}>Replay</button>
@@ -15300,98 +14662,14 @@ function App() {
             {isGamesBlasterPage ? (
               <>
                 <h1>Code Blaster</h1>
-                {!blasterRunning && !blasterDone ? (
-                  <div className="games-mode-layout">
-                    <div className="card leaderboard-card game-leader-panel">
-                      {leaderboardError ? <p className="bad">{leaderboardError}</p> : null}
-                      <div className="leaderboard-card-head leaderboard-card-head-split">
-                        <div>
-                          <h3>Code Blaster Leaderboard</h3>
-                          <p className="leaderboard-card-subtitle">
-                            {gameModeLeaderboardsScope === 'weekly'
-                              ? 'Top weekly scores for the selected mode'
-                              : 'Top all-time scores for the selected mode'}
-                          </p>
-                        </div>
-                        <div className="segmented compact-segmented game-mode-scope-switch">
-                          <button
-                            aria-pressed={gameModeLeaderboardsScope === 'weekly'}
-                            className={gameModeLeaderboardsScope === 'weekly' ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGameModeLeaderboardsScope('weekly')}
-                          >
-                            Weekly
-                          </button>
-                          <button
-                            aria-pressed={gameModeLeaderboardsScope === 'alltime'}
-                            className={gameModeLeaderboardsScope === 'alltime' ? 'seg active compact-seg' : 'seg compact-seg'}
-                            onClick={() => setGameModeLeaderboardsScope('alltime')}
-                          >
-                            All Time
-                          </button>
-                        </div>
-                      </div>
-                      <div className="game-leaderboard-filters">
-                        <div className="game-filter-group">
-                          <span className="game-filter-label">Code Set</span>
-                          <div className="segmented compact-segmented">
-                            {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                              <button
-                                key={`blaster-leader-filter-${filter}`}
-                                className={gamesSelection.filter === filter ? 'seg active compact-seg' : 'seg compact-seg'}
-                                onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}
-                              >
-                                {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      {blasterModeLeaderboard.length === 0 ? (
-                        <p className="muted">
-                          {gameModeLeaderboardsScope === 'weekly'
-                            ? 'No weekly Code Blaster scores submitted yet.'
-                            : 'No all-time Code Blaster scores submitted yet.'}
-                        </p>
-                      ) : (
-                        blasterModeLeaderboard.map((entry, index) => (
-                          <button
-                            key={`blaster-${entry.id}`}
-                            type="button"
-                            className="leader-row leader-row-button game-leader-row leader-row-rich"
-                            onClick={() => {
-                              setSelectedLeaderboardEntry(entry)
-                              setSelectedLeaderboardIsTop(index === 0)
-                            }}
-                          >
-                            <span className="leader-rank">#{index + 1}</span>
-                            <span className="leader-player">
-                              {renderLeaderboardAvatar(entry, index === 0)}
-                              <LeaderboardPlayerName entry={entry} />
-                            </span>
-                            <span className="leader-result">
-                              <small>{leaderboardEntryModeMeta(entry)}</small>
-                              <strong>{entry.score} pts</strong>
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-
-                    <GameStartInsightsPanel
-                      title="Code Blaster"
-                      icon="blaster"
-                      startLabel="Launch Code Blaster"
-                      disabled={sections.length === 0}
-                      disabledHint={sections.length === 0 ? 'No code sections loaded.' : null}
-                      onStart={startBlaster}
-                      duration={codeBlasterFixedDuration}
-                      filter={gamesSelection.filter}
-                      sessionTrack={blasterSessionTrack}
-                      focusTips={blasterFocusTips}
-                      codeSetBreakdown={gameCodeSetBreakdown}
-                    />
-                  </div>
-                ) : null}
+                {!blasterRunning && !blasterDone && (
+                  <GameSetup game="Code Blaster" selection={gamesSelection} onChange={setGamesSelection}
+                    onStart={startBlaster} track={blasterSessionTrack} focus={blasterFocusTips}
+                    breakdown={gameCodeSetBreakdown}
+                    disabled={!sections.some(item => gamesSelection.filter === 'all' || item.codeSet === gamesSelection.filter)}>
+                    {renderGameBoard('Code Blaster')}
+                  </GameSetup>
+                )}
 
                 {(blasterRunning || blasterDone) ? (
                   <div className="blaster-session-overlay">
@@ -15403,7 +14681,7 @@ function App() {
                               Level {blasterLevelPopup}
                             </div>
                           ) : null}
-                          <GameToolbar game="Code Blaster" exitClass="blaster-exit-button" onExit={exitBlasterSession}
+                          <GameToolbar game="Code Blaster" seconds={blasterRemaining} duration={blasterLevelSeconds(codeBlasterFixedDuration, blasterLevel)} exitClass="blaster-exit-button" onExit={exitBlasterSession}
                             metrics={[
                               ['Time', blasterRemaining + 's'], ['Level', blasterLevel], ['Score', blasterScore],
                               ['Lives', '♥'.repeat(Math.max(0, blasterLives))], ['Next', blasterNextLevelScore(blasterLevel)],
@@ -15428,36 +14706,7 @@ function App() {
                             <h3>{blasterPrompt?.title || 'Incoming code'}</h3>
                             <p>{shortText(blasterPrompt?.text || '', 180)}</p>
                           </div>
-                          <div className="blaster-field" onPointerMove={aimBlasterShip}>
-                            {blasterTargets.map((target) => (
-                              <button
-                                key={target.id}
-                                type="button"
-                                className="blaster-target"
-                                style={{
-                                  '--target-x': `${target.x}%`,
-                                  '--target-y': `${target.y}%`,
-                                  '--target-size': `${target.size}px`,
-                                  '--float-x': `${target.floatX}px`,
-                                  '--float-y': `${target.floatY}px`,
-                                  '--rotation': `${target.rotation}deg`,
-                                  '--drift-duration': `${target.speed}s`,
-                                  '--drift-delay': `${target.delay}s`,
-                                } as CSSProperties}
-                                onClick={(event) => answerBlasterTarget(target, event)}
-                              >
-                                <span>{target.label}</span>
-                              </button>
-                            ))}
-                            <div
-                              className="blaster-ship"
-                              style={{ '--ship-angle': `${blasterShipAngle}deg` } as CSSProperties}
-                              aria-hidden
-                            >
-                              <span className="blaster-ship-body"></span>
-                              <span className="blaster-ship-flame"></span>
-                            </div>
-                          </div>
+                          <BlasterField targets={blasterTargets} level={blasterLevel} onHit={answerBlasterTarget} />
                           {blasterFeedback ? <p className={blasterFeedback.includes('missed') ? 'bad blaster-feedback' : 'good blaster-feedback'}>{blasterFeedback}</p> : null}
                           {blasterParticles.map((particle) => (
                             <span
@@ -15480,14 +14729,12 @@ function App() {
                             {renderSessionXpReward()}
                           </div>
                           <div className="speed-session-top speed-session-top-finished">
-                            <span>Time: {blasterRemaining}s</span>
-                            <span>Score: {blasterScore}</span>
-                            <span>Level: {blasterLevel}</span>
-                            <span>Hits: {blasterCorrectCount}</span>
+                            <span>{blasterReport?.contextLabel}</span>
+                            <span>Level {blasterLevel}</span>
+                            <span>{blasterRemaining}s left</span>
                           </div>
                           {blasterReport ? <SessionPerformanceReportCard report={blasterReport} /> : (
                             <>
-                              <p>Your score: {blasterScore}</p>
                               <p>Targets hit: {blasterCorrectCount}</p>
                             </>
                           )}
@@ -17130,69 +16377,6 @@ function App() {
         <ExperienceRail profile={currentUserLevelProfile} />
       )}
 
-      {showMatchSetupModal ? (
-        <StudioOverlay title="Matching settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowMatchSetupModal(false)}>
-          <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Matching Settings</h3>
-            <label className="game-control">
-              Code Set
-              <div className="segmented">
-                {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                  <button key={`match-setup-${filter}`} className={gamesSelection.filter === filter ? 'seg active' : 'seg'} onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}>
-                    {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                  </button>
-                ))}
-              </div>
-            </label>
-            <label className="game-control">
-              Time
-              <div className="segmented">
-                {[15, 30, 60].map((time) => (
-                  <button key={`match-setup-time-${time}`} className={gamesSelection.duration === time ? 'seg active' : 'seg'} onClick={() => setGamesSelection((prev) => ({ ...prev, duration: time as HomeDurationFilter }))}>
-                    {time}s
-                  </button>
-                ))}
-              </div>
-            </label>
-            <div className="actions-row">
-              <button className="secondary cancel-button" onClick={() => setShowMatchSetupModal(false)}>Cancel</button>
-              <button className="primary" onClick={beginMatchingFromSetup}>Start</button>
-            </div>
-          </div>
-        </StudioOverlay>
-      ) : null}
-
-      {showSpeedSetupModal ? (
-        <StudioOverlay title="Speed Test settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowSpeedSetupModal(false)}>
-          <div className="card game-settings-modal" onClick={(event) => event.stopPropagation()}>
-            <h3>Speed Test Settings</h3>
-            <label className="game-control">
-              Code Set
-              <div className="segmented">
-                {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                  <button key={`speed-setup-${filter}`} className={gamesSelection.filter === filter ? 'seg active' : 'seg'} onClick={() => setGamesSelection((prev) => ({ ...prev, filter }))}>
-                    {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                  </button>
-                ))}
-              </div>
-            </label>
-            <label className="game-control">
-              Time
-              <div className="segmented">
-                {[15, 30, 60].map((time) => (
-                  <button key={`speed-setup-time-${time}`} className={gamesSelection.duration === time ? 'seg active' : 'seg'} onClick={() => setGamesSelection((prev) => ({ ...prev, duration: time as HomeDurationFilter }))}>
-                    {time}s
-                  </button>
-                ))}
-              </div>
-            </label>
-            <div className="actions-row">
-              <button className="secondary cancel-button" onClick={() => setShowSpeedSetupModal(false)}>Cancel</button>
-              <button className="primary" onClick={beginSpeedFromSetup} disabled={speedQuestionBank.length === 0}>Start</button>
-            </div>
-          </div>
-        </StudioOverlay>
-      ) : null}
           </div>
         </div>
         ) : null}

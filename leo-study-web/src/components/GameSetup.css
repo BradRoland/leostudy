@@ -1,0 +1,114 @@
+.play-layout, .duel-hub {
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(340px, 1fr);
+  gap: var(--activity-gap);
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+}
+.play-layout { grid-template-rows: auto 1fr; }
+.play-layout.play-hub { grid-template-columns: minmax(360px, .83fr) minmax(0, 1.17fr); grid-template-rows: auto; }
+.play-panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--activity-pad);
+  background: var(--s-panel);
+  border: 1px solid var(--s-line);
+  border-radius: 18px;
+  color: var(--s-ink);
+}
+.play-panel :is(h2,h3,p), .play-rows p { margin: 0; }
+.play-panel h2, .play-panel h3 {
+  font-size: 1.18rem; line-height: 1.28; font-weight: 610; letter-spacing: -.026em;
+  color: var(--s-ink);
+}
+.play-panel p, .play-last, .play-breakdown > div, .play-option > span {
+  font-size: .9rem; line-height: 1.5; color: var(--s-muted); font-weight: 425;
+}
+.play-panel h2 + p { margin-top: -12px; }
+.play-panel header h2 + p { margin-top: 4px; font-size: .85rem; }
+.play-option { display: grid; gap: 7px; min-width: 0; }
+.play-option > span { font-weight: 520; color: var(--s-ink); }
+.play-choices {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  gap: 3px; min-width: 0; border-radius: 13px; padding: 4px;
+  background: var(--s-bg); border: 1px solid var(--s-line);
+}
+.app-shell .play-choices button {
+  width: 100%; min-width: 0; min-height: 38px; padding: 6px 3px; border-radius: 9px;
+  background: transparent; color: var(--s-muted); font-size: .89rem; font-weight: 535;
+  border: 1px solid transparent; box-shadow: none; line-height: 1.25;
+}
+.app-shell .play-choices button[aria-pressed=true] { background: var(--s-tint); color: var(--s-ink); }
+.play-hub .play-option:first-of-type .play-choices { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+.app-shell .play-panel .play-action {
+  display: flex; width: 100%; justify-content: center; align-items: center;
+  min-height: 48px; gap: 10px; margin-top: 3px; padding: 10px; border-radius: 12px;
+  border: 0; font-size: .97rem; font-weight: 600; background: var(--s-action); color: var(--s-on-action);
+}
+.play-board { grid-area: 1 / 2 / 3 / 3; gap: 14px; }
+.play-hub .play-board { grid-row: 1; }
+.play-panel header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+.play-panel header .play-choices { min-width: 165px; }
+.app-shell .play-rows .play-rank {
+  display: grid; width: 100%; min-height: 66px; text-align: left; align-items: center;
+  grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; padding: 12px 8px;
+  background: transparent; border: none; box-shadow: none; border-radius: 10px;
+  font-size: .92rem; color: var(--s-ink); font-variant-numeric: tabular-nums;
+}
+.play-rows .play-rank + .play-rank { border-top: 1px solid var(--s-line); }
+.app-shell .play-rows .play-rank[data-own=true] { background: var(--s-hover); }
+.play-place { color: var(--s-muted); font-weight: 520; font-size: .87rem; }
+.play-rank:first-child .play-place { color: var(--s-mint); font-weight: 620; }
+.play-score { display: grid; gap: 2px; text-align: right; }
+.play-score small { color: var(--s-muted); font-size: .78rem; }
+.play-rank b { font-weight: 600; }
+.play-rank .leader-player { min-width: 0; display: flex; align-items: center; gap: 12px; }
+.play-rank .leader-avatar-wrap { flex-shrink: 0; }
+.play-rank .leader-player-name-block { flex-wrap: wrap; gap: 5px; }
+.play-rank .leader-player-name-text { font-weight: 530; font-size: .93rem; overflow-wrap: anywhere; }
+.play-rank .leader-player .leader-avatar-frame { width: 34px; height: 34px; }
+.play-rank .leader-player .leader-avatar { width: 100%; height: 100%; }
+.play-progress .score-history { margin-bottom: 8px; }
+.play-progress .score-history-meta { margin-top: 0; }
+.play-last { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.play-last b { color: var(--s-ink); margin-left: 6px; font-weight: 620; }
+.play-breakdown { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--s-line); }
+.play-breakdown h3 { font-size: .99rem; }
+.play-breakdown > div {
+  display: grid; grid-template-columns: 65px 1fr 45px; align-items: center; gap: 8px;
+  font-size: .84rem;
+}
+.play-breakdown .subject-track i { display: block; }
+.play-breakdown b { text-align: right; font-weight: 550; color: var(--s-ink); }
+.play-breakdown p { font-size: .85rem; }
+@media (hover:hover) {
+  .app-shell .play-choices button[aria-pressed=false]:hover, .app-shell .play-rows .play-rank:not(:disabled):hover {
+    color: var(--s-ink); background: var(--s-raised); box-shadow: none;
+  }
+  .app-shell .play-panel .play-action:hover { background: color-mix(in srgb,var(--s-action) 86%,var(--s-accent)); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) :is(.play-choices button,.play-rank) { transition: background-color .18s, color .18s; }
+  .app-shell:not(.reduced-effects) .play-rows { animation: studio-appear .3s var(--ease); }
+  .app-shell:not(.reduced-effects) .play-action svg { transition: transform .25s var(--ease); }
+  .app-shell:not(.reduced-effects) .play-action:is(:hover,:focus-visible) svg { transform: translateX(4px); }
+}
+@media (max-width: 920px) {
+  .play-layout, .play-layout.play-hub, .duel-hub { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
+  .play-board { grid-area: auto; }
+  .play-hub .play-board { grid-row: auto; }
+  .app-shell .play-choices button { min-height: 42px; }
+  .play-panel { gap: 14px; }
+  .play-panel h2 + p { margin-top: -6px; }
+  .play-panel header h2 + p { margin-top: 3px; }
+}
+@media (max-width: 540px) {
+  .play-panel header .play-choices { width: 100%; }
+  .app-shell .play-rows .play-rank { padding-inline: 4px; gap: 6px; grid-template-columns: 23px minmax(0,1fr) auto; }
+  .play-rank .leader-player { gap: 9px; }
+  .play-rank .leader-player-name-text { font-size: .87rem; }
+  .app-shell .play-choices button { font-size: .84rem; }
+  .play-hub .play-controls { gap: 12px; }
+}
