@@ -1,0 +1,143 @@
+.deck-setup, .deck-session {
+  --deck-pad: clamp(16px, 2.2vw, 30px);
+  font-variant-numeric: tabular-nums;
+  color: var(--s-ink);
+}
+.deck-setup h1, .deck-session h1, .deck-options h2, .deck-done h2 {
+  margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.14;
+  font-weight: 620; letter-spacing: -.035em;
+}
+.deck-setup h1 { margin: 8px 0 24px; }
+.deck-options { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.deck-options article, .deck-done, .deck-frame {
+  padding: var(--deck-pad); background: var(--s-panel); border-radius: 20px;
+  border: 1px solid var(--s-line); min-width: 0;
+}
+.deck-options article { display: grid; gap: 13px; }
+.deck-options .primary, .deck-actions .primary, .deck-done .primary { background: var(--s-action); color: var(--s-on-action); border: none; }
+.deck-options h2 { font-size: 1.2rem; letter-spacing: -.02em; }
+.deck-options p, .deck-done p, .deck-size small, .deck-session header small {
+  margin: 0; color: var(--s-muted); font-size: .91rem; line-height: 1.48; text-wrap: pretty;
+}
+.app-shell :is(.deck-setup,.deck-session) button:not(.deck-card) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; font-weight: 560; padding: 8px 14px; border-radius: 12px;
+}
+.app-shell .deck-options button, .app-shell .deck-actions button { width: 100%; }
+.deck-subjects {
+  padding: 4px; display: grid; grid-template-columns: repeat(4,1fr); background: var(--s-bg);
+  gap: 2px; border-radius: 14px; border: 1px solid var(--s-line);
+}
+.app-shell .deck-setup .deck-subjects button:not(.deck-card) {
+  font-size: .88rem; padding-inline: 2px; background: transparent;
+  color: var(--s-muted); min-height: 40px; border-radius: 10px; border: 0;
+}
+.app-shell .deck-setup .deck-subjects button[aria-pressed=true]:not(.deck-card) { background: var(--s-tint); color: var(--s-ink); }
+.deck-size { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.deck-size .studio-icon { width: 35px; height: 35px; color: var(--s-mint); }
+.deck-size strong, .deck-size small { display: block; }
+.deck-size strong { font-size: 1.2rem; font-weight: 590; }
+.deck-options dl { display: flex; gap: 12px; margin: 10px 0 0; border-top: 1px solid var(--s-line); padding-top: 18px; }
+.deck-options dl div { flex: 1; }
+.deck-options dt { font-size: .82rem; color: var(--s-muted); }
+.deck-options dd { font-weight: 590; font-size: 1.25rem; margin: 4px 0 0; }
+.deck-options ol { margin: 0; padding: 0; list-style: none; }
+.deck-options li {
+  padding: 11px 0; display: grid; grid-template-columns: minmax(90px, .36fr) 1fr auto;
+  border-top: 1px solid var(--s-line); align-items: baseline; gap: 10px; font-size: .9rem;
+}
+.deck-options li b { color: var(--s-accent); font-weight: 600; }
+.deck-options li span { line-height: 1.4; overflow-wrap: anywhere; }
+.deck-options li small { font-size: .85rem; color: var(--s-muted); }
+.studio-main:has(> .deck-session) { padding-block: 24px calc(20px + var(--s-dock)); }
+.deck-session {
+  display: grid; margin-inline: auto; max-width: 880px; gap: 16px; outline: none;
+  --deck-height: clamp(248px, 100dvh - 320px, 550px);
+}
+.deck-session header, .deck-tools, .deck-tools span, .deck-hint, .deck-keys, .deck-keys span {
+  display: flex; align-items: center; gap: 8px;
+}
+.deck-session header div { flex: 1; }
+.deck-session h1 { font-size: clamp(1.3rem, 2.2vw, 1.65rem); margin-bottom: 3px; }
+.app-shell .deck-session header button, .app-shell .deck-tools button {
+  color: var(--s-ink); background: transparent; border: 1px solid var(--s-line);
+}
+.app-shell .deck-session header .deck-starred, .app-shell .deck-tools button[aria-pressed=true] { color: var(--s-accent); background: var(--s-tint); }
+.deck-starred svg, .deck-tools button[aria-pressed=true] svg { fill: currentColor; }
+.deck-progress { height: 5px; border-radius: 10px; background: var(--s-frame); overflow: hidden; }
+.deck-progress span { display: block; height: 100%; background: var(--s-mint); transform-origin: left; }
+.deck-frame {
+  position: relative; height: var(--deck-height); padding: 0;
+  background: linear-gradient(150deg, color-mix(in srgb,var(--s-accent) 7%,var(--s-panel)),var(--s-panel) 70%);
+}
+.deck-frame:has(.deck-card[aria-pressed=true]) { border-color: color-mix(in srgb,var(--s-mint) 52%,var(--s-panel)); }
+.deck-tools {
+  position: absolute; inset: 12px 14px auto 22px; justify-content: space-between;
+  color: var(--s-accent); font-size: .88rem; font-weight: 540; pointer-events: none; z-index: 1;
+}
+.app-shell .deck-session .deck-tools button:not(.deck-card) { pointer-events: auto; padding: 0; width: 46px; }
+.app-shell .deck-session button.deck-card {
+  height: 100%; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr); align-items: stretch;
+  padding: 66px 18px 50px; background: none; box-shadow: none; border: none; border-radius: inherit;
+  color: var(--s-ink); text-align: center; font-weight: 450;
+}
+.deck-copy {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 0; height: 100%;
+  width: min(100%,64ch); margin-inline: auto; padding: 4px; overflow-y: auto;
+  line-height: 1.56; font-size: clamp(1rem,1.28vw,1.16rem); overflow-wrap: anywhere;
+}
+.deck-copy > * { flex-shrink: 0; }
+.deck-copy > :first-child { margin-top: auto; }
+.deck-copy > :last-child { margin-bottom: auto; }
+.deck-copy small { color: var(--s-mint); font-size: 1rem; font-weight: 600; }
+.deck-copy strong { font-size: clamp(1.6rem, 7vw, 4.1rem); letter-spacing: -.04em; line-height: 1.12; font-weight: 640; }
+.deck-card[aria-pressed=true] strong { font-size: clamp(1.15rem, 2.4vw, 1.9rem); letter-spacing: -.025em; text-wrap: balance; }
+.deck-copy > span { color: color-mix(in srgb, var(--s-muted) 38%,var(--s-ink)); white-space: pre-line; }
+.deck-hint {
+  position: absolute; inset: auto 0 18px; justify-content: center; font-size: .86rem;
+  color: var(--s-muted); pointer-events: none;
+}
+.deck-hint .studio-icon, .deck-actions .studio-icon { width: 17px; height: 17px; }
+.deck-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.deck-actions button:disabled { opacity: .55; }
+.deck-keys { justify-content: center; gap: 22px; color: var(--s-muted); font-size: .8rem; }
+.deck-keys kbd { padding: 2px 6px; border: 1px solid var(--s-line); border-radius: 5px; font: inherit; }
+.deck-done { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: var(--deck-height); text-align: center; }
+.deck-done .studio-icon { color: var(--s-mint); width: 38px; height: 38px; }
+.deck-done h2 { font-size: 1.6rem; }
+.deck-done button { width: min(280px, 100%); }
+@media (max-width: 920px) {
+  .studio-main:has(> .deck-session) { padding-top: 16px; }
+  .deck-session { gap: 12px; --deck-height: clamp(245px, 100dvh - 244px - var(--s-dock), 600px); }
+  .deck-keys { display: none; }
+  .deck-options { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .deck-setup h1 { margin-block: 4px 18px; }
+}
+@media (max-width: 540px) {
+  .deck-options li { grid-template-columns: 1fr auto; gap: 2px; }
+  .deck-options li span { grid-area: 2 / 1 / auto / -1; }
+  .deck-options li small { grid-area: 1 / 2; }
+  .app-shell .deck-session :is(.deck-actions,header) button:not(.deck-card) { padding-inline: 5px; font-size: .86rem; min-width: 50px; gap: 4px; }
+  .deck-actions { gap: 6px; }
+  .deck-actions .studio-icon { display: none; }
+  .deck-tools { inset: 8px 8px auto 16px; }
+  .deck-session header small { font-size: .78rem; }
+  .deck-copy strong { font-size: clamp(1.62rem, 8.4vw, 2.5rem); }
+}
+@media (max-height: 650px) {
+  .deck-done { gap: 9px; padding-block: 12px; }
+  .deck-done h2 { font-size: 1.3rem; }
+  .deck-frame:has(.deck-card[aria-pressed=true]) .deck-hint { display: none; }
+  .app-shell .deck-session button.deck-card[aria-pressed=true] { padding: 57px 12px 10px; }
+  .deck-copy { gap: 6px; line-height: 1.4; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .app-shell:not(.reduced-effects) .deck-progress span { transition: transform .35s var(--ease); }
+  .app-shell:not(.reduced-effects) .deck-copy { animation: deck-turn .29s var(--ease); }
+  .app-shell:not(.reduced-effects) .deck-tools button[aria-pressed=true] svg { animation: level-medal .38s var(--ease); }
+}
+@keyframes deck-turn {
+  from { opacity: .18; transform: perspective(660px) rotateX(-10deg) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

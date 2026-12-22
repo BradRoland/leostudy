@@ -34,12 +34,13 @@ type Props = {
   onCode: (code: Section) => void
   codes: Section[]
   children: ReactNode
+  milestone?: ReactNode
   mode: 'search' | 'menu' | 'start' | null
   onMode: (mode: Props['mode']) => void
   disabled: boolean
 }
 
-export function StudioNav({ path, onChoose, onCode, codes, children, mode, onMode, disabled }: Props) {
+export function StudioNav({ path, onChoose, onCode, codes, children, milestone, mode, onMode, disabled }: Props) {
   const root = '/' + path.split('/')[1]
   const nav = useRef<HTMLElement>(null)
   // React Bits Pill Nav and Dock, using measured label widths and native focus.
@@ -86,7 +87,10 @@ export function StudioNav({ path, onChoose, onCode, codes, children, mode, onMod
     <>
       <header className="studio-top">
         <div className="studio-top-inner">
-          <button className="studio-mark" aria-label="LEO Study home" onClick={() => onChoose('/home')}><Wordmark /></button>
+          <div className="studio-brand-slot">
+            <button className="studio-mark" aria-label="LEO Study home" onClick={() => onChoose('/home')}><Wordmark /></button>
+            {milestone}
+          </div>
           <nav ref={nav} className="studio-tabs" aria-label="Main">
             {mainItems.map(item => (
               <button key={item.path} aria-current={root === item.path ? 'page' : undefined}

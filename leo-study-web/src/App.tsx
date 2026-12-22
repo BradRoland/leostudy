@@ -2,7 +2,7 @@ import {
   autoDecorationKeyForLevel, getEffectiveProfileDecorationForLevel, getProfileDecoration, levelFromXp, maxLevel,
   rewardCollection, xpRequiredForLevel, type ProfileDecoration,
 } from './lib/profileDecorationData'
-import { EarnedReward, ExperienceRail, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
+import { EarnedReward, ExperienceRail, LevelMoment, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
 import { RankFrame, RankBanner } from './components/RankArt'
 import { RankMedal } from './components/RankMedal'
 import { codeMatcher, qualifiedCodeSet } from './lib/codeSearch'
@@ -47,6 +47,8 @@ import './academy.css'
 import { ActivityBack, ActivityMenu } from './components/ActivityMenu'
 import './activities.css'
 import { CodeRanking, MetricBar, MetricList, ScoreBreakdown, Statistics } from './components/Statistics'
+import { FlashcardDeck, FlashcardSetup, type Flashcard } from './components/Flashcards'
+import { cardsInOrder, roundOrder, type FlashRound } from './components/flashcardRound'
 import { ScoreHistory } from './components/ScoreHistory'
 import { SessionHero } from './components/SessionHero'
 import { StudyTotals } from './components/StudyTotals'
@@ -311,13 +313,6 @@ type QuizQuestion = {
   choices: string[]
   correctIndex: number
   explanation: string
-}
-
-type Flashcard = {
-  id: string
-  codeSet: CodeSet
-  front: string
-  back: string
 }
 
 type ScenarioQuestion = {
@@ -4283,8 +4278,7 @@ function App() {
   const [studyFlashSessionOpen, setStudyFlashSessionOpen] = useState(false)
   const [studyFlashSessionFilter, setStudyFlashSessionFilter] = useState<CodeFilter>('all')
   const [studyFlashSessionOrder, setStudyFlashSessionOrder] = useState<string[]>([])
-  const [studyFlashSessionIndex, setStudyFlashSessionIndex] = useState(0)
-  const [studyFlashSessionFlipped, setStudyFlashSessionFlipped] = useState(false)
+  const [flashRound, setFlashRound] = useState<FlashRound>('full')
   const [studyTestSessionOpen, setStudyTestSessionOpen] = useState(false)
   const [studyTestSessionDone, setStudyTestSessionDone] = useState(false)
   const [studyTestSessionFilter, setStudyTestSessionFilter] = useState<CodeFilter>('all')
@@ -7414,27 +7408,17 @@ function App() {
     }
   }, [activeClassId, currentUserId])
 
-  const studyFlashSessionCards = useMemo(() => {
-    const list = studyFlashSessionFilter === 'all'
-      ? sections
-      : sections.filter((section) => section.codeSet === studyFlashSessionFilter)
-    return list.map(
-      (section) =>
-        ({
-          id: section.id,
-          codeSet: section.codeSet,
-          front: section.sectionNumber,
-          back: `${section.title}\n\n${shortText(section.text, 260)}`,
-        }) satisfies Flashcard,
-    )
-  }, [sections, studyFlashSessionFilter])
-  const orderedStudyFlashSessionCards = useMemo(() => {
-    if (studyFlashSessionCards.length === 0) return []
-    if (studyFlashSessionOrder.length === 0) return studyFlashSessionCards
-    const byId = new Map(studyFlashSessionCards.map((card) => [card.id, card]))
-    const ordered = studyFlashSessionOrder.map((id) => byId.get(id)).filter(Boolean) as Flashcard[]
-    return ordered.length > 0 ? ordered : studyFlashSessionCards
-  }, [studyFlashSessionCards, studyFlashSessionOrder])
+  const flashcards = useMemo(() => sections.map((section): Flashcard => ({
+    id: section.id,
+    codeSet: section.codeSet,
+    front: section.sectionNumber,
+    title: section.title,
+    back: section.text,
+  })), [sections])
+  const orderedStudyFlashSessionCards = useMemo(
+    () => cardsInOrder(flashcards, studyFlashSessionOrder),
+    [flashcards, studyFlashSessionOrder],
+  )
 
   const matchingLeaderboard = useMemo(
     () =>
@@ -8036,25 +8020,19 @@ function App() {
     return deck.filter((question) => question.codeSet === filter)
   }
 
-  const beginStudyFlashcards = () => {
-    const cards = studyFlashFilter === 'all'
-      ? sections
-      : sections.filter((section) => section.codeSet === studyFlashFilter)
-    if (cards.length === 0) return
-    const flashcards: Flashcard[] = cards.map((section) => ({
-      id: section.id,
-      codeSet: section.codeSet,
-      front: section.sectionNumber,
-      back: `${section.title}\n\n${shortText(section.text, 260)}`,
-    }))
-    const order = assistedLearningEnabled
-      ? buildAdaptiveFlashcardOrder(flashcards, performance)
-      : shuffle(flashcards.map((card) => card.id))
+  const beginStudyFlashcards = (round: FlashRound) => {
+    const cards = flashcards.filter(card => studyFlashFilter === 'all' || card.codeSet === studyFlashFilter)
+    if (!cards.length) return
+    const shuffled = round === 'focus' ? [] : assistedLearningEnabled
+      ? buildAdaptiveFlashcardOrder(cards, performance)
+      : shuffle(cards.map(card => card.id))
+    const order = roundOrder(round, shuffled, flashcardSetupInsights.topFocus.map(item => item.section.id))
+    if (!order.length) return
+    setFlashRound(round)
     setStudyFlashSessionFilter(studyFlashFilter)
     setStudyFlashSessionOrder(order)
-    setStudyFlashSessionIndex(0)
-    setStudyFlashSessionFlipped(false)
     setStudyFlashSessionOpen(true)
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   const beginStudyTest = () => {
@@ -10646,9 +10624,7 @@ function App() {
     setStudyTestSessionAnswered(0)
     setStudyTestSessionCorrect(0)
     setStudyTestSessionTotal(0)
-    setStudyFlashSessionIndex(0)
     setStudyFlashSessionOrder([])
-    setStudyFlashSessionFlipped(false)
     setProfileDetails((previous) => ({
       ...previous,
       namePresets: [],
@@ -10874,7 +10850,8 @@ function App() {
   const needsProfileSetup = !readOnlyPreview && Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
   const presentedLevel = useRef<typeof levelMoment>(null)
   const showLevelMoment = levelMoment?.user === currentUserId && !deployRefreshGameActive &&
-    !duelRoomOpen && !celebration && !showMatchSetupModal && !showWelcomeProfile && !needsProfileSetup
+    !duelRoomOpen && !celebration && !showMatchSetupModal && !showWelcomeProfile && !needsProfileSetup &&
+    !isClassesJoinPage && !isClassesRequestPage && !isInvitePage
   useEffect(() => {
     if (!levelMoment) return
     if (!showLevelMoment) {
@@ -10977,62 +10954,6 @@ function App() {
       cancelled = true
     }
   }, [authReady, currentUserId, goToPath, pendingClassSubmission])
-
-  // Flashcard keyboard controls: Space to flip, Arrow keys to navigate
-  useEffect(() => {
-    if (!isStudyFlashcardsPage || !studyFlashSessionOpen || orderedStudyFlashSessionCards.length === 0) return
-
-    const goToPreviousCard = () => {
-      markStudyActivity('flashcards')
-      setStudyFlashSessionFlipped(false)
-      setStudyFlashSessionIndex((current) => {
-        if (orderedStudyFlashSessionCards.length === 0) return 0
-        return current === 0 ? orderedStudyFlashSessionCards.length - 1 : current - 1
-      })
-      incrementUserStats((stats) => ({ ...stats, flashcardsReviewed: stats.flashcardsReviewed + 1 }), true)
-    }
-
-    const goToNextCard = () => {
-      markStudyActivity('flashcards')
-      setStudyFlashSessionFlipped(false)
-      setStudyFlashSessionIndex((current) => {
-        if (orderedStudyFlashSessionCards.length === 0) return 0
-        if (current < orderedStudyFlashSessionCards.length - 1) return current + 1
-        const lastCardId = orderedStudyFlashSessionCards[current]?.id
-        const reshuffled = shuffle(studyFlashSessionCards.map((card) => card.id))
-        if (reshuffled.length > 1 && reshuffled[0] === lastCardId) {
-          ;[reshuffled[0], reshuffled[1]] = [reshuffled[1], reshuffled[0]]
-        }
-        setStudyFlashSessionOrder(reshuffled)
-        return 0
-      })
-      incrementUserStats((stats) => ({ ...stats, flashcardsReviewed: stats.flashcardsReviewed + 1 }), true)
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Only handle keys when not in an input field
-      if (ignoreStudyShortcut(event)) return
-
-      if (event.key === ' ' || event.code === 'Space') {
-        event.preventDefault()
-        markStudyActivity('flashcards')
-        setStudyFlashSessionFlipped((value) => !value)
-        return
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        goToPreviousCard()
-        return
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        goToNextCard()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [incrementUserStats, isStudyFlashcardsPage, studyFlashSessionOpen, orderedStudyFlashSessionCards, studyFlashSessionCards, markStudyActivity])
 
   // Keyboard shortcuts for answering multiple-choice questions (1-4 keys)
   useEffect(() => {
@@ -12605,12 +12526,8 @@ function App() {
       const needScore = attempts > 0 ? map[codeSet].weightedNeed / attempts : 0
       const accuracyPercent = attempts > 0 ? Math.round((map[codeSet].correct / attempts) * 100) : 0
       return { codeSet, attempts, needScore, accuracyPercent }
-    }).sort((left, right) => left.accuracyPercent - right.accuracyPercent)
+    }).sort((left, right) => Number(!left.attempts) - Number(!right.attempts) || left.accuracyPercent - right.accuracyPercent)
   }, [sections, performance])
-  const studyFlashSelectionCount = useMemo(
-    () => sections.filter((section) => studyFlashFilter === 'all' || section.codeSet === studyFlashFilter).length,
-    [sections, studyFlashFilter],
-  )
   const studyTestSelectionCount = useMemo(
     () => questions.filter((question) => studyTestFilter === 'all' || question.codeSet === studyTestFilter).length,
     [questions, studyTestFilter],
@@ -12624,14 +12541,11 @@ function App() {
       const attempts = correct + incorrect
       const accuracyPercent = attempts > 0 ? Math.round((correct / attempts) * 100) : null
       const needScore = performanceNeedWorkWeight(stats)
-      return { section, attempts, accuracyPercent, needScore }
+      return { section, attempts, correct, accuracyPercent, needScore }
     })
-    const tracked = analyzed.filter((item) => item.attempts > 0)
+    const tracked = analyzed.filter(item => item.attempts > 0)
     const totalAttempts = tracked.reduce((sum, item) => sum + item.attempts, 0)
-    const totalCorrect = tracked.reduce((sum, item) => {
-      if (item.accuracyPercent === null) return sum
-      return sum + Math.round((item.accuracyPercent / 100) * item.attempts)
-    }, 0)
+    const totalCorrect = tracked.reduce((sum, item) => sum + item.correct, 0)
     const averageAccuracyPercent = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null
     const topFocus = [...tracked]
       .sort((left, right) =>
@@ -12640,17 +12554,12 @@ function App() {
         right.attempts - left.attempts,
       )
       .slice(0, 8)
-    const recommendation =
-      topFocus.length > 0
-        ? `Start with ${topFocus[0].section.sectionNumber} first (${topFocus[0].accuracyPercent ?? 0}% accuracy).`
-        : 'Start a few rounds to generate personalized flashcard priorities.'
     return {
       totalCards: availableSections.length,
       trackedCards: tracked.length,
       totalAttempts,
       averageAccuracyPercent,
       topFocus,
-      recommendation,
     }
   }, [sections, performance, studyFlashFilter])
   const algorithmInsights = useMemo(() => {
@@ -13729,6 +13638,7 @@ function App() {
         {!needsProfileSetup && !showWelcomeProfile && !isClassesJoinPage && !isClassesRequestPage && !isInvitePage ? (
         <div className="studio-workspace">
           <StudioNav
+            milestone={showLevelMoment && levelMoment && <LevelMoment key={levelMoment.level} profile={currentUserLevelProfile} moment={levelMoment} />}
             path={currentPath} codes={sections}
             mode={launcher}
             disabled={deployRefreshGameActive}
@@ -14534,16 +14444,16 @@ function App() {
                 <p className="muted">Review your lowest scores first.</p>
               </div>
               <div className="study-focus-grid">
-                {studyNeedsSummary.map((item, index) => (
-                  <div key={`study-focus-${item.codeSet}`} className="study-focus-item">
-                    <span className="study-focus-rank">#{index + 1}</span>
-                    <div>
-                      <p className="study-focus-title">{codeSetLabel[item.codeSet]}</p>
-                      <p className="study-focus-meta">
-                        {item.attempts > 0 ? `${item.accuracyPercent}% · ${item.attempts} attempts` : 'No answers yet'}
-                      </p>
-                    </div>
-                  </div>
+                {studyNeedsSummary.map(item => (
+                  <button key={item.codeSet} className="subject-review"
+                    onClick={() => { setStudyFlashFilter(item.codeSet); openStudyFlashcardsPage() }}
+                    aria-label={'Review ' + codeSetLabel[item.codeSet] + ' flashcards, ' + (item.attempts ? item.accuracyPercent + '% accuracy' : 'no answers yet')}>
+                    <span><b>{item.codeSet === 'hs' ? 'Health & Safety' : codeSetLabel[item.codeSet]}</b>
+                      <strong>{item.attempts ? item.accuracyPercent + '%' : '—'}</strong></span>
+                    <span className="subject-track"><i style={{ width: (item.attempts ? item.accuracyPercent : 0) + '%' }} /></span>
+                    <span>{item.attempts ? item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts') : 'No answers yet'}
+                      <span>Review <StudioIcon name="arrow" /></span></span>
+                  </button>
                 ))}
               </div>
             </article>
@@ -14553,7 +14463,7 @@ function App() {
                 <div>
                   <h3>Score history</h3>
                   <p className="muted">
-                    Score trend over the last {studyInsightWindowDays} days.
+                    Daily averages over the last {studyInsightWindowDays} days.
                   </p>
                 </div>
                 <div className="segmented compact-segmented">
@@ -14569,35 +14479,31 @@ function App() {
                   ))}
                 </div>
               </div>
-              <InteractiveTrendChart
-                chartId={`study-momentum-${studyInsightWindowDays}`}
-                values={studyHubInsights.trendValues}
-                ariaLabel="Study momentum trend"
-                pointLabel="Day"
-                valueSuffix=" pts"
-                className="study-momentum-chart"
-                emptyMessage="No scores in this period. Play a game or select a longer range."
-                describePoint={index => new Date(studyHubInsights.trendDates[index]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              <ScoreHistory
+                key={studyInsightWindowDays}
+                daily
+                points={studyHubInsights.trendDates.map((at, index) => ({ at, score: studyHubInsights.trendValues[index] }))}
+                onPlay={() => navigateToTab('games')}
               />
               <div className="study-momentum-metrics">
                 <div className="study-momentum-item">
-                  <small>Current average score</small>
+                  <small>Avg. score</small>
                   <strong>{studyHubInsights.currentAverageScore !== null ? `${studyHubInsights.currentAverageScore} pts` : '--'}</strong>
                 </div>
                 <div className="study-momentum-item">
-                  <small>Previous average score</small>
+                  <small>Prior {studyInsightWindowDays} days</small>
                   <strong>{studyHubInsights.previousAverageScore !== null ? `${studyHubInsights.previousAverageScore} pts` : '--'}</strong>
                 </div>
                 <div className="study-momentum-item">
-                  <small>Improvement</small>
+                  <small>Change</small>
                   <strong>
                     {studyHubInsights.scoreDelta === null
                       ? '--'
-                      : `${studyHubInsights.scoreDelta >= 0 ? '+' : ''}${studyHubInsights.scoreDelta} pts`}
+                      : `${studyHubInsights.scoreDelta >= 0 ? '+' : ''}${studyHubInsights.scoreDelta} ${Math.abs(studyHubInsights.scoreDelta) === 1 ? 'pt' : 'pts'}`}
                   </strong>
                 </div>
                 <div className="study-momentum-item">
-                  <small>Tracked attempts</small>
+                  <small>Attempts</small>
                   <strong>{studyHubInsights.currentAttempts}</strong>
                 </div>
               </div>
@@ -14674,7 +14580,7 @@ function App() {
           </section>
         )}
 
-        {(isStudyGuidePage || isStudyPracticeTestPage || isStudyFlashcardsPage || isStudyTestPage) && (
+        {(isStudyGuidePage || isStudyPracticeTestPage || (isStudyFlashcardsPage && !studyFlashSessionOpen) || isStudyTestPage) && (
           <ActivityBack section="study" />
         )}
 
@@ -14699,162 +14605,28 @@ function App() {
           </ScreenContent>
         ) : null}
 
-        {isStudyFlashcardsPage ? (
-          <section className="study-session-page">
-            <div className="study-session-shell study-session-shell-page">
-              <div className={`study-session-top study-session-top-compact study-session-top-rich ${studyFlashSessionOpen ? 'study-session-top-flash-open' : ''}`}>
-                <div className="study-session-top-copy">
-                  <h1>{studyFlashSessionOpen ? 'Flashcards Session' : 'Flashcards Setup'}</h1>
-                  <small>
-                    {studyFlashSessionOpen
-                      ? `${studyFlashSessionFilter === 'all' ? 'All Codes' : codeSetLabel[studyFlashSessionFilter]} • ${orderedStudyFlashSessionCards.length > 0 ? studyFlashSessionIndex + 1 : 0}/${orderedStudyFlashSessionCards.length}`
-                      : `${studyFlashSelectionCount} cards available • ${(studyFlashFilter === 'all' ? 'All Codes' : codeSetLabel[studyFlashFilter])}`}
-                  </small>
-                </div>
-                {studyFlashSessionOpen ? (
-                  <button
-                    className="secondary study-session-exit-btn"
-                    onClick={() => {
-                      setStudyFlashSessionOpen(false)
-                      setStudyFlashSessionFlipped(false)
-                      navigate('/study')
-                    }}
-                  >
-                    Exit
-                  </button>
-                ) : (
-                  <div className="study-session-top-actions study-session-top-actions-centered">
-                    <button className="primary study-session-top-action study-session-top-action-start" onClick={beginStudyFlashcards} disabled={studyFlashSelectionCount === 0}>
-                      Start Flashcards
-                    </button>
-                  </div>
-                )}
-              </div>
-              {!studyFlashSessionOpen ? (
-                <article className="card study-priority-card study-setup-card study-setup-card-rich">
-                  <h3>Choose flashcard set</h3>
-                  <label className="game-control">
-                    Subject
-                    <div className="segmented">
-                      {(['all', 'penal', 'hs', 'vehicle'] as CodeFilter[]).map((filter) => (
-                        <button
-                          key={`study-flash-filter-page-${filter}`}
-                          className={studyFlashFilter === filter ? 'seg active' : 'seg'}
-                          onClick={() => setStudyFlashFilter(filter)}
-                        >
-                          {filter === 'all' ? 'All' : codeSetLabel[filter]}
-                        </button>
-                      ))}
-                    </div>
-                  </label>
-                  <div className="study-momentum-metrics">
-                    <div className="study-momentum-item">
-                      <small>Cards available</small>
-                      <strong>{flashcardSetupInsights.totalCards}</strong>
-                    </div>
-                    <div className="study-momentum-item">
-                      <small>Cards tracked</small>
-                      <strong>{flashcardSetupInsights.trackedCards}</strong>
-                    </div>
-                    <div className="study-momentum-item">
-                      <small>Average accuracy</small>
-                      <strong>{flashcardSetupInsights.averageAccuracyPercent === null ? '--' : `${flashcardSetupInsights.averageAccuracyPercent}%`}</strong>
-                    </div>
-                    <div className="study-momentum-item">
-                      <small>Total attempts</small>
-                      <strong>{flashcardSetupInsights.totalAttempts}</strong>
-                    </div>
-                  </div>
-                  <div className="study-setup-divider" />
-                  <div className="study-setup-focus">
-                    <h3>What to focus on</h3>
-                    <p className="muted">Flashcards with lowest accuracy are listed first.</p>
-                    {flashcardSetupInsights.topFocus.length === 0 ? (
-                      <p className="study-priority-empty">No flashcard attempts yet. Run a few rounds and this list will personalize.</p>
-                    ) : (
-                      <div className="study-priority-groups">
-                        <div className="study-priority-group">
-                          {flashcardSetupInsights.topFocus.map((item) => (
-                            <div key={`flash-priority-${item.section.id}`} className="study-priority-item">
-                              <span>{item.section.sectionNumber} · {shortText(item.section.title, 34)}</span>
-                              <small>{item.accuracyPercent}% • {item.attempts} attempts</small>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <p className="study-priority-recommendation">{flashcardSetupInsights.recommendation}</p>
-                  </div>
-                </article>
-              ) : orderedStudyFlashSessionCards.length === 0 ? (
-                <div className="card study-session-empty">
-                  <p>No flashcards found for this selection.</p>
-                </div>
-              ) : (
-                <>
-                  <button
-                    tabIndex={0}
-                    className="study-session-flashcard"
-                    aria-pressed={studyFlashSessionFlipped}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      markStudyActivity('flashcards')
-                      setStudyFlashSessionFlipped((value) => !value)
-                    }}
-                  >
-                    <div className={studyFlashSessionFlipped ? 'study-session-flashcard-inner flipped' : 'study-session-flashcard-inner'}>
-                      <div className="study-session-face study-session-face-front" aria-hidden={studyFlashSessionFlipped}>{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.front}</div>
-                      <div className="study-session-face study-session-face-back" aria-hidden={!studyFlashSessionFlipped}>{orderedStudyFlashSessionCards[studyFlashSessionIndex]?.back}</div>
-                    </div>
-                  </button>
-                  <div className="study-session-actions">
-                    <button
-                      className="secondary study-session-nav"
-                      onClick={() => {
-                        markStudyActivity('flashcards')
-                        setStudyFlashSessionFlipped(false)
-                        setStudyFlashSessionIndex((current) => {
-                          if (orderedStudyFlashSessionCards.length === 0) return 0
-                          return current === 0 ? orderedStudyFlashSessionCards.length - 1 : current - 1
-                        })
-                        incrementUserStats((stats) => ({ ...stats, flashcardsReviewed: stats.flashcardsReviewed + 1 }), true)
-                      }}
-                    >
-                      Previous
-                    </button>
-                    <button className="secondary study-session-nav" onClick={() => {
-                      markStudyActivity('flashcards')
-                      setStudyFlashSessionFlipped((value) => !value)
-                    }}>
-                      Flip
-                    </button>
-                    <button
-                      className="primary study-session-nav"
-                      onClick={() => {
-                        markStudyActivity('flashcards')
-                        setStudyFlashSessionFlipped(false)
-                        setStudyFlashSessionIndex((current) => {
-                          if (orderedStudyFlashSessionCards.length === 0) return 0
-                          if (current < orderedStudyFlashSessionCards.length - 1) return current + 1
-                          const lastCardId = orderedStudyFlashSessionCards[current]?.id
-                          const reshuffled = shuffle(studyFlashSessionCards.map((card) => card.id))
-                          if (reshuffled.length > 1 && reshuffled[0] === lastCardId) {
-                            ;[reshuffled[0], reshuffled[1]] = [reshuffled[1], reshuffled[0]]
-                          }
-                          setStudyFlashSessionOrder(reshuffled)
-                          return 0
-                        })
-                        incrementUserStats((stats) => ({ ...stats, flashcardsReviewed: stats.flashcardsReviewed + 1 }), true)
-                      }}
-                    >
-                      Next
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </section>
-        ) : null}
+        {isStudyFlashcardsPage && (studyFlashSessionOpen ? (
+          <FlashcardDeck
+            key={currentUserId}
+            cards={orderedStudyFlashSessionCards}
+            subject={studyFlashSessionFilter}
+            round={flashRound}
+            ignoreShortcut={ignoreStudyShortcut}
+            onActivity={() => markStudyActivity('flashcards')}
+            onReview={() => incrementUserStats(stats => ({ ...stats, flashcardsReviewed: stats.flashcardsReviewed + 1 }), true)}
+            onShuffle={() => setStudyFlashSessionOrder(shuffle(studyFlashSessionOrder))}
+            onSetup={() => setStudyFlashSessionOpen(false)}
+            onExit={() => { setStudyFlashSessionOpen(false); navigate('/study') }}
+          />
+        ) : (
+          <FlashcardSetup
+            subject={studyFlashFilter}
+            onSubject={setStudyFlashFilter}
+            insights={flashcardSetupInsights}
+            adaptive={assistedLearningEnabled}
+            onStart={beginStudyFlashcards}
+          />
+        ))}
 
         {isStudyTestPage ? (
           <section className="study-session-page">
@@ -17355,7 +17127,7 @@ function App() {
       ) : null}
 
       {authReady && currentUserId && stateHydrated && (
-        <ExperienceRail profile={currentUserLevelProfile} moment={showLevelMoment ? levelMoment : null} />
+        <ExperienceRail profile={currentUserLevelProfile} />
       )}
 
       {showMatchSetupModal ? (

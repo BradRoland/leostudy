@@ -61,28 +61,31 @@ export type RewardGain = Pick<Level, 'level' | 'currentLevelXp' | 'nextLevelXp' 
   fromLevel: number
 }
 
-export function ExperienceRail({ profile, moment }: {
-  profile: Level
-  moment: { from: number; level: number } | null
-}) {
+export function ExperienceRail({ profile }: { profile: Level }) {
   const capped = profile.level >= maxLevel
   const percent = capped ? 100 : 100 * profile.currentLevelXp / Math.max(1, profile.nextLevelXp)
   const label = 'Level ' + profile.level + ' · ' + nextLevelText(profile)
-  const badge = moment && rewardsEarnedBetween(moment.from, moment.level).at(-1)
-  return <>
+  return (
     <div className="xp-horizon" role="progressbar" aria-label="Experience" aria-valuetext={label}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)}>
       <span key={profile.level} style={{ transform: 'scaleX(' + Math.min(1, Math.max(0, percent / 100)) + ')' }} />
     </div>
-    {moment && <div key={moment.level} className="level-moment" role="status">
-      <div className="level-emblem">
-        {badge ? <RankMedal rankKey={badge.key} /> : <b>{moment.level}</b>}
-      </div>
-      <div><strong>Level {moment.level} reached</strong>
-        <small>{badge ? badge.title + ' unlocked' : nextLevelText(profile)}</small>
-      </div>
-    </div>}
-  </>
+  )
+}
+
+export function LevelMoment({ profile, moment }: {
+  profile: Level
+  moment: { from: number; level: number }
+}) {
+  const badge = rewardsEarnedBetween(moment.from, moment.level).at(-1)
+  return <div className="level-moment" role="status">
+    <div className="level-emblem">
+      {badge ? <RankMedal rankKey={badge.key} /> : <StudioIcon name="stats" />}
+    </div>
+    <div><strong>Level {moment.level} <span>reached</span></strong>
+      <small>{badge ? badge.title + ' unlocked' : nextLevelText(profile)}</small>
+    </div>
+  </div>
 }
 
 export function EarnedReward({ gain }: { gain: RewardGain }) {

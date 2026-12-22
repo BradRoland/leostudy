@@ -2919,13 +2919,13 @@ button {
   will-change: transform;
 }
 
-button:hover:not(:disabled):not(.study-session-flashcard) {
+button:hover:not(:disabled):not(.deck-card) {
   transform: translateY(-1px);
   border-color: rgba(139, 174, 249, 0.58);
   box-shadow: 0 6px 14px rgba(6, 14, 32, 0.2);
 }
 
-button:active:not(:disabled):not(.study-session-flashcard) {
+button:active:not(:disabled):not(.deck-card) {
   transform: translateY(0);
 }
 
@@ -8614,94 +8614,11 @@ button.study-session-top-action-start:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.study-session-top-flash-open {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-
 .study-session-exit-btn {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 0.82rem;
   justify-content: center;
-}
-
-.study-session-empty {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 8px;
-}
-
-.study-session-flashcard {
-  height: min(62vh, 620px);
-  width: 100%;
-  border-radius: 28px;
-  background: transparent;
-  position: relative;
-  border: none;
-  padding: 0;
-  perspective: 1400px;
-  overflow: hidden;
-}
-
-.study-session-flashcard-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  transform-style: preserve-3d;
-  transition: transform 0.52s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.study-session-flashcard-inner.flipped {
-  transform: rotateY(180deg);
-}
-
-.study-session-face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: clamp(16px, 3vw, 28px);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  border-radius: inherit;
-  border: 1px solid var(--border);
-  background: var(--panel-strong);
-  color: var(--text);
-  text-align: center;
-  line-height: 1.2;
-}
-
-.study-session-face-front {
-  font-size: clamp(2.1rem, 6.4vw, 4rem);
-  font-weight: 800;
-}
-
-.study-session-face-back {
-  transform: rotateY(180deg);
-  font-size: clamp(0.98rem, 2vw, 1.2rem);
-  font-weight: 600;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.study-session-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
-  border-radius: 18px;
-  padding: 8px;
-  background: color-mix(in srgb, var(--panel-soft) 84%, transparent);
-}
-
-.study-session-nav {
-  width: 100%;
-  min-height: 54px;
-  justify-content: center;
-  border-radius: 14px;
-  font-weight: 700;
 }
 
 .study-test-quiz-wrap {
@@ -11922,32 +11839,6 @@ button:disabled {
     transform: none;
     min-width: 0;
     width: 100%;
-  }
-
-  .study-session-top-flash-open {
-    grid-template-columns: 1fr;
-  }
-
-  .study-session-top-flash-open .study-session-exit-btn {
-    justify-self: start;
-  }
-
-  .study-session-actions {
-    border-radius: 14px;
-    padding: 6px;
-  }
-
-  .study-session-flashcard {
-    height: calc(100vh - 312px);
-  }
-
-  .study-session-actions {
-    gap: 8px;
-  }
-
-  .study-session-nav {
-    min-height: 48px;
-    font-size: 0.92rem;
   }
 
   .games-section {
@@ -15554,7 +15445,6 @@ textarea:focus-visible,
   .study-session-top,
   .study-session-top-compact,
   .study-session-top-rich,
-  .study-session-top-flash-open,
   .study-action-card,
   .quiz-card-header,
   .session-card-header,
@@ -15571,12 +15461,6 @@ textarea:focus-visible,
     gap: 10px !important;
   }
 
-  .study-session-flashcard {
-    height: min(58svh, 430px) !important;
-    min-height: 260px;
-  }
-
-  .study-session-actions,
   .flashcard-actions,
   .session-actions,
   .practice-test-action-row {

@@ -15,13 +15,14 @@ function line(values: number[], top: number) {
     `C${(i - .6) * dx} ${y[i - 1]} ${(i - .4) * dx} ${v} ${i * dx} ${v}`).join(' ')
 }
 
-type Props = { points: ScoreSample[]; onPlay: () => void }
+type Props = { points: ScoreSample[]; onPlay: () => void; daily?: boolean }
 
-export function ScoreHistory({ points, onPlay }: Props) {
+export function ScoreHistory({ points, onPlay, daily = false }: Props) {
   const [limit, setLimit] = useState(20)
   const [selection, setSelection] = useState<number | null>(null)
-  const { values, step, peak, length } = useMemo(() => scoreSeries(points, limit), [points, limit])
+  const { values, step, peak, length } = useMemo(() => scoreSeries(points, daily ? points.length : limit), [points, limit, daily])
   const last = values.length - 1
+  if (last < 0 && daily) return <p className="muted">No scores in this period. Play a game or select a longer range.</p>
   if (last < 0) {
     return (
       <section className="score-history score-history-empty">
@@ -36,7 +37,7 @@ export function ScoreHistory({ points, onPlay }: Props) {
   const top = step * 4
   const x = (i: number) => last ? 100 * i / last : 50
   const pos = (i: number, value: number) => ({ left: x(i) + '%', bottom: 100 * value / top + '%' })
-  const showTime = new Date(values[0].at).toDateString() === new Date(values[last].at).toDateString()
+  const showTime = !daily && new Date(values[0].at).toDateString() === new Date(values[last].at).toDateString()
   const labels = Math.min(last, 4)
   const avgIndex = selection === null ? last : index
   const avgValue = values[avgIndex].average
@@ -45,11 +46,11 @@ export function ScoreHistory({ points, onPlay }: Props) {
   const showAverageMarker = last > 0 && (!nearScore || Math.abs(active.score - avgValue) > top * (placeBelow ? .09 : .36))
   const score = number.format(active.score)
   const average = number.format(active.average)
-  const stamp = date.format(active.at) + ', ' + time.format(active.at)
+  const stamp = date.format(active.at) + (daily ? '' : ', ' + time.format(active.at))
 
   return (
-    <section className="score-history" aria-label="Score history">
-      <div className="score-history-head">
+    <section className="score-history" aria-label={daily ? "Daily score averages" : "Score history"}>
+      {!daily && <div className="score-history-head">
         <h3>Score history</h3>
         {length > 10 && (
           <select aria-label="Score history range" value={limit} onChange={event => {
@@ -61,15 +62,15 @@ export function ScoreHistory({ points, onPlay }: Props) {
             ))}
           </select>
         )}
-      </div>
+      </div>}
       <div className="score-history-meta">
         <span>{selection === null && last > 0
           ? showTime ? date.format(active.at) : date.formatRange(values[0].at, values[last].at)
           : stamp}</span>
         <div className="score-history-key">
-          <span>{selection === null && last > 0 ? 'Best' : 'Score'} <b>{score}</b></span>
-          <span title="Average of up to five consecutive scores">
-            {values[avgIndex].count === 5 ? '5-score avg' : 'Average'} <b>{number.format(avgValue)}</b>
+          <span>{selection === null && last > 0 ? daily ? 'Best day' : 'Best' : daily ? 'Daily avg' : 'Score'} <b>{score}</b></span>
+          <span title={daily ? "Average of up to five days with scores" : "Average of up to five consecutive scores"}>
+            {daily ? 'Rolling avg' : values[avgIndex].count === 5 ? '5-score avg' : 'Average'} <b>{number.format(avgValue)}</b>
           </span>
         </div>
       </div>
@@ -108,8 +109,8 @@ export function ScoreHistory({ points, onPlay }: Props) {
         )}
         {last > 0 && (
           <input type="range" min="0" max={last} value={index}
-            aria-label="Explore recorded scores"
-            aria-valuetext={`${stamp}, score ${score}, average of last ${active.count}: ${average}`}
+            aria-label={daily ? "Explore daily averages" : "Explore recorded scores"}
+            aria-valuetext={`${stamp}, ${daily ? 'daily average' : 'score'} ${score}, average of last ${active.count} ${daily ? 'active days' : 'scores'}: ${average}`}
             onChange={event => setSelection(Number(event.target.value))}
             onPointerMove={event => {
               if (event.pointerType !== 'mouse' || event.buttons) return

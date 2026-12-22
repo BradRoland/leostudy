@@ -66,22 +66,34 @@
   display: block; height: 100%; transform-origin: left; border-radius: 0 2px 2px 0;
   background: linear-gradient(90deg, #797df8 0%, #ac9bff 60%, #54dfd0);
 }
+.studio-brand-slot { position: relative; }
+.studio-brand-slot:has(.level-moment) .studio-mark:not(:focus-visible) { opacity: 0; }
+.studio-mark:focus-visible + .level-moment { visibility: hidden; }
 .level-moment {
-  position: fixed; inset: calc(16px + env(safe-area-inset-top)) 0 auto; margin-inline: auto;
-  pointer-events: none; display: flex; align-items: center; gap: 14px; z-index: 1201;
-  width: fit-content; max-width: calc(100vw - 32px); padding: 12px 25px 12px 14px;
-  border: 1px solid #b8bdff66; border-radius: 20px; color: #fff;
-  box-shadow: 0 16px 44px #0005, inset 0 1px #ffffff21;
-  background: radial-gradient(ellipse at left, #313961, #141a2b 75%);
+  position: absolute; inset: 0 auto 0 0; margin-block: auto; display: flex; align-items: center;
+  gap: 10px; height: fit-content; width: 222px; pointer-events: none; color: var(--s-ink);
 }
-.level-moment strong { font-size: 1.13rem; font-weight: 660; letter-spacing: -.025em; }
-.level-moment small { display: block; font-size: .85rem; color: #c6cffa; margin-top: 3px; }
+.level-moment strong { display: block; font-size: 1rem; font-weight: 640; letter-spacing: -.025em; }
+.level-moment small { display: block; font-size: .83rem; line-height: 1.22; color: var(--s-accent); margin-top: 2px; }
 .level-emblem {
-  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center; flex: none; width: 50px; height: 50px; border-radius: 50%;
   background: #151936; box-shadow: 0 0 0 1px #999bff9e, 0 0 22px #9da2ff50;
-  color: #e3e6ff; font-size: 1.45rem; font-variant-numeric: tabular-nums;
+  color: #e3e6ff;
 }
-.level-emblem > svg { width: 54px; height: 54px; }
+.level-emblem > svg { width: 100%; height: 100%; }
+.level-emblem .studio-icon { width: 52%; height: 52%; }
+@media (min-width:921px) and (max-width:1100px), (max-width:420px) {
+  .level-moment { width: 157px; gap: 8px; }
+  .level-emblem { width: 38px; height: 38px; }
+  .level-moment strong { font-size: .94rem; }
+  .level-moment strong span { display: none; }
+  .level-moment small { font-size: .77rem; }
+}
+@media (max-width:359px), (min-width:921px) and (max-width:980px) {
+  .level-moment { width: 127px; }
+  .level-emblem { width: 32px; height: 32px; }
+  .level-moment small { font-size: .72rem; }
+}
 @keyframes level-arrive {
   0%, 100% { opacity: 0; transform: translateY(-14px) scale(.96); }
   12%, 87% { opacity: 1; transform: translateY(0) scale(1); }
@@ -93,6 +105,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-shell:not(.reduced-effects) .xp-horizon > span { transition: transform .7s cubic-bezier(.22,1,.36,1); }
+  .app-shell:not(.reduced-effects) .studio-brand-slot .studio-mark { transition: opacity .16s ease; }
   .app-shell:not(.reduced-effects) .level-moment { animation: level-arrive 3.4s both; }
   .app-shell:not(.reduced-effects) .level-emblem { animation: level-medal .62s .12s both; }
   .app-shell:not(.reduced-effects) .earned-reward.session-xp-reward-card { animation: session-xp-card-in .32s ease; }

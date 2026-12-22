@@ -154,22 +154,23 @@
 .study-hub :is(.activity-launch,.study-insights-grid) { grid-column: 1/-1; }
 .study-hub .study-focus-block { grid-column: 2; grid-row: 2; }
 .study-hub .study-focus-grid { gap: 0; }
-.app-shell .study-focus-grid .study-focus-item {
-  background: transparent !important;
-  border: 0 !important;
-  border-top: 1px solid var(--s-line) !important;
-  border-radius: 0;
-  padding: 18px 0;
-  gap: 14px;
-}
-.study-focus-item .study-focus-rank {
-  width: 36px;
-  height: 36px;
-  color: var(--s-accent);
-  background: var(--activity-wash);
+.app-shell .study-focus-grid .subject-review {
+  display: grid; width: 100%; gap: 10px; text-align: left;
+  background: transparent; border: none; border-top: 1px solid var(--s-line);
+  border-radius: 0; padding: 18px 0; color: var(--s-ink);
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
 }
+.subject-review > span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.subject-review b, .subject-review strong { font-size: 1rem; font-weight: 590; }
+.subject-review > span:last-child { font-weight: 430; font-size: .82rem; color: var(--s-muted); }
+.subject-review > span:last-child span { display: inline-flex; align-items: center; gap: 6px; color: var(--s-accent); font-weight: 540; }
+.subject-review .studio-icon { width: 15px; height: 15px; }
+.subject-review:is(:hover,:focus-visible) b { color: var(--s-accent); }
+.subject-track { height: 6px; overflow: hidden; border-radius: 8px; background: var(--s-frame); }
+.subject-track i { height: 100%; border-radius: inherit; background: var(--s-mint); }
+.app-shell .study-hub .study-momentum-card { grid-template-columns: minmax(0, 1fr); }
+.study-hub .score-history { margin-bottom: 10px; }
+.study-hub .score-history-meta { margin-top: 0; }
 .app-shell .study-momentum-head .segmented { grid-template-columns: repeat(3,minmax(42px,1fr)); }
 .app-shell .study-hub .study-momentum-card { gap: 12px; }
 .app-shell :is(.game-trend-card,.study-momentum-chart) {
@@ -436,20 +437,6 @@
 .app-shell .onevone-wrap .onevone-bot-start { background: var(--s-primary) !important; color: white !important; }
 
 /* During timed activities keep surfaces still and leave arena sizes alone. */
-.app-shell .study-session-page .study-session-face-front {
-  background: var(--s-panel);
-  color: var(--s-ink);
-  border-color: var(--activity-outline);
-  letter-spacing: -.03em;
-}
-.app-shell .study-session-page .study-session-face-back {
-  background: var(--s-panel);
-  color: var(--s-ink);
-  border-color: var(--s-mint);
-  line-height: 1.5;
-  overflow: auto;
-}
-.app-shell .study-session-page .study-session-nav { min-height: 48px; }
 .app-shell .games-section :is(.match-session-top,.speed-session-top) > span {
   border-color: var(--s-line);
   background: var(--s-raised);
@@ -561,7 +548,7 @@
   .app-shell .study-hub { grid-template-columns: minmax(0,1fr); }
   .study-hub .study-focus-block { grid-column: auto; grid-row: auto; }
   .study-hub .study-focus-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .app-shell .study-focus-grid .study-focus-item { padding-block: 12px 0; }
+  .study-hub .study-focus-grid { gap: 16px; }
   .app-shell :is(.games-mode-layout,.onevone-lobby-layout,.study-practice-shell .study-practice-setup-grid,.study-guide-shell .study-guide-layout) {
     grid-template-columns: minmax(0,1fr);
   }
@@ -613,14 +600,6 @@
   .app-shell .study-session-page .study-guide-stat-pill strong { font-size: 1.1rem; }
   .app-shell .study-session-page .study-guide-source-note { font-size: .84rem; margin-block: 0; }
   .app-shell .study-momentum-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .app-shell .study-session-shell-page .study-session-actions {
-    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
-    padding: 0;
-    gap: 8px !important;
-    border: none;
-    background: transparent;
-  }
-  .app-shell .study-session-page .study-session-nav { padding-inline: 6px; }
   .app-shell .study-session-page .study-setup-card .segmented .seg { font-size: .825rem; padding: 5px; }
   .app-shell .study-session-page .study-practice-module-switch .seg { min-width: 0; padding: 5px; white-space: normal; }
   .app-shell .study-session-page .study-practice-module-switch-secondary .seg { flex-basis: 100%; }
@@ -643,7 +622,8 @@
   .study-hub .study-focus-grid,
   .app-shell .onevone-lobby-layout .onevone-entry-grid,
   .app-shell .study-hub .study-insights-grid { grid-template-columns: minmax(0,1fr); }
-  .app-shell .study-focus-grid .study-focus-item { padding: 12px 0; }
+  .study-hub .study-focus-grid { gap: 0; }
+  .app-shell .study-focus-grid .subject-review { padding: 12px 0; gap: 6px; }
   .app-shell .onevone-entry-grid button:is(.onevone-create-button,.onevone-invite-cta) {
     grid-template-columns: auto minmax(0,1fr);
     gap: 4px 12px;
