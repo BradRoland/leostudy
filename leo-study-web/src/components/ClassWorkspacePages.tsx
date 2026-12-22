@@ -114,6 +114,9 @@ export function ClassWorkspacePages({
   const [availableClasses, setAvailableClasses] = useState<AcademyClassRow[]>([])
   const [selectedClassId, setSelectedClassId] = useState('')
   const [departments, setDepartments] = useState<ClassDepartment[]>([])
+  const [loadedDepartmentClass, setLoadedDepartmentClass] = useState('')
+  const [departmentsFailed, setDepartmentsFailed] = useState(false)
+  const [departmentRetry, setDepartmentRetry] = useState(0)
   const [joinDepartmentId, setJoinDepartmentId] = useState('')
   const [inviteCode, setInviteCode] = useState(() => extractInviteCodeFromPath(currentPath))
   const [invitePreview, setInvitePreview] = useState<ClassInvitePreview | null>(null)
@@ -162,21 +165,32 @@ export function ClassWorkspacePages({
   }, [mode])
 
   useEffect(() => {
-    if (!selectedClassId) {
-      setDepartments([])
-      return
-    }
     if (mode === 'invite') return
+    let disposed = false
+    setLoadedDepartmentClass('')
+    setDepartmentsFailed(false)
+    setDepartments([])
+    setJoinDepartmentId('')
+    if (!selectedClassId) return
     loadClassDepartments(selectedClassId)
       .then((rows) => {
+        if (disposed) return
         setDepartments(rows)
-        setJoinDepartmentId((current) => rows.some((row) => row.id === current) ? current : rows.length === 1 ? rows[0].id : '')
+        setJoinDepartmentId(rows.length === 1 ? rows[0].id : '')
+        setLoadedDepartmentClass(selectedClassId)
       })
-      .catch(() => {
-        setDepartments([])
-        setJoinDepartmentId('')
-      })
-  }, [mode, selectedClassId])
+      .catch(() => { if (!disposed) setDepartmentsFailed(true) })
+    return () => { disposed = true }
+  }, [mode, selectedClassId, departmentRetry])
+
+  const departmentsReady = Boolean(selectedClassId && loadedDepartmentClass === selectedClassId)
+  const canJoin = departmentsReady && (!departments.length || departments.some(row => row.id === joinDepartmentId))
+  const departmentStatus = !selectedClass || departmentsReady ? null : departmentsFailed ? (
+    <div role="alert">
+      Couldn’t load departments. <button type="button" className="secondary"
+        onClick={() => setDepartmentRetry(n => n + 1)}>Try again</button>
+    </div>
+  ) : <p role="status" className="muted tiny">Loading departments…</p>
 
   useEffect(() => {
     if (mode !== 'invite') return
@@ -202,7 +216,10 @@ export function ClassWorkspacePages({
         if (!cancelled) setDepartments(rows)
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load invite.')
+        if (!cancelled) {
+          setInvitePreview(null)
+          setError(err instanceof Error ? err.message : 'Could not load invite.')
+        }
       })
       .finally(() => {
         if (!cancelled) setInviteLoading(false)
@@ -318,7 +335,7 @@ export function ClassWorkspacePages({
   }
 
   const joinSelectedClass = async () => {
-    if (!selectedClass) return
+    if (loading || !selectedClass || !canJoin) return
     setLoading(true)
     setError('')
     setSuccess('')
@@ -492,13 +509,14 @@ export function ClassWorkspacePages({
           ) : null}
           <label>
             Department
-            <select value={joinDepartmentId} onChange={(event) => setJoinDepartmentId(event.target.value)}>
+            <select disabled={!departmentsReady || !departments.length} value={joinDepartmentId} onChange={(event) => setJoinDepartmentId(event.target.value)}>
               <option value="">Choose department</option>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
           </label>
-          {departments.length === 0 ? <p className="muted tiny">This class does not have departments listed yet. You can still continue.</p> : null}
-          <button className="primary" type="button" onClick={() => void joinSelectedClass()} disabled={loading || !selectedClass || (departments.length > 0 && !joinDepartmentId)}>
+          {departmentStatus}
+          {departmentsReady && departments.length === 0 ? <p className="muted tiny">This class does not have departments listed yet. You can still continue.</p> : null}
+          <button className="primary" type="button" onClick={() => void joinSelectedClass()} disabled={loading || !canJoin}>
             {loading ? (selectedClassRequiresApproval ? 'Sending...' : 'Joining...') : selectedClassRequiresApproval ? 'Request to Join' : 'Join Class'}
           </button>
           <StatusLine error={error} success={success} />
@@ -705,11 +723,12 @@ export function ClassWorkspacePages({
         {selectedClass ? (
           <div className="join-request-box">
             <h3>Join {classTitle(selectedClass)}</h3>
-            <label>Department<select value={joinDepartmentId} onChange={(event) => setJoinDepartmentId(event.target.value)}>
+            {departmentStatus}
+            <label>Department<select disabled={!departmentsReady || !departments.length} value={joinDepartmentId} onChange={(event) => setJoinDepartmentId(event.target.value)}>
               <option value="">Choose department</option>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select></label>
-            <button className="primary" type="button" onClick={() => void joinSelectedClass()} disabled={loading || !selectedClass || (departments.length > 0 && !joinDepartmentId)}>
+            <button className="primary" type="button" onClick={() => void joinSelectedClass()} disabled={loading || !canJoin}>
               {loading ? (classRequiresJoinApproval(selectedClass) ? 'Sending...' : 'Joining...') : classRequiresJoinApproval(selectedClass) ? 'Request to Join' : 'Join Class'}
             </button>
           </div>

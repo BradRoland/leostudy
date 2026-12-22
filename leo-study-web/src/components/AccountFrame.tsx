@@ -71,7 +71,7 @@ export function PasswordField({ kind, value, onChange, invalid }: PasswordProps)
   const [visible, setVisible] = useState(false)
   const fieldId = useId()
   const confirm = kind === 'repeat'
-  const placeholder = confirm ? 'Repeat password' : kind === 'new' ? 'Create a password' : 'Enter your password'
+  const placeholder = confirm ? 'Repeat password' : kind === 'new' ? 'At least 6 characters' : 'Enter your password'
   return (
     <div className="account-password">
       <label htmlFor={fieldId}>{confirm ? 'Confirm password' : 'Password'}</label>
@@ -82,6 +82,7 @@ export function PasswordField({ kind, value, onChange, invalid }: PasswordProps)
           value={value}
           onChange={event => onChange(event.target.value)}
           placeholder={placeholder}
+          minLength={kind === 'signin' ? undefined : 6}
           autoComplete={kind === 'signin' ? 'current-password' : 'new-password'}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? 'password-mismatch' : undefined}

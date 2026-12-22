@@ -4305,7 +4305,10 @@ function App() {
     new URLSearchParams(location.search).get('section') === 'rewards' ? 'progression' : 'profile')
   const [agencyOptions, setAgencyOptions] = useState<string[]>(() => sanitizeAgencyOptions(fallbackAgencyOptions))
   const [classAgencyOptions, setClassAgencyOptions] = useState<ClassDepartment[]>([])
-  const [classAgencyOptionsLoading, setClassAgencyOptionsLoading] = useState(false)
+  const [agencyListClassId, setAgencyListClassId] = useState('')
+  const [agencyListFailed, setAgencyListFailed] = useState(false)
+  const agencyListRequest = useRef(0)
+  const [loadingAgencies, setLoadingAgencies] = useState(false)
   const [agencySettingsId, setAgencySettingsId] = useState(appSettingsRowId)
   const [agencyNewName, setAgencyNewName] = useState('')
   const [agencyEditingOriginal, setAgencyEditingOriginal] = useState<string | null>(null)
@@ -4671,24 +4674,39 @@ function App() {
     { id: 'bug_inbox', label: 'Bug inbox', management: true },
     { id: 'class_requests', label: 'Class requests', management: true },
   )
-  const profileAgencySelectDisabled = Boolean(activeClassId && profileAgencyOptions.length === 0)
+  const classAgencyOptionsLoading = loadingAgencies || Boolean(activeClassId && activeClassId !== agencyListClassId && !agencyListFailed)
+  const profileAgencySelectDisabled = Boolean(activeClassId && (classAgencyOptionsLoading || profileAgencyOptions.length === 0))
 
   const refreshClassAgencyOptions = useCallback(async () => {
+    const request = ++agencyListRequest.current
+    setAgencyListFailed(false)
     if (!activeClassId) {
       setClassAgencyOptions([])
-      setClassAgencyOptionsLoading(false)
+      setAgencyListClassId('')
+      setLoadingAgencies(false)
       return
     }
-    setClassAgencyOptionsLoading(true)
+    setLoadingAgencies(true)
     try {
-      setClassAgencyOptions(await loadClassDepartments(activeClassId))
+      const rows = await loadClassDepartments(activeClassId)
+      if (request !== agencyListRequest.current) return
+      setClassAgencyOptions(rows)
+      setAgencyListClassId(activeClassId)
     } catch (error) {
+      if (request !== agencyListRequest.current) return
       console.warn('[classes] could not load class departments:', error)
       setClassAgencyOptions([])
+      setAgencyListFailed(true)
     } finally {
-      setClassAgencyOptionsLoading(false)
+      if (request === agencyListRequest.current) setLoadingAgencies(false)
     }
   }, [activeClassId])
+
+  const agencyRetry = agencyListFailed && activeClassId ? (
+    <div role="alert">
+      Departments couldn’t load. <button className="secondary" type="button" onClick={() => void refreshClassAgencyOptions()}>Try again</button>
+    </div>
+  ) : null
 
   const markStudyActivity = useCallback((source: StudyActivitySource) => {
     studyActivityBySourceRef.current[source] = Date.now()
@@ -6764,8 +6782,6 @@ function App() {
       const displayNameSeed = seededProfileName || cachedProfileName
       const saveSeededProfileName = async (sourceRow: Record<string, unknown> | null) => {
         if (readOnlyPreview || !seededProfileName) return null
-        const sourceTier = String(sourceRow?.supporter_tier || '')
-        const supporterTier = ['free', 'tier2', 'tier5', 'tier10'].includes(sourceTier) ? sourceTier : 'free'
         const { data: savedProfileRow, error: seedProfileError } = await client
           .from('profiles')
           .upsert(
@@ -6773,7 +6789,6 @@ function App() {
               user_id: currentUserId,
               username: seededProfileName,
               avatar_path: String(sourceRow?.avatar_path || ''),
-              supporter_tier: supporterTier,
               bio: String(sourceRow?.bio || ''),
               agency: normalizeAgency(sourceRow?.agency || defaultAgency, agencyOptions),
               updated_at: new Date().toISOString(),
@@ -9649,6 +9664,10 @@ function App() {
     const normalizedEmail = authEmail.trim().toLowerCase()
     const normalizedUsername = profileUsername.trim()
     const pendingClassRequest = isClassRequestSignUpPage ? pendingSavedClassRequest || readPendingClassRequestDraft() : null
+    if (authPassword.length < 6) {
+      setAuthError('Use at least 6 characters for your password.')
+      return
+    }
     if (authPassword !== authPasswordConfirm) {
       setAuthError('Passwords do not match.')
       return
@@ -9705,7 +9724,7 @@ function App() {
     })
 
     if (error) {
-      setAuthError(error.message)
+      setAuthError('Your account was created. Sign in with your email and password to continue.')
       setAuthLoading(false)
       return
     }
@@ -9718,7 +9737,6 @@ function App() {
             {
               user_id: data.user.id,
               username: normalizedUsername,
-              supporter_tier: 'free',
               bio: '',
               agency: defaultAgency,
               updated_at: new Date().toISOString(),
@@ -9741,7 +9759,7 @@ function App() {
               },
               updated_at: new Date().toISOString(),
             },
-            { onConflict: 'user_id' },
+            { onConflict: 'user_id', ignoreDuplicates: true },
           )
         if (stateCreateError) throw stateCreateError
 
@@ -9838,6 +9856,7 @@ function App() {
       setAuthSuccess('Preview updated in this tab. Refresh to restore your saved profile.')
       return
     }
+    if (activeClassId && (classAgencyOptionsLoading || agencyListFailed)) return
     // Keep onboarding drafts out of the automatic study-state sync until Save.
     const savingSetup = welcomeProfileUser === currentUserId && Boolean(activeClass)
     const bio = savingSetup ? setupBio ?? profileDetails.bio : profileDetails.bio
@@ -9920,7 +9939,6 @@ function App() {
           user_id: currentUserId,
           username: normalizedUsername,
           avatar_path: avatarPath,
-          supporter_tier: profile?.supporterTier || 'free',
           bio,
           agency: selectedAgencyName,
           updated_at: new Date().toISOString(),
@@ -9962,9 +9980,6 @@ function App() {
       .upsert(
         {
           user_id: currentUserId,
-          performance,
-          high_scores: highScores,
-          best_streak: bestStreak,
           profile_details: {
             ...profileDetails,
             bio,
@@ -10930,9 +10945,6 @@ function App() {
       .upsert(
         {
           user_id: currentUserId,
-          performance,
-          high_scores: highScores,
-          best_streak: bestStreak,
           profile_details: {
             ...profileDetails,
             displayMode: nextMode,
@@ -11168,9 +11180,6 @@ function App() {
         .upsert(
           {
             user_id: currentUserId,
-            performance,
-            high_scores: highScores,
-            best_streak: bestStreak,
             profile_details: {
               ...nextProfileDetails,
               algorithmSnapshot,
@@ -11194,9 +11203,7 @@ function App() {
       setHomeLeaderboardSettingsSaving(false)
     }
   }, [
-    bestStreak,
     currentUserId,
-    highScores,
     homeLeaderboardSettingsDraft,
     performance,
     profileDetails,
@@ -13189,7 +13196,7 @@ function App() {
                 disabled={profileAgencySelectDisabled} value={profileAgencySelectDisabled ? '' : showWelcomeProfile ? setupDepartment ?? (activeClass?.departmentName || profileDetails.agency) : profileDetails.agency}
                 onChange={(event) => showWelcomeProfile ? setSetupDepartment(event.target.value) : setProfileDetails((previous) => ({ ...previous, agency: event.target.value }))}
               >
-                {profileAgencySelectDisabled && <option value="">No departments listed</option>}
+                {profileAgencySelectDisabled && <option value="">{classAgencyOptionsLoading ? 'Loading departments…' : agencyListFailed ? 'Unavailable' : 'No departments listed'}</option>}
                 {profileAgencyOptions.map((agency) => (
                   <option key={agency} value={agency}>
                     {agency}
@@ -13197,6 +13204,7 @@ function App() {
                 ))}
               </select>
             </label>
+            {agencyRetry}
             <label>
               About me (optional)
               <textarea
@@ -13205,7 +13213,7 @@ function App() {
                 onChange={(event) => showWelcomeProfile ? setSetupBio(event.target.value) : setProfileDetails((previous) => ({ ...previous, bio: event.target.value }))}
               />
             </label>
-            <button className="primary" onClick={submitProfile} disabled={authLoading || classAgencyOptionsLoading || profileUsername.trim().length < 1}>
+            <button className="primary" onClick={submitProfile} disabled={authLoading || classAgencyOptionsLoading || agencyListFailed || profileUsername.trim().length < 1}>
               Save Profile
             </button>
             {!needsProfileSetup && (
@@ -15117,7 +15125,7 @@ function App() {
                       onChange={(event) => setProfileDetails((previous) => ({ ...previous, agency: event.target.value }))}
                       disabled={profileAgencySelectDisabled}
                     >
-                      {profileAgencySelectDisabled ? <option value="">No class agencies added yet</option> : null}
+                      {profileAgencySelectDisabled ? <option value="">{classAgencyOptionsLoading ? 'Loading agencies…' : agencyListFailed ? 'Unavailable' : 'No class agencies added yet'}</option> : null}
                       {profileAgencyOptions.map((agency) => (
                         <option key={agency} value={agency}>
                           {agency}
@@ -15130,6 +15138,7 @@ function App() {
                       </span>
                     ) : null}
                   </label>
+                  {agencyRetry}
                   <div className="assisted-learning-inline">
                     <label className="assisted-learning-toggle">
                       <input
@@ -15169,7 +15178,7 @@ function App() {
                       <p className="tiny">Controls how long each rotating leaderboard view stays visible.</p>
                     </div>
                   ) : null}
-                  <button className="primary" onClick={submitProfile} disabled={authLoading || profileUsername.trim().length < 1}>
+                  <button className="primary" onClick={submitProfile} disabled={authLoading || classAgencyOptionsLoading || agencyListFailed || profileUsername.trim().length < 1}>
                     {readOnlyPreview ? 'Apply to preview' : 'Save profile'}
                   </button>
                   {authSuccess ? <p className="saved-pill">{authSuccess}</p> : null}
@@ -15231,7 +15240,7 @@ function App() {
                     } : undefined}
                   />
                   <div className="look-save">
-                    <button type="button" className="primary" onClick={submitProfile} disabled={authLoading || !profileUsername.trim()}>
+                    <button type="button" className="primary" onClick={submitProfile} disabled={authLoading || classAgencyOptionsLoading || agencyListFailed || !profileUsername.trim()}>
                       {readOnlyPreview ? 'Apply to preview' : 'Save customization'}
                     </button>
                     {authSuccess && <p role="status">{authSuccess}</p>}
