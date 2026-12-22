@@ -27,7 +27,7 @@ import {
   type ClassJoinRequest,
   type ClassMembership,
 } from '../lib/classApi'
-import { extractInviteCodeFromPath, formatAcademyClassLabel, normalizeInviteCode } from '../lib/classWorkspace'
+import { class183, extractInviteCodeFromPath, formatAcademyClassLabel, normalizeInviteCode } from '../lib/classWorkspace'
 
 const fixedClassRequestAcademy = {
   name: 'Police Academy 180',
@@ -145,14 +145,20 @@ export function ClassWorkspacePages({
   useEffect(() => {
     if (mode !== 'classes' && mode !== 'join' && mode !== 'admin') return
     setLoading(true)
+    let disposed = false
     const loadClasses = mode === 'admin' ? loadCreatedClasses : loadActiveClasses
-    loadClasses()
+    const refresh = () => loadClasses()
       .then((rows) => {
+        if (disposed) return
         setAvailableClasses(rows)
         setSelectedClassId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id || '')
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load classes.'))
-      .finally(() => setLoading(false))
+      .catch((err) => { if (!disposed) setError(err instanceof Error ? err.message : 'Could not load classes.') })
+      .finally(() => { if (!disposed) setLoading(false) })
+    void refresh()
+    const remaining = class183.opensAt - Date.now()
+    const timer = remaining > 0 && remaining < 2 ** 31 - 1 ? window.setTimeout(refresh, remaining) : undefined
+    return () => { disposed = true; window.clearTimeout(timer) }
   }, [mode])
 
   useEffect(() => {
@@ -361,7 +367,7 @@ export function ClassWorkspacePages({
             <p className="muted">{currentUserId ? 'The site owner will review your request.' : 'You’ll sign in before sending this request for review.'}</p>
           </div>
           <div className="settings-grid">
-            <label>Class number/name<input value={classRequest.className} onChange={(event) => setClassRequest({ ...classRequest, className: event.target.value })} placeholder="Class 181" /></label>
+            <label>Class number/name<input value={classRequest.className} onChange={(event) => setClassRequest({ ...classRequest, className: event.target.value })} placeholder="Class 183" /></label>
             <label>Start date<input type="date" value={classRequest.startDate} onChange={(event) => setClassRequest({ ...classRequest, startDate: event.target.value })} /></label>
             <label>End date<input type="date" value={classRequest.endDate} onChange={(event) => setClassRequest({ ...classRequest, endDate: event.target.value })} /></label>
           </div>
@@ -462,6 +468,7 @@ export function ClassWorkspacePages({
       <main className={`${pageClassName} class-join-flow`}>
         <section className="class-join-card">
           <h1>Choose your class</h1>
+          {Date.now() < class183.opensAt && <p className="muted tiny">Fresno State Police Academy · Class 183 opens January 4, 2027.</p>}
           <p className="muted">
             {selectedClassRequiresApproval ? 'The class admin will review your request to join.' : 'Join your classmates on the leaderboard and in chat.'}
           </p>
@@ -670,6 +677,7 @@ export function ClassWorkspacePages({
             {memberships.map((membership) => (
               <article className="class-card" key={membership.id}>
                 <h3>{membershipTitle(membership)}</h3>
+                {membership.className === 'Class 181' && <p className="muted tiny">Graduated · Enrollment closed</p>}
                 <p className="muted tiny">{membership.academyLocation || 'Location not set'} · {classDates(membership.startDate, membership.endDate)}</p>
                 <p className="muted tiny">{membership.departmentName || 'No department'} · {membership.role}</p>
                 <button className={membership.isActive ? 'secondary' : 'primary'} type="button" disabled={membership.isActive || loading} onClick={() => void switchClass(membership.classId)}>

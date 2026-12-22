@@ -1,392 +1,480 @@
-type QuestionLike = {
-  id: string
-  ldNumber: string
-  ttsRefs?: string[]
-  objective: string
-  prompt: string
-  choices: string[]
-  correctIndex: number
-  explanation: string
-  format?: 'multiple_choice' | 'true_false'
+import type { PracticeTestScenario } from './practiceTests'
+
+// Each item changes one material fact or tests the limits of an inference.
+// The linked core item supplies the domain and learning objective for review.
+type Variation = [sourceQuestion: number, correct: boolean, prompt: string, explanation: string]
+const variations: Record<string, Variation> = {
+  'tmas2-practice-01': [3, false,
+    "The driver knew the plan but refused to drive, signal or help. Remaining in the car makes him an aider.",
+    "Knowledge and proximity alone do not show intentional aid or encouragement. Look for an act that advanced the plan."],
+  'tmas2-practice-02': [1, true,
+    "Video shows Maria entered intending to steal the phones but replaced them before leaving. A burglary could already be complete.",
+    "The relevant intent is measured at entry. Returning merchandise later does not undo that entry."],
+  'tmas2-practice-03': [1, false,
+    "The burned shed and a nearby gas can establish a deliberate fire even if an electrical fault remains a plausible ignition source.",
+    "Damage identifies a fire. The investigator must still establish a willful and malicious burning and connect a person to it."],
+  'tmas2-practice-04': [2, true,
+    "Quentin says he planned to drive the car only as far as the next block. That admission can still support carjacking.",
+    "Carjacking can involve an intent to deprive someone of the vehicle temporarily. Assess the force or fear and immediate presence separately."],
+  'tmas2-practice-05': [2, false,
+    "Tyler smells of alcohol but walks steadily, cares for himself and lets everyone pass. His intoxication in public still establishes the offense.",
+    "The missing facts are inability to care for safety or interference with free passage due to intoxication."],
+  'tmas2-practice-06': [1, false,
+    "The counselor sends an internal incident form to the principal. This alone satisfies the statutory reporting duty.",
+    "An internal notice cannot replace the report to an authorized agency. The initial call is due immediately or as soon as practicable."],
+  'tmas2-practice-07': [3, true,
+    "The employee asks for a break. Officers can record the initial disclosure in her own words and return to detailed questions later.",
+    "Preserve the disclosure, address immediate needs and avoid pressing for a complete chronology while she is in distress."],
+  'tmas2-practice-08': [1, true,
+    "Chen keeps his distance, leaves the path clear and asks whether Jamal is willing to talk. Jamal may decline and walk away at that stage.",
+    "An optional request without a show of authority can remain consensual. The later command changes the analysis."],
+  'tmas2-practice-09': [4, false,
+    "The only item officers have probable cause to find is a full-size crowbar. A closed coin purse is within the vehicle search scope.",
+    "The object sought limits the places that may be searched. A crowbar cannot fit inside a coin purse."],
+  'tmas2-practice-10': [3, false,
+    "The person puts down the knife, steps away and surrenders. The earlier threat alone continues to justify deadly force.",
+    "Reassess necessity as conditions change. A past threat does not by itself establish an imminent danger now."],
+  'tmas2-practice-11': [1, true,
+    "The witness attends court despite the text. The sender can still be investigated for attempting to dissuade the witness.",
+    "An unsuccessful effort to prevent testimony can qualify. Preserve the exact words, timing and evidence identifying the sender."],
+  'tmas2-practice-12': [1, true,
+    "Dispatch corrects the plate and body style. Officers must reassess the basis for continuing the stop even though the initial broadcast supported it.",
+    "Compare the updated information with what remains independently suspicious. An initially valid stop cannot rely indefinitely on discredited facts."],
+  'tmas2-practice-13': [3, false,
+    "The merchandise proves stolen, so the motel occupant’s knowledge is established by possession alone.",
+    "Possession and knowledge are distinct. Consider the condition of identifiers, explanations and circumstances of acquisition."],
+  'tmas2-practice-14': [4, false,
+    "A friend offers help for the first time after the felony is complete. That later offer establishes that she was a principal during the theft.",
+    "Separate any prior agreement or assistance from help given after completion. Accessory liability has its own intent and conduct requirements."],
+  'tmas2-practice-15': [1, true,
+    "The guest’s card unexpectedly fails at checkout. Investigators still need evidence of fraudulent intent before treating the unpaid balance as a crime.",
+    "Compare representations at check-in, payment history and later conduct. A declined card can have an innocent explanation."],
+  'tmas2-practice-16': [1, false,
+    "Elena was moved across a parking lot. Crossing a painted parking line is the legal test for substantial movement.",
+    "Assess actual distance and circumstances, including changes in risk and opportunity for escape. A property marking sets no fixed threshold."],
+  'tmas2-practice-17': [2, true,
+    "Video shows repeated waving to drivers but records no offer or agreement. The waving alone does not establish solicitation of prostitution.",
+    "California repealed the former loitering provision. Identify evidence of an actual solicitation and its intended exchange."],
+  'tmas2-practice-18': [1, true,
+    "The physician makes the initial telephone report and remains responsible for the required follow-up report within 36 hours of receiving the information.",
+    "The reporting clock runs from receipt of the information. A criminal investigation does not postpone it."],
+  'tmas2-practice-19': [3, false,
+    "Talia asks for medical care but declines evidence collection. Officers should treat the two decisions as a single refusal.",
+    "Medical needs and consent to evidence collection are separate. Document what she accepts and declines."],
+  'tmas2-practice-20': [2, false,
+    "Theo matches a burglary description. That match alone authorizes a search inside his pockets for stolen items during detention.",
+    "A frisk requires a reasonable safety basis and has a protective purpose. Searching for evidence requires its own authority."],
+  'tmas2-practice-21': [1, true,
+    "An officer lawfully sees the motorcycle parts from the driveway. That view can support a warrant application even if entry is not yet authorized.",
+    "A lawful vantage point and a lawful right to enter are separate questions."],
+  'tmas2-practice-22': [2, true,
+    "Adrian stands at an unprotected edge. The risk of a fall matters when assessing an option described as less lethal.",
+    "Consider foreseeable secondary injury along with the threat, time and feasible alternatives."],
+  'tmas2-practice-23': [1, false,
+    "The search finds no device. That result by itself proves the caller knew the warning was false.",
+    "The result addresses whether a device was found. Knowledge at the time of the report requires separate evidence."],
+  'tmas2-practice-24': [4, false,
+    "After Dana is in custody, an officer asks why she threatened the witness. Calling this an identification check removes the warning requirement.",
+    "The question seeks an incriminating account of the offense. Its substance controls, even if asked alongside routine questions."],
+  'tmas2-practice-25': [2, true,
+    "The driver first learned of the burglary while giving an unrelated ride hours later. That ride alone does not establish prior assistance with the entry.",
+    "Look for evidence of knowledge and intent to facilitate the burglary while participation was still possible."],
+  'tmas2-practice-26': [1, false,
+    "The crew takes control of another person’s microwaves and moves them several feet intending permanent deprivation. Theft remains an attempt until the van leaves.",
+    "Even slight movement can complete a taking when accompanied by the required intent. Leaving the property is unnecessary."],
+  'tmas2-practice-27': [3, true,
+    "Serena says she held the light solely because she believed the owner requested a repair. Her knowledge of the theft plan matters to aiding liability.",
+    "Helping with a physical task does not establish an intent to assist a crime unless the person knows the criminal purpose."],
+  'tmas2-practice-28': [1, false,
+    "Will ordered the cabinets as promised but later went bankrupt. Nonperformance alone proves he obtained the deposits by deception.",
+    "Test the representations and state of mind when the owners parted with money. Later inability to perform does not establish the earlier fraud."],
+  'tmas2-practice-29': [3, true,
+    "Paula received a warning that the handbags were stolen before she accepted them. The date of that warning matters to the receiving analysis.",
+    "Evidence known at receipt bears on the required knowledge. A later warning raises a different timeline."],
+  'tmas2-practice-30': [2, false,
+    "A worn plate bracket explains why a serial number is hard to read. Poor visibility itself proves intentional alteration.",
+    "Distinguish wear or damage from deliberate removal. Record the condition before drawing a conclusion about intent."],
+  'tmas2-practice-31': [2, true,
+    "The grandson blocks the only usable exit without locking the door. An unlawful restraint of movement can still occur.",
+    "Confinement can result from physical interference or threats. A lock is unnecessary."],
+  'tmas2-practice-32': [2, true,
+    "A knife is swung within reach but misses. Lack of contact does not rule out assault with a deadly weapon.",
+    "The act and present ability to apply force matter. A completed touching is a separate question."],
+  'tmas2-practice-33': [1, false,
+    "The only video shows the exterior restroom sign from the public walkway. It proves the private viewing alleged in the complaint.",
+    "Establish what the camera could see and the conduct directed into a private area. Location near a restroom alone is insufficient."],
+  'tmas2-practice-34': [2, false,
+    "The officer loses the audio of the conversation. Repeatedly flagging down cars establishes the former loitering offense today.",
+    "California repealed Penal Code section 653.22. Document specific communications and conduct relevant to a current offense."],
+  'tmas2-practice-35': [3, true,
+    "The family has limited money. The investigation should distinguish financial hardship from evidence the children were left unsupervised overnight.",
+    "Document the actual safety conditions and available care. Poverty alone is not a substitute for a neglect assessment."],
+  'tmas2-practice-36': [3, false,
+    "The parent asks who reported the bruises. Being a parent automatically entitles the caller to the reporter’s identity.",
+    "Reporter identity is protected. Verify a lawful disclosure basis before sharing it."],
+  'tmas2-practice-37': [2, true,
+    "Sofia’s first account is fragmented. Officers can preserve her words and clarify the sequence later without suggesting a version of events.",
+    "Separate spontaneous statements from later answers and distinguish firsthand observations from estimates."],
+  'tmas2-practice-38': [1, false,
+    "The contact was over clothing. That fact by itself excludes every form of sexual battery.",
+    "Some forms of unlawful intimate touching include touching through clothing. Identify the particular conduct and intent."],
+  'tmas2-practice-39': [1, false,
+    "The witness rules Devin out and dispatch confirms a different suspect. The original clothing match alone still permits detention for the same investigation.",
+    "Reassess after materially exculpatory information. Identify an independent reason for any continued restraint."],
+  'tmas2-practice-40': [3, true,
+    "Luis offers the statement before anyone asks about the steaks. The officer may document it even if custody has begun.",
+    "Custody by itself does not turn a volunteered remark into interrogation. Document any prompting accurately."],
+  'tmas2-practice-41': [4, true,
+    "Jordan withdraws consent before officers open the duffel. They need independent authority to proceed with a consent-based search of it.",
+    "Voluntary consent can be withdrawn. Record the timing and stop activity that depended solely on permission."],
+  'tmas2-practice-42': [2, false,
+    "After everyone is safe and accounted for, the emergency justifies opening a small locked desk drawer to find evidence of the assault.",
+    "The original purpose was immediate assistance. A new evidentiary search needs separate authority."],
+  'tmas2-practice-43': [3, true,
+    "Ramon drops the machete and backs away. Officers must account for that change when deciding whether force is necessary.",
+    "The analysis is tied to the circumstances at the instant of the decision, including changes in the ability to cause harm."],
+  'tmas2-practice-44': [1, false,
+    "Heidi is being detained rather than formally arrested. That distinction alone prohibits any physical restraint during the investigation.",
+    "Reasonable force may be justified during a lawful detention. Assess the actual need and degree of restraint separately."],
+  'tmas2-practice-45': [1, true,
+    "A caller accurately reports what appeared to be an abduction. A later mistake in identification does not by itself establish a knowingly false report.",
+    "Separate a good-faith factual mistake from knowing fabrication at the time of the call."],
+  'tmas2-practice-46': [1, false,
+    "The court database lists an order. That listing alone establishes Bianca knew its specific restrictions before the hallway contact.",
+    "Confirm the terms, validity and evidence of service or actual knowledge. Timing matters."],
+  'tmas2-practice-47': [3, true,
+    "The driver mentions the watches spontaneously. Asking where he obtained them while in custody raises a new interrogation question.",
+    "Separate volunteered words from a follow-up reasonably likely to elicit an incriminating response."],
+  'tmas2-practice-48': [1, false,
+    "A camera shows the lock was cut but neither a person nor an instrument crossed the unit’s outer boundary. The cut alone proves completed burglary.",
+    "The damage can support an attempt analysis. Completed burglary still requires entry with the required intent."],
+  'tmas2-practice-49': [1, true,
+    "The victim avoids the blade. A swing within striking distance may still support assault even with no wound.",
+    "Focus on the act, awareness of facts and present ability to apply force. Injury is not essential to assault."],
+  'tmas2-practice-50': [1, false,
+    "The counselor can postpone the suspected abuse report until the school interviews the coach and resolves inconsistencies.",
+    "A reasonable suspicion triggers reporting. The school’s disciplinary process does not suspend that duty."],
+  'tmas3-practice-01': [3, false,
+    "A driver promised the crew a getaway before they went inside. Because the ride occurs later, the driver can be evaluated only as an accessory.",
+    "A prior agreement to facilitate the crime can support principal liability. Determine what the driver knew, intended and did."],
+  'tmas3-practice-02': [1, true,
+    "A buyer says he noticed the damaged identification number only after purchase. The timing of his discovery matters.",
+    "Knowledge is separate from possession. Determine when the buyer learned the property was stolen and what he did afterward."],
+  'tmas3-practice-03': [1, true,
+    "The victim drops the bag in fear before the suspect picks it up. The lack of direct hand-to-hand contact does not preclude robbery.",
+    "Property can be taken from the victim’s immediate presence against their will by force or fear."],
+  'tmas3-practice-04': [3, false,
+    "A passenger smells of alcohol but can navigate safely and leaves the entrance clear. The odor supplies the remaining public intoxication elements.",
+    "Identify an inability to care for safety or interference with free passage attributable to intoxication."],
+  'tmas3-practice-05': [4, true,
+    "A neighbor offers useful information. Officers can document the information without disclosing who made a confidential abuse report.",
+    "Being a helpful witness does not confer access to the reporter’s identity."],
+  'tmas3-practice-06': [3, false,
+    "The student changed clothes after leaving the dorm. There is no further reason to discuss evidence preservation.",
+    "Other evidence and the original clothing may remain available. Explain options without dictating decisions."],
+  'tmas3-practice-07': [3, false,
+    "A school employee who recognizes the student may receive the full juvenile case file solely because the incident occurred after school.",
+    "Determine the recipient’s authority and what may be disclosed. Familiarity with the child is insufficient."],
+  'tmas3-practice-08': [3, true,
+    "The garage appears vacant, but unexplained containers are leaking. A suspected hazardous release can justify pausing routine evidence collection.",
+    "An apparently vacant scene can still present exposure hazards. Follow incident safety procedures and seek qualified assistance."],
+  'tmas3-practice-09': [3, true,
+    "The adult volunteers a statement on the sidewalk without prompting. A later custodial request to explain it requires its own Miranda analysis.",
+    "An unsolicited statement and police questioning are distinct events. Assess custody and interrogation when each occurred."],
+  'tmas3-practice-10': [3, false,
+    "A manager’s records establish who rented a room. That information alone supplies a nexus between the room and evidence of an unrelated theft.",
+    "Occupancy identifies a location and person. Additional facts must link evidence of the offense to that location."],
+  'tmas3-practice-11': [3, false,
+    "A person holds a knife against their own body and threatens only self-harm. Possession and self-directed danger alone justify deadly force.",
+    "California law requires more than danger solely to oneself. Assess any imminent threat to another person or the officer."],
+  'tmas3-practice-12': [3, true,
+    "The protected person initiated contact. Officers still need to check the served order’s terms and the restrained person’s actions.",
+    "The protected party cannot privately modify a court order. Document what each party did and when."],
+  'tmas3-practice-13': [4, false,
+    "The spill is no longer visible. The absence of visible liquid is enough to clear a classroom for reentry.",
+    "Airborne and residual hazards may remain. Clearance requires an appropriate safety assessment."],
+  'tmas3-practice-14': [3, true,
+    "The driver’s slurred speech began after a head impact. Medical assessment and a DUI investigation may both be warranted.",
+    "Trauma may explain or contribute to impairment signs. Preserve the timeline and avoid attributing every sign to alcohol."],
+  'tmas3-practice-15': [2, true,
+    "The driver responds accurately to written questions. This supports reassessing whether the earlier failure to follow spoken directions was deliberate.",
+    "Evaluate communication access before interpreting behavior. Document the method that proved effective."],
+  'tmas3-practice-16': [3, false,
+    "During a voluntary conversation, a person gives a nickname. That alone establishes falsely identifying oneself during a lawful detention.",
+    "Determine whether a qualifying detention or arrest occurred and whether a false identity was given for the prohibited purpose."],
+  'tmas3-practice-17': [1, false,
+    "A firearm is found in a shared car. Its presence by itself proves knowing possession by every occupant.",
+    "Assess knowledge and control for each person. Proximity can be relevant without resolving possession."],
+  'tmas3-practice-18': [4, true,
+    "A reliable witness describes a package but speculates about motive. The report should distinguish observation from inference.",
+    "Keep the account of what was observed separate from conclusions about purpose or affiliation."],
+  'tmas3-practice-19': [1, true,
+    "The warrant lists a full-size television. A coin envelope cannot be opened to locate that item under the warrant alone.",
+    "Scope depends on the specified objects and places in which they could reasonably be found."],
+  'tmas3-practice-20': [3, false,
+    "An evacuee does not respond to the loudspeaker. Intentional refusal is established without checking whether the instructions were accessible.",
+    "Check whether the person received and understood the message before drawing conclusions from silence."],
+  'tmas3-practice-21': [2, false,
+    "A mechanic unknowingly repaired a stolen bike for a normal fee. Providing that service proves intentional assistance in the theft.",
+    "An ordinary service does not establish knowledge of a criminal plan or intent to advance it."],
+  'tmas3-practice-22': [1, true,
+    "A caregiver reports an accidental fall. Conflicting injury accounts and delayed treatment remain relevant to assessing possible neglect.",
+    "Compare the care obligations, observed injuries and sequence of events. An explanation should be checked against independent facts."],
+  'tmas3-practice-23': [3, false,
+    "A witness voluntarily shows a single message. That act authorizes officers to review every account on the device.",
+    "The permission given limits a consent search. Establish authority for any further review."],
+  'tmas3-practice-24': [1, true,
+    "A person improves after receiving emergency care. That response alone cannot establish the exact substance or who supplied it.",
+    "Clinical observations guide care. Substance identification and source attribution require additional evidence."],
+  'tmas3-practice-25': [2, true,
+    "The sender uses a mutual friend to deliver pressure about testimony. The intermediary does not rule out a dissuasion offense.",
+    "Preserve the instructions, message and accounts of delivery. Consider intent and the proceeding involved."],
+  'tmas3-practice-26': [3, false,
+    "A bystander records officers from a safe, lawful location without interfering. Recording alone establishes obstruction.",
+    "Describe actual interference with lawful duties. Recording itself is not evidence of that interference."],
+  'tmas3-practice-27': [1, true,
+    "An adult roommate claims exclusive control of a locked cabinet. Officers should assess that claim before relying on the juvenile’s search term.",
+    "The specific terms and facts indicating control matter. A shared address does not establish access to every container."],
+  'tmas3-practice-28': [3, false,
+    "A caller invites officers into a living room. That permission by itself authorizes opening an exclusively controlled locked firearm case elsewhere.",
+    "Separate permission to enter from authority over a specific area or container. Assess any independent emergency separately."],
+  'tmas3-practice-29': [1, true,
+    "The placard cannot be read safely. The spill should still be treated as potentially hazardous while qualified help is requested.",
+    "The lack of identification increases uncertainty. It does not establish that an unknown release is harmless."],
+  'tmas3-practice-30': [4, false,
+    "A drone flight near a facility establishes hostile intent without additional evidence of purpose or conduct.",
+    "Record specific observations and assess context. Proximity alone cannot establish motive."],
+  'tmas3-practice-31': [4, true,
+    "A reliable witness retracts the only identification linking the driver to the weapon. Officers should reassess the grounds for custody.",
+    "Probable cause depends on the facts currently known, including material exculpatory information."],
+  'tmas3-practice-32': [3, false,
+    "A diagnosis appears in dispatch records. That diagnosis alone establishes the criteria for involuntary detention.",
+    "Document the facts supporting a statutory criterion and the connection to a qualifying condition. A label alone is insufficient."],
+  'tmas3-practice-33': [1, false,
+    "A witness reports the parties voluntarily entered a bedroom together. That establishes consent to all later sexual activity.",
+    "Assess voluntary agreement and capacity at the time of the specific conduct."],
+  'tmas3-practice-34': [1, true,
+    "A person initially takes goods without force but uses force to retain them during an immediate escape. Robbery remains a possible classification.",
+    "A taking can continue during escape before temporary safety. Evaluate the purpose and timing of the force."],
+  'tmas3-practice-35': [4, false,
+    "A worker was hired to repair a fence and did not know of the illegal operation. Presence at the barn establishes accomplice liability.",
+    "Determine knowledge, intent and the assistance actually provided. Mere presence does not prove participation."],
+  'tmas3-practice-36': [4, true,
+    "The vehicle contains property marked for a person outside the probation order. Officers should consider who controls it before relying on the search condition.",
+    "Verify the actual condition and facts supporting ownership or shared control. A search term is not universal permission."],
+  'tmas3-practice-37': [4, true,
+    "Witnesses disagree about the first threat. Both accounts and their sources should appear in the report.",
+    "A discrepancy can affect later evaluation. Distinguish statements from observations and note corroborating evidence."],
+  'tmas3-practice-38': [1, false,
+    "Dispatch receives a second inaccurate report from the same number. That fact alone establishes the identity and intent of the caller.",
+    "Corroborate authorship, content and knowledge. A displayed number does not resolve those issues."],
+  'tmas3-practice-39': [3, false,
+    "A registration inquiry itself authorizes a search through a locked phone for evidence of unrelated conduct.",
+    "Identify a valid search authority and its scope. Investigative interest alone is insufficient."],
+  'tmas3-practice-40': [1, true,
+    "A fire damages records during a pending case. The timing is relevant but does not by itself prove deliberate ignition.",
+    "Separate cause and origin findings from the investigation of motive."],
+  'tmas3-practice-41': [2, true,
+    "A family member reports that a rifle was removed earlier. Officers should consider this update along with what they can currently observe.",
+    "The assessment changes as information develops. Evaluate reliability and the current risk together."],
+  'tmas3-practice-42': [1, false,
+    "The vehicle is recovered nearby intact. That recovery disproves carjacking because the deprivation was temporary.",
+    "Carjacking can involve temporary deprivation. Evaluate the taking, immediate presence and use of force or fear."],
+  'tmas3-practice-43': [3, false,
+    "A relative pays the phone bill. Payment alone proves authority to consent to a search of the subscriber’s private cloud files.",
+    "Consider mutual use, access rights and the specific account. Financial responsibility does not establish shared control."],
+  'tmas3-practice-44': [2, true,
+    "A minor carrying suspected contraband reports being threatened into making deliveries. That disclosure calls for a separate safety assessment.",
+    "Possible exploitation can coexist with evidence of possession. Document the disclosure and follow juvenile protections."],
+  'tmas3-practice-45': [4, false,
+    "A protester criticizes an officer while complying with directions. The criticism alone establishes obstruction.",
+    "Separate protected speech from conduct that actually delays, resists or obstructs a lawful duty."],
+  'tmas3-practice-46': [3, true,
+    "A spouse knows where a gun safe is but cannot open it. That distinction matters to third-party consent.",
+    "Location knowledge does not establish shared use or control. Evaluate the actual authority and any independent legal basis."],
+  'tmas3-practice-47': [1, true,
+    "A storage employee offers to move an unexplained suspicious object. The officer may decline and request specialist assessment instead.",
+    "Prevent further exposure and avoid unnecessary handling while appropriate personnel assess the risk."],
+  'tmas3-practice-48': [2, false,
+    "An injured passenger nods during spoken instructions in a noisy environment. That alone confirms effective communication.",
+    "Verify understanding and offer an appropriate communication method. A nod can be ambiguous."],
+  'tmas3-practice-49': [2, true,
+    "A witness saves a message asking her to withdraw a truthful statement. A later decision to testify does not erase a possible attempt to dissuade her.",
+    "Evaluate the sender’s purpose and words at the time. An attempt need not succeed."],
+  'tmas3-practice-50': [3, false,
+    "The earlier pursuit alone authorizes the same degree of force after the driver stops and visibly surrenders.",
+    "Reassess resistance, threat and necessity at each stage. Prior flight is relevant context, not continuing authorization."],
+  'ld152016-focus-01': [1, true,
+    "The caller’s personal account and the visible injury are known before the stop. The officer can rely on both when assessing reasonable suspicion.",
+    "Identify which facts came from the witness and which the officer observed before restraining movement."],
+  'ld152016-focus-02': [1, false,
+    "A witness identifies someone else and the video excludes the person stopped. The original identification alone still justifies extending the detention.",
+    "Update the assessment when corroborating evidence falls away. Document an independent basis for any extension."],
+  'ld152016-focus-03': [2, true,
+    "A same-name return appears in the order file. Officers still need to connect the person present with the actual restrained party.",
+    "Confirm identity, notice and operative terms before relying on a violation."],
+  'ld152016-focus-04': [1, false,
+    "The witness identifies the suspect ten minutes later. That identification supplies any missing suspicion at the instant the stop began.",
+    "The justification at the start of a detention depends on information already available then."],
+  'ld152016-focus-05': [3, false,
+    "An arrest takes place outside a fence. An incident search therefore extends to the inside of a detached garage across the yard.",
+    "The search of an arrestee and the authority to enter a structure are distinct."],
+  'ld152016-focus-06': [1, true,
+    "A child gives a firsthand description of a recent injury. That account can contribute to reasonable suspicion before a medical report arrives.",
+    "Consider specificity, reliability, corroboration and the total circumstances known at the time."],
+  'ld152016-focus-07': [2, false,
+    "An estimate prepared the following day can be treated as information the officer possessed when deciding to arrest at the scene.",
+    "Distinguish facts supporting the initial decision from evidence learned afterward."],
+  'ld152016-focus-08': [1, true,
+    "The vehicle matches a collision report but the driver’s identity is disputed. Who was seen behind the wheel remains material.",
+    "Tie the conduct to a particular person. Vehicle ownership and driver identity can differ."],
+  'ld152016-focus-09': [3, true,
+    "An officer finds a phone during a lawful search of the arrestee. Viewing its message history requires an independent justification.",
+    "Possession of the device and authority over digital information are different issues."],
+  'ld152016-focus-10': [2, false,
+    "Dispatch withdraws the warrant before physical custody and confirms a mistaken identity. The withdrawn hit still supplies arrest authority.",
+    "A corrected hit cannot support further action by itself. Consider independent grounds."],
+  'ld152016-focus-11': [1, true,
+    "A witness points out the person involved but cannot recall the precise time. The account can still be weighed with physical observations.",
+    "Reliability depends on the entire account, basis of knowledge and corroboration."],
+  'ld152016-focus-12': [2, false,
+    "A package is recovered intact. Its return automatically eliminates probable cause to believe an earlier theft occurred.",
+    "Assess intent and movement at the time of the taking. Later recovery does not settle the initial conduct."],
+  'ld152016-focus-13': [2, true,
+    "Loss prevention reports force during the escape. The timing of that force matters when evaluating the reported offense.",
+    "Document whether force was used to retain property during a continuing taking and identify the person involved."],
+  'ld152016-focus-14': [2, false,
+    "One parent describes an earlier custody arrangement. The officer can treat those terms as current despite a verified superseding order.",
+    "Verify the operative order and the parties’ knowledge before relying on a claimed violation."],
+  'ld152016-focus-15': [1, false,
+    "Officers see cash exchanged for an unidentified object. Removing all other context, the exchange establishes a drug sale by itself.",
+    "Ordinary exchanges have innocent explanations. Record the observations that specifically indicate criminal conduct."],
+  'ld152016-focus-16': [2, true,
+    "A records return is for a different date of birth. Resolving the discrepancy matters before relying on the reported prohibition.",
+    "Connect the person to both the legal restriction and the relevant conduct."],
+  'ld152016-focus-17': [2, true,
+    "The supervising officer corrects the person’s identity before arrest. The on-scene officer must reassess the grounds for custody.",
+    "Document the correction and any remaining independent cause."],
+  'ld152016-focus-18': [1, false,
+    "Only the smell of lawfully possessed cannabis remains after the other facts are disproved. That smell alone establishes an unlawful drug offense.",
+    "Identify facts indicating illegal possession or another violation. California permits qualifying adult possession."],
+  'ld152016-focus-19': [2, false,
+    "The search term covers the probationer’s property. An unrelated guest’s clearly identified locked case falls within it solely because it is nearby.",
+    "Evaluate evidence of control over the item and the scope of the term."],
+  'ld152016-focus-20': [2, true,
+    "The consenting tenant expressly excludes a bedroom. The limitation remains effective even if the tenant otherwise has authority over the room.",
+    "The words actually used set the boundaries of voluntary permission."],
+  'ld152016-focus-21': [1, false,
+    "A phone is unlocked when recovered. This removes the need for authority to examine stored messages.",
+    "Device settings do not determine search authority."],
+  'ld152016-focus-22': [2, true,
+    "A cabinet is too small to conceal a person. A protective sweep for a dangerous occupant cannot justify opening it.",
+    "A sweep is narrowly directed to locating people who might pose a danger."],
+  'ld152016-focus-23': [2, true,
+    "A passenger owns a bag large enough to contain the drugs covered by vehicle-wide probable cause. Ownership alone does not exempt the bag.",
+    "The scope turns on the object sought and where it may reasonably be located."],
+  'ld152016-focus-24': [2, false,
+    "A soft folded receipt is clearly identified by touch. The weapons frisk permits removing it to inspect a printed address.",
+    "The protective purpose ends for an item known not to be a weapon absent separate lawful grounds."],
+  'ld152016-focus-25': [1, false,
+    "An investigator requests an inventory solely to look for evidence and disregards standardized procedures. Calling it an inventory resolves the issue.",
+    "A lawful impound and a genuine administrative inventory under established procedures matter."],
+  'ld152016-focus-26': [1, true,
+    "The officer can see an item from a lawful position but has no right to enter the next unit. Visibility alone does not authorize that entry.",
+    "Lawful observation and lawful access are separate requirements for seizure."],
+  'ld152016-focus-27': [2, false,
+    "After locating and protecting the child, officers may continue the emergency search by opening a diary to identify the aggressor.",
+    "A search for evidence beyond the emergency’s scope requires other authority."],
+  'ld152016-focus-28': [2, true,
+    "The warrant lists a large compressor and no small property. A jewelry box cannot conceal the listed object.",
+    "Read the warrant’s description before deciding which containers may be opened."],
+  'ld152016-focus-29': [2, false,
+    "Sharing a bedroom conclusively establishes shared control over every locked container owned by a roommate.",
+    "Examine the actual access and control facts for the container in question."],
+  'ld152016-focus-30': [1, true,
+    "A disclaimer followed by an assertion of privacy warrants a closer look at whether the bag was truly abandoned.",
+    "Evaluate statements and conduct together. Consider independent search authority separately."],
+  'ld152016-focus-31': [2, true,
+    "Probable cause covers the whole vehicle and the target item would fit in a closed can. The closed lid alone does not put it outside the search.",
+    "The lawful object and reach of the vehicle search determine container scope."],
+  'ld152016-focus-32': [2, false,
+    "A secured arrestee cannot access a separate bag across the room. Its earlier proximity alone makes it searchable incident to arrest.",
+    "Identify an actual legal basis for the separate container, including reach at the pertinent time and any other exception."],
+  'ld152016-focus-33': [1, false,
+    "A person sets a purse down to tie a shoe and keeps a hand on the strap. That act by itself establishes abandonment.",
+    "Assess objective evidence of relinquishment, including continued physical control."],
+  'ld152016-focus-34': [1, true,
+    "Officers may seek a warrant describing particular data even when they already lawfully hold the phone.",
+    "Custody of hardware is distinct from permission to inspect digital contents."],
+  'ld152016-focus-35': [2, true,
+    "A subject steps back from the edge and sets down the knife. The available time and threat picture should be reassessed.",
+    "Danger can change in seconds. Evaluate present conduct and the consequences of intervention."],
+  'ld152016-focus-36': [1, false,
+    "A driver is suspected of DUI. That suspicion alone establishes the need for the same physical response as active resistance.",
+    "The suspected offense does not resolve the immediate threat, resistance or feasible alternatives."],
+  'ld152016-focus-37': [2, true,
+    "The subject abandons the bat and shows empty hands. That change is relevant even if the earlier advance was dangerous.",
+    "A prior threat informs the assessment without fixing the necessary response at a later moment."],
+  'ld152016-focus-38': [4, false,
+    "The report describes the animal’s behavior. That alone explains any separate force used against its owner.",
+    "Articulate the conduct and risk associated with each distinct decision."],
+  'ld152016-focus-39': [2, false,
+    "An earlier assault establishes a continuing imminent threat for the entire pursuit regardless of later circumstances.",
+    "Assess the changing danger and applicable legal criteria. Flight and past conduct are only part of the assessment."],
+  'ld152016-focus-40': [4, true,
+    "Video shows a bystander entering the area between decisions. The report should distinguish when that became apparent to the officer.",
+    "Explain the officer’s perspective, timing and risks to others at each decision point."],
+  'ld152016-focus-41': [2, true,
+    "A later discovery that the person was unarmed does not by itself determine whether the original assessment was reasonable.",
+    "Reconstruct what could reasonably be perceived at the time, including contrary indicators."],
+  'ld152016-focus-42': [2, false,
+    "The subject drops the shard and complies. The initial presence of the weapon justifies completing the planned force regardless of the change.",
+    "Evaluate necessity at the time of use. A planned response may no longer be justified."],
+  'ld152016-focus-43': [2, true,
+    "The vehicle stops and pressure on the officer is relieved. Those changes affect the necessity assessment.",
+    "Evaluate the current ability to cause harm and any remaining danger."],
+  'ld152016-focus-44': [3, false,
+    "A restrained person stops kicking and becomes unresponsive. The quiet alone establishes that no further care is needed.",
+    "A sudden change in responsiveness calls for prompt assessment and appropriate medical assistance."],
+  'ld152016-focus-45': [1, true,
+    "Bystanders move away and the subject stops advancing. The team may have additional time to communicate.",
+    "Reassess urgency, distance and available alternatives as conditions change."],
+  'ld152016-focus-46': [3, false,
+    "An officer can safely intervene in clearly excessive force. A later written report alone fulfills the immediate intervention duty.",
+    "When intervention is required and feasible, reporting afterward does not replace action to stop the harm."],
+  'ld152016-focus-47': [3, true,
+    "A restrained person can speak but reports difficulty breathing. The complaint still requires prompt attention.",
+    "Speech does not rule out medical distress. Reassess the restraint and obtain appropriate care."],
+  'ld152016-focus-48': [4, false,
+    "The report establishes that several demonstrators committed offenses. That fact alone explains force against an individual who was not involved.",
+    "Describe the specific conduct, lawful objective and risks to uninvolved people."],
+  'ld152016-focus-49': [2, true,
+    "The availability of a less-lethal option does not settle whether force is needed at the doorway.",
+    "Assess necessity first, then weigh foreseeable injury, surroundings and feasible alternatives."],
+  'ld152016-focus-50': [3, true,
+    "After the weapon is secured, the person reports a head injury. Post-force duties continue even though the immediate threat ended.",
+    "Reassess, obtain appropriate care and document the response and any changes in condition."],
 }
 
-type ScenarioLike<TQuestion extends QuestionLike = QuestionLike> = {
-  id: string
-  ldNumbers: string[]
-  questions: TQuestion[]
-}
-
-type Candidate<TQuestion extends QuestionLike> = {
-  question: TQuestion
-  selectedChoice: string
-  correctChoice: string
-  prompt: string
-  explanation: string
-  score: number
-  correctIndex: number
-}
-
-type StatementTemplate = {
-  statement: string
-  qualityBoost: number
-}
-
-const penaltyPatterns = [/^only\b/i, /\balways\b/i, /\bnever\b/i, /\bpurely\b/i, /\bnothing\b/i]
-const promptPenaltyPatterns = [/at what level/i, /which section number/i, /what code section/i]
-const stopWords = new Set([
-  'a',
-  'an',
-  'and',
-  'are',
-  'as',
-  'at',
-  'be',
-  'because',
-  'by',
-  'for',
-  'from',
-  'in',
-  'into',
-  'is',
-  'it',
-  'of',
-  'on',
-  'or',
-  'that',
-  'the',
-  'their',
-  'this',
-  'to',
-  'under',
-  'while',
-  'with',
-])
-
-function normalizeChoiceText(choice: string) {
-  const trimmed = choice.trim().replace(/\s+/g, ' ')
-  if (!trimmed) return ''
-  const withPunctuation = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
-  return withPunctuation.charAt(0).toUpperCase() + withPunctuation.slice(1)
-}
-
-function tokenize(text: string) {
-  return text
-    .toLowerCase()
-    .match(/[a-z0-9]+/g)
-    ?.filter((token) => !stopWords.has(token)) ?? []
-}
-
-function calculateOverlapScore(left: string, right: string) {
-  const leftTokens = tokenize(left)
-  const rightTokens = new Set(tokenize(right))
-  if (leftTokens.length === 0 || rightTokens.size === 0) return 0
-  const matches = leftTokens.reduce((total, token) => total + (rightTokens.has(token) ? 1 : 0), 0)
-  return matches / Math.max(leftTokens.length, rightTokens.size)
-}
-
-function hasPromptPenalty(prompt: string) {
-  return promptPenaltyPatterns.some((pattern) => pattern.test(prompt))
-}
-
-function formatChoiceReference(choice: string) {
-  return choice.trim().replace(/[.?!]+$/, '')
-}
-
-function quoteChoice(choice: string) {
-  return `“${formatChoiceReference(choice)}”`
-}
-
-function buildStatementTemplate(question: QuestionLike, choice: string): StatementTemplate {
-  const prompt = question.prompt.trim()
-  const quotedChoice = quoteChoice(choice)
-
-  const templates: Array<{ pattern: RegExp; qualityBoost: number; build: () => string }> = [
-    {
-      pattern: /(which|what) (fact|facts|fact set|combination of facts).*(best|most strongly|most directly) support/i,
-      qualityBoost: 36,
-      build: () => `${quotedChoice} is the fact pattern that best supports the tested issue here`,
-    },
-    {
-      pattern: /what mental state/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the mental state officers must be able to articulate here`,
-    },
-    {
-      pattern: /(which|what) role best fits|classification best fits/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the role or liability theory that best fits this conduct`,
-    },
-    {
-      pattern: /primarily civil/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the primarily civil issue in this scenario`,
-    },
-    {
-      pattern: /(what|which).*(additional|separate).*(issue|offense|concern|theory|crime|classification)|most directly raises what additional|most relevant to what additional/i,
-      qualityBoost: 35,
-      build: () => `${quotedChoice} is the additional issue officers should evaluate here`,
-    },
-    {
-      pattern: /(which|what).*(property crime|offense category|classification)|most directly supports which offense|most directly supports what offense|what offense should officers evaluate/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the strongest tested conclusion under these facts`,
-    },
-    {
-      pattern: /what is the strongest arrest authority/i,
-      qualityBoost: 35,
-      build: () => `${quotedChoice} is the strongest arrest authority here`,
-    },
-    {
-      pattern: /what is the strongest search authority|what search authority most directly follows/i,
-      qualityBoost: 35,
-      build: () => `${quotedChoice} is the strongest search authority here`,
-    },
-    {
-      pattern: /what is the proper scope limitation|what is the proper scope of the officers’ actions|under that authority, what is the proper scope limitation/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the correct scope limitation here`,
-    },
-    {
-      pattern: /which follow-up step would count as/i,
-      qualityBoost: 33,
-      build: () => `${quotedChoice} is the step that fits that definition`,
-    },
-    {
-      pattern: /which next step best keeps the investigation lawful/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the next step that best keeps the investigation lawful`,
-    },
-    {
-      pattern: /which fact matters most in showing/i,
-      qualityBoost: 33,
-      build: () => `${quotedChoice} is the fact that matters most on that issue`,
-    },
-    {
-      pattern: /what immediate duty remains/i,
-      qualityBoost: 33,
-      build: () => `${quotedChoice} is the immediate duty that still remains`,
-    },
-    {
-      pattern: /which option is most defensible under ld 20|which response best reflects ld 20 force principles/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the most defensible force option under these facts`,
-    },
-    {
-      pattern: /what is the best legal classification of the officer contact/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the best legal classification of the contact`,
-    },
-    {
-      pattern: /what should officers do next|what should happen first|what is the best immediate investigative step|what is the best first-response approach|what response is most consistent|which tactic best reflects|which tactic best fits|which officer conduct best reflects|which action best preserves/i,
-      qualityBoost: 33,
-      build: () => `${quotedChoice} is the response that best fits the tested rule here`,
-    },
-    {
-      pattern: /what rule applies|what is the correct rule|what is the best legal rule|what is the best rule|which statement is most accurate|what force principle is most accurate|what is the best legal conclusion|what is the strongest legal basis|what is the strongest legal significance|what is the strongest search-and-seizure significance/i,
-      qualityBoost: 33,
-      build: () => `${quotedChoice} is the strongest legal conclusion under these facts`,
-    },
-    {
-      pattern: /which report detail is most important|which detail is most important|which documentation choice best|which documentation step best|what should officers carefully document|what should officers document|which facts are most important to articulate|which set of evidence best preserves|which evidence package best supports/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the point officers should document or preserve`,
-    },
-    {
-      pattern: /why are .* important|why is .* important|what is the best reason/i,
-      qualityBoost: 31,
-      build: () => `${quotedChoice} is the best explanation for why that fact matters`,
-    },
-    {
-      pattern: /what is the legal effect of/i,
-      qualityBoost: 31,
-      build: () => `${quotedChoice} is the legal effect of those facts`,
-    },
-    {
-      pattern: /when would miranda become required|what is the key legal requirement|what must occur before custodial interrogation/i,
-      qualityBoost: 34,
-      build: () => `${quotedChoice} is the legal requirement before officers proceed`,
-    },
-    {
-      pattern: /what lawful option is most relevant|what is the officer’s correct role|how should officers treat .*statement/i,
-      qualityBoost: 30,
-      build: () => `${quotedChoice} is the most defensible legal approach here`,
-    },
-    {
-      pattern: /best described as what|encounter at minimum|elevated the contact into a detention/i,
-      qualityBoost: 30,
-      build: () => `${quotedChoice} best describes the contact at that point`,
-    },
-    {
-      pattern: /what legal standard is required|what standard/i,
-      qualityBoost: 29,
-      build: () => `${quotedChoice} is the governing legal standard here`,
-    },
-    {
-      pattern: /what level/i,
-      qualityBoost: 28,
-      build: () => `${quotedChoice} is the tested classification level here`,
-    },
-    {
-      pattern: /how should officers classify|how should officers evaluate|how should officers respond|how should officers handle/i,
-      qualityBoost: 29,
-      build: () => `${quotedChoice} is the best officer conclusion here`,
-    },
-  ]
-
-  const matchedTemplate = templates.find((template) => template.pattern.test(prompt))
-  if (matchedTemplate) {
-    return {
-      statement: matchedTemplate.build(),
-      qualityBoost: matchedTemplate.qualityBoost,
-    }
-  }
-
-  return {
-    statement: `${quotedChoice} is the strongest tested conclusion here`,
-    qualityBoost: 12,
-  }
-}
-
-function buildTrueFalsePrompt(question: QuestionLike, choice: string) {
-  const template = buildStatementTemplate(question, choice)
-  return {
-    prompt: `True or False: ${template.statement}.`,
-    statement: template.statement,
-    qualityBoost: template.qualityBoost,
-  }
-}
-
-function buildTrueCandidate<TQuestion extends QuestionLike>(question: TQuestion): Candidate<TQuestion> | null {
-  const correctChoice = question.choices[question.correctIndex]
-  const normalizedChoice = normalizeChoiceText(correctChoice)
-  if (!normalizedChoice) return null
-
-  const promptPenalty = hasPromptPenalty(question.prompt) ? 20 : 0
-  const promptData = buildTrueFalsePrompt(question, correctChoice)
-  const score = normalizedChoice.length + promptData.qualityBoost - promptPenalty
-  if (score <= 0) return null
-
-  return {
-    question,
-    selectedChoice: correctChoice,
-    correctChoice,
-    prompt: promptData.prompt,
-    explanation: `True. ${promptData.statement}. ${question.explanation}`,
-    score,
-    correctIndex: 0,
-  }
-}
-
-function buildFalseCandidate<TQuestion extends QuestionLike>(question: TQuestion): Candidate<TQuestion> | null {
-  const correctChoice = question.choices[question.correctIndex]
-  const bestWrongChoice = question.choices
-    .map((choice, index) => ({ choice, index }))
-    .filter((entry) => entry.index !== question.correctIndex)
-    .map((entry) => {
-      const normalizedChoice = normalizeChoiceText(entry.choice)
-      const overlapScore = calculateOverlapScore(correctChoice, entry.choice)
-      const penalty = penaltyPatterns.reduce((total, pattern) => total + (pattern.test(entry.choice) ? 14 : 0), 0)
-      return {
-        choice: normalizedChoice,
-        rawChoice: entry.choice,
-        score: overlapScore * 100 + normalizedChoice.length * 0.18 - penalty,
-      }
-    })
-    .sort((left, right) => right.score - left.score)[0]
-
-  if (!bestWrongChoice || !bestWrongChoice.choice) return null
-
-  const promptData = buildTrueFalsePrompt(question, bestWrongChoice.rawChoice)
-
-  return {
-    question,
-    selectedChoice: bestWrongChoice.choice,
-    correctChoice,
-    prompt: promptData.prompt,
-    explanation: `False. ${promptData.statement}. That answer sounds plausible, but it is not the strongest conclusion under these facts. The better answer is ${quoteChoice(correctChoice)}. ${question.explanation}`,
-    score: bestWrongChoice.score + promptData.qualityBoost,
-    correctIndex: 1,
-  }
-}
-
-function selectCandidate<TQuestion extends QuestionLike>(
-  candidates: Candidate<TQuestion>[],
-  usedQuestionIds: Set<string>,
-) {
-  return candidates.find((candidate) => !usedQuestionIds.has(candidate.question.id)) ?? candidates[0] ?? null
-}
-
-export function appendTrueFalseFollowUps<TScenario extends ScenarioLike>(scenarios: TScenario[]): TScenario[] {
-  return scenarios.map((scenario) => {
-    const trueCandidates = scenario.questions
-      .map((question) => buildTrueCandidate(question))
-      .filter((candidate): candidate is Candidate<TScenario['questions'][number]> => candidate !== null)
-      .sort((left, right) => right.score - left.score)
-    const falseCandidates = scenario.questions
-      .map((question) => buildFalseCandidate(question))
-      .filter((candidate): candidate is Candidate<TScenario['questions'][number]> => candidate !== null)
-      .sort((left, right) => right.score - left.score)
-
-    const usedQuestionIds = new Set<string>()
-    const extras: TScenario['questions'] = [] as unknown as TScenario['questions']
-    const targetCount = scenario.ldNumbers.length > 1 ? 3 : 2
-
-    const primaryTrueCandidate = selectCandidate(trueCandidates, usedQuestionIds)
-    if (primaryTrueCandidate) {
-      usedQuestionIds.add(primaryTrueCandidate.question.id)
-      extras.push({
-        id: `${scenario.id}-tf-1`,
-        ldNumber: primaryTrueCandidate.question.ldNumber,
-        ttsRefs: primaryTrueCandidate.question.ttsRefs ?? [],
-        objective: `${primaryTrueCandidate.question.objective} • True / False`,
-        prompt: primaryTrueCandidate.prompt,
-        choices: ['True', 'False'],
-        correctIndex: primaryTrueCandidate.correctIndex,
-        explanation: primaryTrueCandidate.explanation,
-        format: 'true_false',
-      } as TScenario['questions'][number])
-    }
-
-    const primaryFalseCandidate = selectCandidate(falseCandidates, usedQuestionIds)
-    if (primaryFalseCandidate) {
-      usedQuestionIds.add(primaryFalseCandidate.question.id)
-      extras.push({
-        id: `${scenario.id}-tf-2`,
-        ldNumber: primaryFalseCandidate.question.ldNumber,
-        ttsRefs: primaryFalseCandidate.question.ttsRefs ?? [],
-        objective: `${primaryFalseCandidate.question.objective} • True / False`,
-        prompt: primaryFalseCandidate.prompt,
-        choices: ['True', 'False'],
-        correctIndex: primaryFalseCandidate.correctIndex,
-        explanation: primaryFalseCandidate.explanation,
-        format: 'true_false',
-      } as TScenario['questions'][number])
-    }
-
-    if (targetCount === 3) {
-      const remainingCandidates = [...trueCandidates, ...falseCandidates]
-        .filter((candidate) => !usedQuestionIds.has(candidate.question.id))
-        .sort((left, right) => right.score - left.score)
-      const tertiaryCandidate = remainingCandidates[0] ?? null
-
-      if (tertiaryCandidate) {
-        extras.push({
-          id: `${scenario.id}-tf-3`,
-          ldNumber: tertiaryCandidate.question.ldNumber,
-          ttsRefs: tertiaryCandidate.question.ttsRefs ?? [],
-          objective: `${tertiaryCandidate.question.objective} • True / False`,
-          prompt: tertiaryCandidate.prompt,
-          choices: ['True', 'False'],
-          correctIndex: tertiaryCandidate.correctIndex,
-          explanation: tertiaryCandidate.explanation,
-          format: 'true_false',
-        } as TScenario['questions'][number])
-      }
-    }
-
+export function appendTrueFalseFollowUps(scenarios: PracticeTestScenario[]): PracticeTestScenario[] {
+  return scenarios.map(scenario => {
+    const variation = variations[scenario.id]
+    if (!variation) return scenario
+    const [position, correct, prompt, explanation] = variation
+    const related = scenario.questions[position - 1]
     return {
       ...scenario,
-      questions: [...scenario.questions, ...extras],
+      questions: [...scenario.questions, {
+        id: scenario.id + '-tf-1',
+        ldNumber: related.ldNumber,
+        ttsRefs: related.ttsRefs,
+        objective: related.objective,
+        format: 'true_false',
+        prompt,
+        choices: ['True', 'False'],
+        correctIndex: correct ? 0 : 1,
+        explanation,
+      }],
     }
   })
 }

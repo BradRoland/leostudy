@@ -3,1597 +3,1603 @@
     "id": "scenario-guide-011",
     "category": "scenario",
     "title": "Scenario 11",
-    "scenario": "A shop owner calls the police after a man shoplifted merchandise and fled. An hour later, Officer Gibson spots a man matching the suspect’s description. The shop owner identifies him, and wants him arrested. The theft is a misdemeanor and Officer Reed did not witness it occur. What can Officer Reed legally do?",
+    "scenario": "A shopkeeper personally sees a misdemeanor theft, immediately follows the customer outside and announces a private arrest. The customer submits. Reed arrives and independently confirms the account on video. What can Reed do?",
     "questions": [
-      "Reed cannot make a warrantless arrest for a misdemeanor not committed in his presence; he should advise the shop owner to seek a warrant.",
-      "Reed can make an arrest as long as it’s within a reasonable time after the crime.",
-      "Reed can detain the suspect until a warrant is obtained.",
-      "Reed can accept a private person’s arrest from the shop owner, then take the suspect into custody."
+      "Treat the recording as a theft committed in Reed's presence.",
+      "Require a warrant before accepting custody from the shopkeeper.",
+      "Book the customer because the shopkeeper controls release decisions.",
+      "Receive the private arrestee and assess the proper disposition."
     ],
-    "expectedAnswer": "Reed can accept a private person’s arrest from the shop owner, then take the suspect into custody.",
+    "expectedAnswer": "Receive the private arrestee and assess the proper disposition.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "For misdemeanors not committed in the officer’s presence, the officer generally cannot arrest on their own authority. However, the victim (shop owner) can initiate a private person’s arrest. The officer can then accept custody of the suspect on that citizen’s arrest and proceed with booking. (Option A is the general rule, but it misses the private person’s arrest remedy in this scenario.)"
+    "explanation": "The witness made a prompt arrest for an offense committed in the witness's presence. Under Penal Code §§837 and 847, transfer to Reed does not give the shopkeeper control over booking."
   },
   {
     "id": "scenario-guide-099",
     "category": "scenario",
     "title": "Scenario 99",
-    "scenario": "True or False: If a person commits a misdemeanor in an officer’s presence, the officer can arrest them then and there without a warrant.",
+    "scenario": "An officer personally observes an adult deliberately strike a passerby. A witness also records the misdemeanor battery. Which fact supports an immediate warrantless arrest under the ordinary presence rule?",
     "questions": [
-      "True",
-      "False"
+      "The officer personally perceived conduct establishing probable cause.",
+      "The witness obtained video that the officer can review after arrest."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The officer personally perceived conduct establishing probable cause.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Misdemeanors committed in the presence of a peace officer can be the basis for an immediate warrantless arrest (Penal Code §836). The officer directly observed the crime, which satisfies the requirement for warrantless misdemeanor arrests. (If the misdemeanor is not in the officer’s presence, an arrest warrant or a private person’s arrest is generally required, absent statutory exceptions.)"
+    "explanation": "Penal Code §836 permits an arrest on probable cause for an offense committed in the officer's presence. A recording is useful corroboration but unnecessary here."
   },
   {
     "id": "scenario-guide-096",
     "category": "scenario",
     "title": "Scenario 96",
-    "scenario": "True or False: The exclusionary rule is meant to deter police misconduct by excluding illegally obtained evidence, even if that means a guilty person might go free.",
+    "scenario": "An officer deliberately searches without lawful authority and finds compelling evidence. Why might a court suppress it even if the evidence is reliable?",
     "questions": [
-      "True",
-      "False"
+      "Exclusion can deter future unconstitutional police conduct.",
+      "Suppression serves primarily to compensate the owner for property damage."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Exclusion can deter future unconstitutional police conduct.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The exclusionary rule’s primary purpose is to deter law enforcement from violating constitutional rights. It does so by removing the incentive to conduct illegal searches or seizures, since any evidence obtained unlawfully can be thrown out in court. This can sometimes result in a person escaping conviction due to lack of admissible evidence, but the rule is considered necessary to uphold constitutional protections."
+    "explanation": "The exclusionary rule is a judicial remedy aimed principally at deterrence. Reliability and the availability of a remedy are distinct questions."
   },
   {
     "id": "scenario-guide-097",
     "category": "scenario",
     "title": "Scenario 97",
-    "scenario": "True or False: An officer can lawfully seize evidence that is in plain view as long as the officer is in a place they have a right to be and it’s immediately apparent the item is contraband or evidence of a crime.",
+    "scenario": "From the sidewalk an officer recognizes a uniquely marked stolen painting through a locked home's window. No emergency, consent or warrant exists. What is missing for an immediate seizure?",
     "questions": [
-      "True",
-      "False"
+      "Lawful access to the painting inside the home.",
+      "Probable cause to identify the painting despite its unique markings."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Lawful access to the painting inside the home.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The plain view doctrine allows officers to seize evidence without a warrant if three conditions are met: the officer is lawfully present in the location, the item is in plain sight, and the officer immediately recognizes the item as contraband or evidence. Under those circumstances, picking up the item does not violate the Fourth Amendment because no additional search occurs."
+    "explanation": "A lawful vantage point supports the observation, but seeing evidence through glass does not authorize crossing the threshold to retrieve it."
   },
   {
     "id": "scenario-guide-098",
     "category": "scenario",
     "title": "Scenario 98",
-    "scenario": "True or False: A peace officer in California cannot make an arrest for an infraction (like a traffic infraction) because infractions are not punishable by jail time.",
+    "scenario": "An adult cited for an ordinary infraction produces satisfactory identification and signs the promise to appear. No separate custody ground exists. What is the normal result?",
     "questions": [
-      "True",
-      "False"
+      "Citation and release rather than transport for booking.",
+      "Custodial booking because identification confirms the offender's identity."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Citation and release rather than transport for booking.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "In general, infractions (such as most minor traffic violations) are not arrestable offenses – they are handled by citation (ticket) since the only punishment is a fine. There are limited exceptions (e.g., if a person refuses to sign a promise to appear or there’s no satisfactory identification, an officer might arrest to ensure appearance in court), but typically infractions do not result in physical arrest."
+    "explanation": "Penal Code §853.5 generally calls for citation and release. Unsatisfactory identification or refusal to sign can change the disposition despite the absence of jail as punishment."
   },
   {
     "id": "scenario-guide-002",
     "category": "scenario",
     "title": "Scenario 2",
-    "scenario": "Two officers approach a man standing on a sidewalk in a high-crime area late at night. They identify themselves and ask if they can speak with him. The man says, \"No, thanks,\" and starts to walk away. One officer then steps in front of the man and orders him to sit on the curb. At that moment, this encounter has escalated into:",
+    "scenario": "A pedestrian declines to speak and walks away. An officer blocks the path, orders the pedestrian onto the curb and the pedestrian sits. No crime has been reported. What happened when the pedestrian complied?",
     "questions": [
-      "A consensual encounter, because the man is free to leave if he chooses.",
-      "A detention, because the officer’s actions would make a reasonable person feel they are not free to leave.",
-      "An arrest, because any command to stay put is equivalent to an arrest.",
-      "No police encounter at all, since the man was free to walk away initially."
+      "The encounter stayed consensual because the officer used no force.",
+      "A detention began, even if the officer lacked grounds for it.",
+      "An arrest began because the officer specified where to sit.",
+      "A detention would begin only after a request for identification."
     ],
-    "expectedAnswer": "A detention, because the officer’s actions would make a reasonable person feel they are not free to leave.",
+    "expectedAnswer": "A detention began, even if the officer lacked grounds for it.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "By blocking the man’s path and ordering him to remain, the officer turned a voluntary contact into a detention. A reasonable person in that situation would not feel free to leave, which is the hallmark of a detention (requiring reasonable suspicion)."
+    "explanation": "Submission to the command made this a seizure. Whether reasonable suspicion justified it is a separate question from whether it occurred."
   },
   {
     "id": "scenario-guide-003",
     "category": "scenario",
     "title": "Scenario 3",
-    "scenario": "Officer Green initiates a casual conversation with a man in a park (consensual encounter). Without any indication of criminal activity, Green grabs the man’s arm and says, \"You fit the description of a thief, you’re not going anywhere.\" Green finds stolen property in the man’s backpack during this unlawful detention. What is the likely consequence of this action?",
+    "scenario": "Green stops a park visitor solely for declining an interview. During the unlawful detention, Green obtains permission to check a bag and finds stolen tools. Nothing intervenes. What issue should the report flag?",
     "questions": [
-      "The stolen property will be admissible in court because it was evidence of a crime.",
-      "The detention will be deemed a consensual encounter since no formal arrest was made.",
-      "The stolen property may be suppressed (excluded) as evidence, because it was found as a result of an unlawful detention.",
-      "There are no consequences since the man actually had stolen property."
+      "A voluntary yes necessarily breaks the connection to the stop.",
+      "The recovered tools supply grounds for the earlier detention.",
+      "The permission may still be a product of the illegal stop.",
+      "The owner of the tools must challenge the search for the visitor."
     ],
-    "expectedAnswer": "The stolen property may be suppressed (excluded) as evidence, because it was found as a result of an unlawful detention.",
+    "expectedAnswer": "The permission may still be a product of the illegal stop.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Because the officer lacked reasonable suspicion and turned a consensual encounter into an unlawful detention, any evidence obtained (the stolen property) can be excluded under the exclusionary rule due to the constitutional violation."
+    "explanation": "Consent can be voluntary yet closely linked to a prior violation. The short interval and lack of intervening events support suppression."
   },
   {
     "id": "scenario-guide-004",
     "category": "scenario",
     "title": "Scenario 4",
-    "scenario": "Late at night, Officer Kim observes a person walking back and forth in front of a closed warehouse, peering into windows. The area has had recent burglaries. Officer Kim stops and questions the individual. Which is true regarding this stop?",
+    "scenario": "After closing, Kim sees a person test three shop doors, inspect each lock with a flashlight and stop when cars pass. No glass is broken. What does Kim have on these facts?",
     "questions": [
-      "The stop is lawful because Officer Kim has reasonable suspicion based on the person’s behavior and the context.",
-      "The stop is unlawful because looking into windows is not a crime.",
-      "The stop is an arrest requiring probable cause, which Officer Kim does not have.",
-      "The stop is a consensual encounter since the officer did not see a crime occur."
+      "Reasonable suspicion to investigate a possible attempted break-in.",
+      "Probable cause to arrest for completed commercial burglary.",
+      "Grounds to search pockets for burglary tools before questioning.",
+      "Only grounds to ask questions until property damage is confirmed."
     ],
-    "expectedAnswer": "The stop is lawful because Officer Kim has reasonable suspicion based on the person’s behavior and the context.",
+    "expectedAnswer": "Reasonable suspicion to investigate a possible attempted break-in.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Given the suspicious conduct (prowling by a closed business at night in a burglary-prone area), the officer has reasonable suspicion that the person might be casing for a burglary. This justifies a temporary detention for investigation."
+    "explanation": "The repeated tests, timing and response to passing cars support a particular suspicion. They do not establish entry or authorize an evidence search."
   },
   {
     "id": "scenario-guide-005",
     "category": "scenario",
     "title": "Scenario 5",
-    "scenario": "Officer Singh lawfully detains a suspect on reasonable suspicion of carrying illegal drugs. The suspect is cooperative and shows no signs of being armed. Nevertheless, Singh conducts a pat-down search and finds a small bag of cocaine in the suspect’s pocket. Was this pat search lawful, and what is the outcome for the evidence?",
+    "scenario": "Singh lawfully detains a suspected bicycle thief. The person is calm, hands visible, with no weapon report or other danger cues. Singh pats the jacket for a small lock pick. Which fact defeats the frisk rationale?",
     "questions": [
-      "Yes, the frisk was lawful, and the cocaine is admissible since all evidence found during a detention is valid.",
-      "Yes, the frisk was lawful because drug suspects are presumed dangerous, so the cocaine is admissible.",
-      "No, the frisk was not justified without specific facts suggesting the suspect was armed; the cocaine may be suppressed as the fruit of an unlawful search.",
-      "No, the frisk was unlawful because pat-downs are only allowed after an arrest, not during a detention."
+      "A patdown must follow an express refusal to answer questions.",
+      "A bicycle theft must be a felony before a frisk is available.",
+      "The facts support a stop but show no armed danger.",
+      "A frisk requires probable cause that the person committed the theft."
     ],
-    "expectedAnswer": "No, the frisk was not justified without specific facts suggesting the suspect was armed; the cocaine may be suppressed as the fruit of an unlawful search.",
+    "expectedAnswer": "The facts support a stop but show no armed danger.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "An officer may only conduct a cursory pat search during a detention if there are specific articulable facts that the person might be armed and dangerous. Here there was no indication of weapons or danger. Conducting the frisk without that justification was unlawful, so the cocaine found would likely be inadmissible."
+    "explanation": "A lawful stop and a lawful weapons frisk require distinct grounds. Looking for evidence of theft does not supply a safety justification."
   },
   {
     "id": "scenario-guide-006",
     "category": "scenario",
     "title": "Scenario 6",
-    "scenario": "True or False: Using handcuffs on a person during a detention automatically means the person has been arrested.",
+    "scenario": "A robbery witness reports a handgun. Officers briefly cuff a matching person while checking for weapons and promptly release the restraints once the risk clears. How should the use of cuffs be assessed?",
     "questions": [
-      "True",
-      "False"
+      "Closing the cuffs establishes an arrest regardless of the danger.",
+      "The specific danger and duration may justify cuffs during a detention."
     ],
-    "expectedAnswer": "False",
+    "expectedAnswer": "The specific danger and duration may justify cuffs during a detention.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Handcuffing a detained person does not automatically turn a detention into an arrest, as long as the use of restraints is reasonably necessary (for officer safety or to prevent flight). It remains a detention if it’s brief and justified by the circumstances."
+    "explanation": "Temporary restraints must be justified by the circumstances. A brief, proportionate safety measure can be consistent with a detention."
   },
   {
     "id": "scenario-guide-007",
     "category": "scenario",
     "title": "Scenario 7",
-    "scenario": "Officer Davis responds to a 911 call about a robbery. A witness on scene provides a description of the suspect and points down the street, saying, \"He ran that way.\" Officer Davis sees a man matching the description running. Davis detains the man, and the witness positively identifies him as the robber. At that point, Officer Davis arrests the man. Which statement is correct?",
+    "scenario": "Davis stops someone near a robbery scene based on a clothing description. The cashier, who knows the robber by name, independently identifies the detainee and describes the taking at knifepoint. What changes?",
     "questions": [
-      "The arrest is lawful because Officer Davis now has probable cause based on the witness’s identification.",
-      "The arrest is unlawful because the officer did not personally see the robbery happen.",
-      "The arrest is premature; Davis needed a warrant to arrest the suspect later.",
-      "The arrest is actually just a detention since the officer arrived after the crime."
+      "The combined information supports a public felony arrest.",
+      "The identification supports only a frisk until the knife is found.",
+      "Davis needs an arrest warrant because the robbery is over.",
+      "A private arrest is required because the cashier is the eyewitness."
     ],
-    "expectedAnswer": "The arrest is lawful because Officer Davis now has probable cause based on the witness’s identification.",
+    "expectedAnswer": "The combined information supports a public felony arrest.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The combination of the witness’s detailed description and positive identification of the suspect gave Officer Davis probable cause to believe this man committed the robbery, making the arrest lawful. Officers do not need to witness a felony personally if they have reliable information providing probable cause."
+    "explanation": "A reliable firsthand account can establish probable cause for a felony. Davis need not personally see the crime or recover the weapon first."
   },
   {
     "id": "scenario-guide-008",
     "category": "scenario",
     "title": "Scenario 8",
-    "scenario": "Which of the following is NOT required as part of a lawful arrest?",
+    "scenario": "An officer with lawful grounds identifies herself, announces the arrest and states the reason. The suspect submits and remains beside her. Which additional step is unnecessary to complete the arrest?",
     "questions": [
-      "The arresting officer must have the intention to take the person into custody.",
-      "The person being arrested must be informed of the cause of the arrest.",
-      "The arresting officer must physically touch or handcuff the suspect to signify custody.",
-      "The person being arrested must understand that they are under arrest (or should reasonably know)."
+      "Communicating an intent to arrest under ordinary conditions.",
+      "Establishing lawful authority for taking the person into custody.",
+      "Making physical contact after the suspect has submitted.",
+      "Obtaining submission or actually restraining the person."
     ],
-    "expectedAnswer": "The arresting officer must physically touch or handcuff the suspect to signify custody.",
+    "expectedAnswer": "Making physical contact after the suspect has submitted.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Physical contact like handcuffing is not strictly required to complete an arrest if the person peacefully submits. The key elements are the officer’s authority and intent to arrest, the subject’s understanding (or reasonable awareness) of being arrested, and the subject’s submission to custody. Informing the person of the reason for the arrest is also required (with few exceptions)."
+    "explanation": "California Penal Code §835 recognizes either restraint or submission. Handcuffs are one means of restraint, not a separate element."
   },
   {
     "id": "scenario-guide-009",
     "category": "scenario",
     "title": "Scenario 9",
-    "scenario": "Officer Chen stops a suspect who matches a burglary suspect’s description. Chen has only reasonable suspicion at this point. The suspect cannot provide ID. Officer Chen puts the suspect in the patrol car and drives him to the station for fingerprinting without placing him under arrest. Which of the following is true?",
+    "scenario": "Chen has reasonable suspicion of burglary but no probable cause. Without consent or safety needs, Chen drives the detainee six miles to the station for fingerprinting. How should the transport be classified?",
     "questions": [
-      "This is still just a detention because Chen did not formally arrest the suspect.",
-      "This action is an arrest, because moving the suspect to another location exceeds a brief detention.",
-      "This is a consensual encounter since the suspect did not resist going to the station.",
-      "This action is legal as long as the suspect is released within two hours."
+      "A detention because the destination is a police facility.",
+      "An arrest requiring stronger legal grounds than Chen has.",
+      "An identification stop permitted if fingerprinting takes only minutes.",
+      "A consensual interview because the passenger did not resist."
     ],
-    "expectedAnswer": "This action is an arrest, because moving the suspect to another location exceeds a brief detention.",
+    "expectedAnswer": "An arrest requiring stronger legal grounds than Chen has.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Transporting a suspect to another location (the station) without consent and without probable cause goes beyond the scope of a temporary detention. It is considered a de facto arrest, which was not justified here because the officer only had reasonable suspicion and no arrest warrant or probable cause."
+    "explanation": "Compelled station transport for investigation substantially exceeds an ordinary field stop here. Silence during the ride does not establish consent."
   },
   {
     "id": "scenario-guide-010",
     "category": "scenario",
     "title": "Scenario 10",
-    "scenario": "True or False: When making an arrest, a peace officer must inform the person of the officer’s authority, the intent to arrest, and the cause of the arrest, unless the person is caught in the act or other exigent circumstances make it unreasonable to do so.",
+    "scenario": "A uniformed officer arrests a cooperative adult on a warrant during daylight. There is no pursuit, resistance or ongoing offense. What should the officer communicate?",
     "questions": [
-      "True",
-      "False"
+      "The officer's authority, the intent to arrest and the cause.",
+      "The officer's identity and the cause, leaving custody implicit."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The officer's authority, the intent to arrest and the cause.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under California law (Penal Code §841), officers should inform the arrestee of their identity, that they are being arrested, and the reason for the arrest at the time of arrest, unless it’s obviously impractical (for example, the suspect is actively fighting or fleeing)."
+    "explanation": "Penal Code §841 ordinarily calls for authority, intent and cause. A uniform can show authority, but the situation still calls for communicating the arrest and its basis."
   },
   {
     "id": "scenario-guide-012",
     "category": "scenario",
     "title": "Scenario 12",
-    "scenario": "True or False: A peace officer may arrest a suspect without a warrant for a felony, even if the felony was not committed in the officer’s presence, as long as the officer has probable cause to believe the suspect committed the felony.",
+    "scenario": "A named witness gives a detailed firsthand account of a felony assault. Video confirms the identification. Officers locate the suspect at a public bus stop the next morning. Which authority applies?",
     "questions": [
-      "True",
-      "False"
+      "Probable cause can support a warrantless felony arrest in public.",
+      "The overnight delay requires a warrant because no officer witnessed the assault."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Probable cause can support a warrantless felony arrest in public.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Unlike misdemeanors, felonies do not require the crime to have occurred in the officer’s presence for a warrantless arrest. If the officer has probable cause to believe an individual committed a felony (whether it happened in the officer’s view or not), the officer can lawfully arrest the person without an arrest warrant."
+    "explanation": "Penal Code §836 permits a public felony arrest on probable cause. An officer's presence at the offense is not required under that authority."
   },
   {
     "id": "scenario-guide-013",
     "category": "scenario",
     "title": "Scenario 13",
-    "scenario": "Officers have an arrest warrant for Sam, who is wanted for felony assault. They track Sam to his friend’s apartment. The friend refuses to let the officers in. Which of the following is the proper legal course of action for the officers?",
+    "scenario": "Officers have an arrest warrant for Sam. They know Sam lives elsewhere but see Sam enter a friend's private home for dinner. The friend refuses entry. No emergency exists. What should officers seek?",
     "questions": [
-      "Use force to enter the apartment immediately under the authority of the arrest warrant.",
-      "Leave and obtain a search warrant for Sam at that address, or seek consent/exigent circumstances, before entering.",
-      "Stand by until Sam comes out on his own, since arrest warrants cannot be served in a residence.",
-      "Arrest the friend for harboring a fugitive and enter the home."
+      "A nighttime endorsement on Sam's existing arrest warrant.",
+      "A search warrant authorizing a search for Sam in the friend's home.",
+      "A second arrest warrant naming the friend as an occupant.",
+      "An entry authorization based solely on confirming Sam is inside."
     ],
-    "expectedAnswer": "Leave and obtain a search warrant for Sam at that address, or seek consent/exigent circumstances, before entering.",
+    "expectedAnswer": "A search warrant authorizing a search for Sam in the friend's home.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "An arrest warrant alone allows entry into the suspect’s own residence (if officers reasonably believe the suspect is inside), but it does not authorize entry into a third party’s home without consent or exigent circumstances. The officers should obtain a search warrant for the location (or find a lawful exception) rather than forcing entry solely on Sam’s arrest warrant."
+    "explanation": "Sam's arrest warrant does not resolve the independent privacy interest of the third-party resident. A search warrant addresses that separate intrusion."
   },
   {
     "id": "scenario-guide-014",
     "category": "scenario",
     "title": "Scenario 14",
-    "scenario": "Officer Garcia has a valid arrest warrant for a suspect. Upon arriving at the suspect’s house, Garcia and his team force entry through the front door without knocking or announcing themselves, and they arrest the suspect inside. No emergency circumstances existed. Which statement is true about this entry?",
+    "scenario": "Garcia holds a valid felony arrest warrant and confirms the suspect is home. Without knocking or identifying the police purpose, Garcia forces the door to avoid delay. There is no specific danger or escape risk. What was missing?",
     "questions": [
-      "It was lawful, because an arrest warrant authorizes immediate entry by force.",
-      "It was unlawful, because officers must generally announce their presence and purpose before forcing entry (knock and notice), absent exigent circumstances.",
-      "It was lawful, because knock and notice is only required for search warrants, not arrest warrants.",
-      "It was unlawful, because the officers needed a separate search warrant to enter the house even with an arrest warrant."
+      "A separate search warrant for the suspect's own residence.",
+      "Notice of authority and purpose and a reasonable chance to admit officers.",
+      "The suspect's signed acknowledgment of the arrest warrant.",
+      "A second officer's independent confirmation of probable cause."
     ],
-    "expectedAnswer": "It was unlawful, because officers must generally announce their presence and purpose before forcing entry (knock and notice), absent exigent circumstances.",
+    "expectedAnswer": "Notice of authority and purpose and a reasonable chance to admit officers.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Even with a warrant, officers in California are required by law to knock, announce their identity and purpose, and wait a reasonable time (knock and notice) before forcing entry, unless there is an exigent circumstance (like danger or imminent evidence destruction). Here, no exception was present, so the unannounced forced entry violated that requirement."
+    "explanation": "A warrant supports the arrest, but does not routinely excuse knock-and-notice requirements. Convenience supplies no particular reason for an unannounced entry."
   },
   {
     "id": "scenario-guide-015",
     "category": "scenario",
     "title": "Scenario 15",
-    "scenario": "True or False: In California, at what times may an arrest for a misdemeanor be made inside a home if using an arrest warrant (absent special circumstances or endorsements)? Only between 6 AM and 10 PM, unless the warrant expressly allows nighttime service.",
+    "scenario": "At 10:25 p.m. officers locate a misdemeanor warrant subject inside the subject's home. The warrant has no nighttime endorsement. No offense is occurring and no exception applies. Which decision follows California arrest timing rules?",
     "questions": [
-      "True",
-      "False"
+      "Return during the ordinary 6 a.m. to 10 p.m. service window.",
+      "Proceed because the warrant was signed during daytime hours."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Return during the ordinary 6 a.m. to 10 p.m. service window.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "California law (Penal Code §840) generally prohibits serving an arrest warrant for a misdemeanor in a dwelling at night (10 PM to 6 AM) unless the warrant is endorsed for nighttime service or certain exigent circumstances apply. Felony arrest warrants, however, can be served at any time."
+    "explanation": "Penal Code §840 regulates when the misdemeanor arrest occurs. Issuance during the day does not itself authorize nighttime service at home."
   },
   {
     "id": "scenario-guide-016",
     "category": "scenario",
     "title": "Scenario 16",
-    "scenario": "True or False: If a crime’s statute of limitations has expired, a peace officer can no longer legally arrest a suspect for that crime.",
+    "scenario": "An investigator reviews an old misdemeanor report. The ordinary filing period appears to have expired, but the file mentions an earlier court filing. What must be checked before declaring the case time-barred?",
     "questions": [
-      "True",
-      "False"
+      "Whether prosecution began on time or a tolling rule applies.",
+      "Whether officers identified the suspect before the deadline."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Whether prosecution began on time or a tolling rule applies.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Once the statute of limitations (the legal time limit for prosecuting a crime) has run out, the suspect can no longer be charged or arrested for that specific offense. For example, most misdemeanors in California have a one-year limitation period. After that period, an arrest for the misdemeanor would not be valid because the case cannot be prosecuted."
+    "explanation": "Limitations generally concern commencement of prosecution. Identification alone is different from a qualifying filing, and tolling can affect the calculation."
   },
   {
     "id": "scenario-guide-017",
     "category": "scenario",
     "title": "Scenario 17",
-    "scenario": "During a lawful arrest of a robbery suspect, the suspect attempts to run away. Officer Novak tackles the suspect to the ground and handcuffs him, causing minor scrapes. Was Officer Novak’s use of force permitted?",
+    "scenario": "During a lawful robbery arrest the suspect breaks away toward traffic. An officer catches up, restrains the suspect and stops applying force when control is restored. Which standard governs the restraint?",
     "questions": [
-      "Yes. Officers may use reasonable force to prevent escape and to overcome resistance during a lawful arrest.",
-      "No. Any injury to a suspect indicates the force was excessive and not permitted.",
-      "Yes, but only because the suspect was accused of a violent felony; force is not permitted for lesser crimes.",
-      "No. Officers should never chase fleeing suspects on foot due to safety concerns."
+      "Objectively reasonable force to prevent escape under the circumstances.",
+      "Force limited to self-defense because the suspect was fleeing.",
+      "The force permitted by the most serious possible robbery sentence.",
+      "Force justified by information discovered after the suspect was secured."
     ],
-    "expectedAnswer": "Yes. Officers may use reasonable force to prevent escape and to overcome resistance during a lawful arrest.",
+    "expectedAnswer": "Objectively reasonable force to prevent escape under the circumstances.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "During a lawful arrest, an officer can use reasonable and necessary force to overcome the suspect’s resistance or attempts to flee. Tackling a fleeing robbery suspect is a reasonable use of force to prevent escape. Minor injuries sustained in the process do not automatically make the force excessive."
+    "explanation": "Penal Code §835a permits reasonable force to make an arrest, prevent escape or overcome resistance. Assess what the officer reasonably knew as the situation unfolded."
   },
   {
     "id": "scenario-guide-018",
     "category": "scenario",
     "title": "Scenario 18",
-    "scenario": "After making an arrest, officers must ensure the suspect is brought before a magistrate without unnecessary delay. In California, this generally means within:",
+    "scenario": "A person arrested without a warrant Friday at 6 p.m. remains jailed. No extraordinary circumstance exists. When does the ordinary federal 48-hour window for a judicial probable-cause finding end?",
     "questions": [
-      "24 hours.",
-      "48 hours (excluding weekends and holidays).",
-      "72 hours.",
-      "One week."
+      "Monday at 6 p.m.",
+      "Sunday at 6 p.m.",
+      "Tuesday at 6 p.m.",
+      "When the next regular arraignment calendar ends."
     ],
-    "expectedAnswer": "48 hours (excluding weekends and holidays).",
+    "expectedAnswer": "Sunday at 6 p.m.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under California law, an arrested individual must generally be brought before a magistrate within 48 hours of arrest (not counting weekends and holidays), ensuring a timely initial appearance (arraignment) absent extraordinary circumstances."
+    "explanation": "The federal probable-cause clock runs on weekends and holidays. This review is distinct from California arraignment scheduling. Even a shorter delay can be unreasonable."
   },
   {
     "id": "scenario-guide-019",
     "category": "scenario",
     "title": "Scenario 19",
-    "scenario": "True or False: For many minor misdemeanor offenses, a peace officer has the discretion to issue a citation (release on a written promise to appear) instead of taking the arrestee to jail.",
+    "scenario": "An adult arrested for a qualifying misdemeanor gives satisfactory identification and signs the notice to appear. No statutory reason for continued custody applies. What is the ordinary California disposition?",
     "questions": [
-      "True",
-      "False"
+      "Release on the signed promise to appear.",
+      "Keep the person in custody until a judge approves a citation."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Release on the signed promise to appear.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "California law allows officers to cite and release individuals for most minor misdemeanors, unless certain exceptions apply (for example, domestic violence offenses, or when the subject cannot provide satisfactory identification). This spares the need for immediate booking in minor cases."
+    "explanation": "Penal Code §853.6 generally directs citation and release for eligible misdemeanor arrests. Continued custody requires a recognized ground."
   },
   {
     "id": "scenario-guide-020",
     "category": "scenario",
     "title": "Scenario 20",
-    "scenario": "A traffic officer stops a driver for speeding and discovers the driver is a foreign diplomat with full diplomatic immunity. The driver is also suspected of DUI. What should the officer do?",
+    "scenario": "A driver stopped for speeding presents diplomatic credentials. The proper authority verifies full diplomatic immunity and the driver poses no immediate danger. What is the appropriate response?",
     "questions": [
-      "Arrest the driver for DUI, as public safety overrides diplomatic status.",
-      "Detain the driver until a superior arrives to authorize an arrest.",
-      "Do not arrest the driver; diplomatic immunity means the officer cannot lawfully arrest or charge the individual, though the officer should ensure the person does not pose an immediate danger.",
-      "Confiscate the driver’s passport and driver's license for later prosecution."
+      "Hold the driver at the station until the embassy sends a representative.",
+      "Arrest because immunity covers official business but never personal travel.",
+      "Document and report the violation without custodial arrest.",
+      "Require the driver to waive immunity before leaving the scene."
     ],
-    "expectedAnswer": "Do not arrest the driver; diplomatic immunity means the officer cannot lawfully arrest or charge the individual, though the officer should ensure the person does not pose an immediate danger.",
+    "expectedAnswer": "Document and report the violation without custodial arrest.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Persons with full diplomatic immunity are generally exempt from arrest or prosecution under U.S. law. The officer should not arrest the diplomat. The officer can take steps to ensure public safety (like not letting an intoxicated person drive), but formal enforcement action like arrest or citation is not allowed in this scenario."
+    "explanation": "The verified level of immunity controls. Full diplomatic immunity limits arrest authority even on a personal trip, while documentation and reporting remain appropriate."
   },
   {
     "id": "scenario-guide-021",
     "category": "scenario",
     "title": "Scenario 21",
-    "scenario": "Officer Tran arrests a suspect for burglary. Before any Miranda warning, Tran asks, \"Where’d you hide the stolen goods?\" The suspect responds with an incriminating statement. Which of the following is true regarding this situation?",
+    "scenario": "After booking a burglary suspect, Tran asks where the stolen tablet was sold. The suspect answers voluntarily. There were no warnings and no emergency. What is the likely ruling on the prosecution's use of the answer in its case-in-chief?",
     "questions": [
-      "The statement is admissible because it was volunteered by the suspect.",
-      "The statement is inadmissible because the suspect was in custody and being interrogated without a Miranda warning.",
-      "The statement is admissible because questions at the scene of a crime do not require Miranda warnings.",
-      "The statement is inadmissible only if the suspect explicitly requested a lawyer."
+      "Admit it because the answer was voluntary rather than coerced.",
+      "Exclude it because Tran questioned a person in custody without warnings.",
+      "Admit it because the interview occurred after routine booking.",
+      "Exclude it only if charges had already been filed."
     ],
-    "expectedAnswer": "The statement is inadmissible because the suspect was in custody and being interrogated without a Miranda warning.",
+    "expectedAnswer": "Exclude it because Tran questioned a person in custody without warnings.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Once the suspect was under arrest (in custody), Officer Tran needed to advise him of his Miranda rights before asking guilt-seeking questions. Because the officer interrogated the suspect without giving a Miranda warning, the suspect’s answer would likely be excluded and cannot be used by the prosecution."
+    "explanation": "The question directly sought incriminating information. Voluntariness alone does not cure unwarned custodial interrogation."
   },
   {
     "id": "scenario-guide-022",
     "category": "scenario",
     "title": "Scenario 22",
-    "scenario": "Which of the following best describes the primary purpose of the Miranda warning?",
+    "scenario": "A detective says Miranda is mainly a way to prove an arrest was lawful. Which explanation should a supervisor give instead?",
     "questions": [
-      "To inform suspects of their constitutional rights so that any statements they give are voluntary and admissible in court.",
-      "To intimidate suspects into confessing.",
-      "To fulfill a paperwork requirement after every arrest.",
-      "To warn suspects that they will be jailed."
+      "Warnings safeguard the choice whether to speak under custodial pressure.",
+      "Warnings establish that the detective had probable cause before questioning.",
+      "Warnings start the deadline for the suspect's initial court appearance.",
+      "Warnings authorize further detention while the detective checks the story."
     ],
-    "expectedAnswer": "To inform suspects of their constitutional rights so that any statements they give are voluntary and admissible in court.",
+    "expectedAnswer": "Warnings safeguard the choice whether to speak under custodial pressure.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Miranda warnings are intended to ensure that suspects are aware of their Fifth Amendment rights (to remain silent and to an attorney). This helps guarantee that any statements they make are truly voluntary and thus admissible in court, rather than the product of compulsion or ignorance of rights."
+    "explanation": "Miranda protects the privilege against compelled self-incrimination. Arrest authority and the admissibility of custodial statements are separate issues."
   },
   {
     "id": "scenario-guide-023",
     "category": "scenario",
     "title": "Scenario 23",
-    "scenario": "Officer Lee is about to question a suspect in custody. Which of the following demonstrates a proper way to administer Miranda warnings?",
+    "scenario": "Lee plans to question a deaf adult in custody. The adult requests an interpreter and says written English is difficult. Which approach best establishes an informed waiver?",
     "questions": [
-      "Officer Lee reads each warning clearly from a Miranda card and asks the suspect if they understand.",
-      "Officer Lee paraphrases the warnings in his own words to shorten the discussion.",
-      "Officer Lee skips informing the suspect of the right to counsel because the suspect is already on probation.",
-      "Officer Lee immediately begins questioning since the suspect probably knows his rights from prior arrests."
+      "Use a qualified interpreter, confirm understanding and ask whether the person agrees to talk.",
+      "Hand over the standard card and request initials beside each warning.",
+      "Read the warnings slowly and rely on nods during the introduction.",
+      "Conduct the interview through an interpreter and translate the rights afterward."
     ],
-    "expectedAnswer": "Officer Lee reads each warning clearly from a Miranda card and asks the suspect if they understand.",
+    "expectedAnswer": "Use a qualified interpreter, confirm understanding and ask whether the person agrees to talk.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Miranda rights should be given clearly and accurately, typically by reading from a Miranda card or form to ensure nothing is omitted or misstated. The officer should then confirm the suspect understands each right. Skipping or paraphrasing to the point of inaccuracy would not be proper, and prior experience of the suspect doesn’t remove the officer’s obligation to advise them of their rights."
+    "explanation": "A waiver must be knowing, intelligent and voluntary. Effective communication before questioning matters more than a signature."
   },
   {
     "id": "scenario-guide-024",
     "category": "scenario",
     "title": "Scenario 24",
-    "scenario": "A suspect, after hearing the Miranda warnings, says \"I don’t want to talk.\" What must the officers do?",
+    "scenario": "After validly waiving rights, a suspect says, “I'm done answering questions. I want to remain silent.” The detective has one unanswered question about an accomplice. What should happen now?",
     "questions": [
-      "Cease any questioning immediately.",
-      "Continue questioning since the suspect did not ask for a lawyer.",
-      "Ask the question again to see if the suspect will answer this time.",
-      "Tell the suspect that remaining silent will be used against him."
+      "Stop the interview and document the invocation.",
+      "Finish that subject before ending the interview.",
+      "Switch to another case without interrupting the session.",
+      "Obtain a supervisor's confirmation before honoring the request."
     ],
-    "expectedAnswer": "Cease any questioning immediately.",
+    "expectedAnswer": "Stop the interview and document the invocation.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "If a suspect unequivocally invokes the right to remain silent, the officers must stop interrogation. They cannot badger the suspect into talking or continue questioning in hopes the suspect changes their mind (at least for a significant period or unless the suspect re-initiates dialogue). The invocation of the right to silence must be scrupulously honored."
+    "explanation": "A clear invocation of silence ends the current questioning. The earlier waiver does not authorize a final investigative question."
   },
   {
     "id": "scenario-guide-025",
     "category": "scenario",
     "title": "Scenario 25",
-    "scenario": "During a custodial interrogation, the suspect says, \"Maybe I should talk to a lawyer.\" What is the appropriate response by the officers?",
+    "scenario": "An adult who validly waived Miranda later says, “Maybe I should talk to a lawyer.” The detective wants to resolve the uncertainty without steering the decision. Which reply best achieves that goal?",
     "questions": [
-      "Immediately stop questioning altogether, as this is an invocation of the right to counsel.",
-      "Clarify the suspect’s statement to determine if they are indeed requesting an attorney.",
-      "Ignore the statement because it wasn’t a clear demand for a lawyer and continue questioning.",
-      "Tell the suspect a lawyer isn’t necessary at this stage and proceed."
+      "“You agreed to speak, so can we finish this first?”",
+      "“Are you asking for a lawyer now?”",
+      "“We can discuss a lawyer after you explain the timeline.”",
+      "“Do you mean you want advice before court?”"
     ],
-    "expectedAnswer": "Clarify the suspect’s statement to determine if they are indeed requesting an attorney.",
+    "expectedAnswer": "“Are you asking for a lawyer now?”",
     "keyPoints": [],
     "tags": [],
-    "explanation": "An ambiguous statement like \"Maybe I should talk to a lawyer\" isn’t a clear invocation of the right to counsel. Officers should attempt to clarify the suspect’s intent. If the suspect clearly asks for an attorney, all questioning must cease. But until then, officers can clarify rather than automatically ending the interview."
+    "explanation": "After waiver an ambiguous remark need not be treated as a clear invocation. Neutral clarification avoids guessing. An unequivocal request requires stopping interrogation."
   },
   {
     "id": "scenario-guide-026",
     "category": "scenario",
     "title": "Scenario 26",
-    "scenario": "True or False: If a suspect, after hearing the Miranda warnings, immediately begins answering an officer’s questions, this can be considered an implied waiver of their Miranda rights.",
+    "scenario": "After full warnings an adult explains each right accurately, declines to sign the form but says, “I'll tell you what happened,” and freely answers. Which conclusion is supported?",
     "questions": [
-      "True",
-      "False"
+      "The words and conduct can demonstrate a valid waiver.",
+      "Refusing a signature necessarily invokes the right to silence."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The words and conduct can demonstrate a valid waiver.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A suspect can waive Miranda rights either explicitly (by clearly stating they will talk or signing a waiver) or implicitly by freely choosing to speak with the police after being informed of those rights. If they begin answering questions without coercion, it’s generally treated as an implied waiver of their right to remain silent and right to counsel."
+    "explanation": "Understanding and a voluntary choice to speak can establish waiver without a signed form. A signature and a decision to speak are different matters."
   },
   {
     "id": "scenario-guide-027",
     "category": "scenario",
     "title": "Scenario 27",
-    "scenario": "Officers arrest a man who they believe hid a loaded gun in a public park moments before his arrest. Before giving any Miranda warnings, an officer quickly asks, \"Where’s the gun?\" The man shows them where he stashed it. Is the man's statement admissible in court?",
+    "scenario": "A witness saw an arrested suspect discard a loaded handgun near a crowded playground. Before warnings, which question falls most directly within the public-safety exception?",
     "questions": [
-      "No, because any unwarned statement made in custody is inadmissible.",
-      "Yes, under the public safety exception, because the officers had an urgent concern about a weapon that could harm others.",
-      "Yes, because he wasn’t asked an incriminating question.",
-      "No, because hiding a gun is not related to the crime he was arrested for."
+      "“Who sold you the gun?”",
+      "“Where is the gun right now?”",
+      "“Which robbery did you carry it in?”",
+      "“When did you decide to bring it here?”"
     ],
-    "expectedAnswer": "Yes, under the public safety exception, because the officers had an urgent concern about a weapon that could harm others.",
+    "expectedAnswer": "“Where is the gun right now?”",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The public safety exception to Miranda allows officers to ask questions reasonably prompted by an immediate concern for safety (like locating a hidden loaded gun in a public area) without first giving Miranda warnings. The suspect’s response about the gun would likely be admissible despite no prior warning, due to the urgent need to protect the public."
+    "explanation": "A missing weapon accessible to children creates an immediate danger. The exception covers questions needed to neutralize it, not a broader investigation."
   },
   {
     "id": "scenario-guide-028",
     "category": "scenario",
     "title": "Scenario 28",
-    "scenario": "A burglary suspect is arrested and placed in the back of a patrol car. Before any questioning or Miranda warning, he blurts out, \"I can't believe I did it—I broke into that house!\" regarding the burglary. What is true about this statement?",
+    "scenario": "While seated in a patrol car, a burglary arrestee suddenly tells a silent officer, “I broke the window.” No one prompted the statement. What effect does the absence of warnings have?",
     "questions": [
-      "It is inadmissible because no Miranda warning was given yet.",
-      "It is admissible because it was a spontaneous, volunteered statement not made in response to interrogation.",
-      "It is inadmissible because the suspect was in custody.",
-      "It is only admissible if confirmed later after Miranda rights are read."
+      "Custody alone requires exclusion of the remark.",
+      "Miranda does not bar this volunteered statement.",
+      "The officer must obtain a waiver before recording what was said.",
+      "The statement becomes usable only if repeated after booking."
     ],
-    "expectedAnswer": "It is admissible because it was a spontaneous, volunteered statement not made in response to interrogation.",
+    "expectedAnswer": "Miranda does not bar this volunteered statement.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Volunteered or spontaneous statements—ones not prompted by any questioning—are not barred by Miranda. Even though the suspect was in custody, the key is that officers had not interrogated or elicited that statement. Thus, his unprompted confession can be used as evidence. (Miranda only applies to custodial interrogation.)"
+    "explanation": "Custody and interrogation must coincide. A spontaneous statement can be documented, but investigative follow-up questions require a separate Miranda assessment."
   },
   {
     "id": "scenario-guide-029",
     "category": "scenario",
     "title": "Scenario 29",
-    "scenario": "Which scenario is an example of an interrogation as opposed to an interview?",
+    "scenario": "An unwarned robbery suspect is in custody. Which action most clearly amounts to interrogation?",
     "questions": [
-      "An officer asks a bystander what happened at an accident scene.",
-      "An officer asks a crime victim to describe her attacker.",
-      "An officer asks a suspect in custody where he hid the stolen money.",
-      "An officer chats with a store owner about neighborhood safety."
+      "Requesting a date of birth solely for booking records.",
+      "Explaining how property will be stored during custody.",
+      "Asking which locker contains the missing cash.",
+      "Asking whether medication is needed for an existing condition."
     ],
-    "expectedAnswer": "An officer asks a suspect in custody where he hid the stolen money.",
+    "expectedAnswer": "Asking which locker contains the missing cash.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Interrogation refers to questioning (or actions) by law enforcement that are reasonably likely to elicit an incriminating response from a suspect. Asking a custodial suspect about the location of stolen money is aimed at obtaining evidence of guilt, so it's an interrogation. In contrast, questioning witnesses, victims, or casual, non-incriminating conversation are considered interviews or routine inquiries, not interrogations."
+    "explanation": "A question aimed at locating the proceeds is likely to elicit an incriminating response. The other exchanges serve administrative or medical needs."
   },
   {
     "id": "scenario-guide-030",
     "category": "scenario",
     "title": "Scenario 30",
-    "scenario": "What is the primary goal of a custodial interrogation?",
+    "scenario": "After a valid waiver, an arrestee offers a partial alibi that conflicts with a witness's estimate. Which interview objective should guide the next questions?",
     "questions": [
-      "To obtain a truthful confession or useful information about a crime.",
-      "To punish the suspect for committing a crime.",
-      "To fulfill a requirement so the case can go to court.",
-      "To make the suspect angry enough to confess."
+      "Develop a verifiable timeline and test both accounts against independent evidence.",
+      "Obtain agreement with the witness before discussing alternative timelines.",
+      "Secure a written confession before checking the claimed alibi.",
+      "Limit questions to details supporting the initial arrest decision."
     ],
-    "expectedAnswer": "To obtain a truthful confession or useful information about a crime.",
+    "expectedAnswer": "Develop a verifiable timeline and test both accounts against independent evidence.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The main purpose of an interrogation is to gather the truth about a crime — often by obtaining admissions or a confession from the suspect, or learning new facts that help solve the case. It’s not meant as punishment; rather, it’s an investigative tool to uncover evidence lawfully through the suspect’s own statements."
+    "explanation": "Reliable information includes facts that undermine an initial theory. Specific times, locations and witnesses make competing accounts testable."
   },
   {
     "id": "scenario-guide-031",
     "category": "scenario",
     "title": "Scenario 31",
-    "scenario": "A suspect in a theft case tells officers, \"I was at the store, but I didn't steal anything.\" This statement is best described as:",
+    "scenario": "A theft suspect says, “I was in the stockroom that night, but I never took the computers.” The suspect had previously denied being there. How should the new statement be classified?",
     "questions": [
-      "A confession, because he placed himself at the scene.",
-      "An admission, because he acknowledged being present, which is a fact that could be incriminating even though he denied guilt.",
-      "A lie, because he is likely the thief.",
-      "Not useful, because he denied the crime."
+      "A confession establishing every element of theft.",
+      "An admission of a potentially incriminating fact.",
+      "A denial with no independent evidentiary value.",
+      "A waiver of the right to challenge the identification."
     ],
-    "expectedAnswer": "An admission, because he acknowledged being present, which is a fact that could be incriminating even though he denied guilt.",
+    "expectedAnswer": "An admission of a potentially incriminating fact.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The suspect’s statement is an admission — he admits to a fact (being at the scene) that tends to connect him to the crime, even though he doesn’t outright confess. A confession, by contrast, is a suspect’s complete acknowledgment of guilt (“I did it”). Admitting to being at the location is an incriminating detail (an admission) but not a full confession."
+    "explanation": "Presence may connect the speaker to the offense. The speaker still disputes taking the property, so the statement falls short of a confession."
   },
   {
     "id": "scenario-guide-032",
     "category": "scenario",
     "title": "Scenario 32",
-    "scenario": "Detectives tell a murder suspect, \"If you confess to what happened, we’ll make sure you get a light sentence.\" The suspect then admits to the crime. Why is this confession likely inadmissible?",
+    "scenario": "A detective promises, “Confess and I guarantee you will go home without charges.” The suspect says that promise is the only reason for confessing. What is the primary concern?",
     "questions": [
-      "Because promises of leniency can make a confession involuntary and thus inadmissible.",
-      "Because the suspect wasn’t read his rights.",
-      "Because the suspect didn’t sign a written confession.",
-      "It is admissible; the detectives did nothing wrong."
+      "The promise may have induced an involuntary confession.",
+      "A signed Miranda waiver makes the later promise immaterial.",
+      "The promise matters only if a prosecutor approved it.",
+      "Corroborating one detail automatically cures the inducement."
     ],
-    "expectedAnswer": "Because promises of leniency can make a confession involuntary and thus inadmissible.",
+    "expectedAnswer": "The promise may have induced an involuntary confession.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A confession must be voluntary. Here, the detectives offered a promise of a lighter sentence, which is a form of implied leniency. This can overbear a suspect’s will, making the confession coerced and involuntary. As a result, the confession would likely be thrown out and deemed inadmissible in court."
+    "explanation": "A concrete benefit offered in exchange for a confession can undermine voluntariness. The connection between the promise and the decision to speak is especially important."
   },
   {
     "id": "scenario-guide-033",
     "category": "scenario",
     "title": "Scenario 33",
-    "scenario": "True or False: A peace officer can be held liable under federal law for violating someone’s constitutional rights while acting in the course of duty.",
+    "scenario": "A uniformed officer deliberately uses police authority to detain a neighbor without lawful grounds over a personal dispute. What is the significance of the personal motive?",
     "questions": [
-      "True",
-      "False"
+      "Misusing official power can still support a federal civil-rights claim.",
+      "A personal motive automatically converts the encounter into private conduct."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Misusing official power can still support a federal civil-rights claim.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under federal civil rights statutes (such as 42 U.S.C. §1983 for civil liability, or 18 U.S.C. §242 for criminal liability), officers who violate someone’s constitutional rights under color of authority can face lawsuits or even criminal charges. This underscores the importance of abiding by constitutional protections."
+    "explanation": "Under 42 USC §1983, misuse of authority can occur under color of state law. The claimant must establish a deprivation of a protected right."
   },
   {
     "id": "scenario-guide-035",
     "category": "scenario",
     "title": "Scenario 35",
-    "scenario": "Which constitutional amendment is the Miranda warning designed to protect?",
+    "scenario": "An adult in custody is pressured to explain a ledger before receiving Miranda warnings. No criminal proceedings have begun. Which constitutional protection underlies the warning requirement?",
     "questions": [
-      "The First Amendment",
-      "The Fourth Amendment",
-      "The Fifth Amendment",
-      "The Sixth Amendment"
+      "The Fourth Amendment requirement of reasonable seizures.",
+      "The Sixth Amendment right to counsel after prosecution begins.",
+      "The Fifth Amendment privilege against compelled self-incrimination.",
+      "The Eighth Amendment prohibition on excessive bail."
     ],
-    "expectedAnswer": "The Fifth Amendment",
+    "expectedAnswer": "The Fifth Amendment privilege against compelled self-incrimination.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Miranda warning safeguards a suspect’s Fifth Amendment right against compelled self-incrimination. It ensures suspects know they don’t have to speak (right to remain silent) and that they have a right to an attorney, so any statement they do make is truly voluntary and informed."
+    "explanation": "Miranda safeguards the decision whether to provide testimonial evidence during custodial interrogation, including before charges are filed."
   },
   {
     "id": "scenario-guide-036",
     "category": "scenario",
     "title": "Scenario 36",
-    "scenario": "The Sixth Amendment guarantees the right to:",
+    "scenario": "After indictment, the prosecution arranges a live lineup for the charged robbery. The accused has not waived counsel. Which guarantee most directly protects representation at this stage?",
     "questions": [
-      "Be free from unreasonable searches.",
-      "The assistance of counsel (an attorney) in criminal prosecutions.",
-      "Avoid self-incrimination.",
-      "Due process and equal protection."
+      "The Fifth Amendment privilege against physical identification.",
+      "The Sixth Amendment right to assistance of counsel.",
+      "The Fourth Amendment requirement of a search warrant.",
+      "The Eighth Amendment protection against excessive bail."
     ],
-    "expectedAnswer": "The assistance of counsel (an attorney) in criminal prosecutions.",
+    "expectedAnswer": "The Sixth Amendment right to assistance of counsel.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Sixth Amendment provides several trial rights to the accused, including the right to a speedy and public trial, an impartial jury, to confront witnesses, and crucially, the assistance of counsel for defense. (Freedom from unreasonable searches is Fourth Amendment; protection from self-incrimination is Fifth Amendment; due process and equal protection are primarily in the Fourteenth Amendment.)"
+    "explanation": "An adversarial prosecution has begun. A live lineup for that charge is a critical stage even without interrogation."
   },
   {
     "id": "scenario-guide-037",
     "category": "scenario",
     "title": "Scenario 37",
-    "scenario": "Which statement about the Fourteenth Amendment is correct?",
+    "scenario": "A city officer argues that the federal protection against unreasonable searches binds only federal agents. Which doctrine answers that claim?",
     "questions": [
-      "It extends constitutional rights and due process protections to apply at the state and local level.",
-      "It only applies to federal officers, not state officers.",
-      "It allows states to ignore the Bill of Rights.",
-      "It deals with the quartering of soldiers in homes."
+      "Fourteenth Amendment incorporation of the Fourth Amendment against the states.",
+      "Federal preemption of every conflicting local evidence procedure.",
+      "The Sixth Amendment right to confront government witnesses.",
+      "The Fifth Amendment privilege against compelled statements."
     ],
-    "expectedAnswer": "It extends constitutional rights and due process protections to apply at the state and local level.",
+    "expectedAnswer": "Fourteenth Amendment incorporation of the Fourth Amendment against the states.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Fourteenth Amendment ensures that states uphold fundamental rights and due process. It’s through the Fourteenth Amendment’s Due Process Clause that most of the Bill of Rights (including the 4th, 5th, 6th Amendment rights important in arrests and searches) are applied to state and local government actions. This means state peace officers are bound by those same constitutional standards."
+    "explanation": "Incorporation through the Fourteenth Amendment makes the Fourth Amendment applicable to state and local officers. State law can add protections."
   },
   {
     "id": "scenario-guide-038",
     "category": "scenario",
     "title": "Scenario 38",
-    "scenario": "True or False: Every crime generally requires a union of which two fundamental elements? (An act committed or omitted in violation of law, and a culpable mental state or intent.)",
+    "scenario": "A driver accidentally takes an identical bag and returns it immediately on discovering the mistake. For a theft allegation, why does the timing of intent matter?",
     "questions": [
-      "True",
-      "False"
+      "The prohibited act and required mental state must coincide.",
+      "The act of carrying property supplies intent regardless of mistake."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The prohibited act and required mental state must coincide.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "In criminal law, most offenses consist of an act or omission (actus reus) coupled with a requisite mental state or intent (mens rea). These two must come together (the intent leads to the act). Motive isn't a required element (though it can explain why), and while many crimes involve a victim or harm, the legal elements focus on the unlawful act and the guilty mind."
+    "explanation": "Penal Code §20 addresses the union of conduct and the required mental state. An honest mistake can defeat the intent needed for theft."
   },
   {
     "id": "scenario-guide-100",
     "category": "scenario",
     "title": "Scenario 100",
-    "scenario": "True or False: A landlord’s valid consent to search a tenant’s apartment is not sufficient; generally, only the tenant (or someone with common authority over the apartment) can give lawful consent to search the tenant’s private space.",
+    "scenario": "A landlord holds an emergency key but has no shared use of a rented apartment. The tenant is away. No emergency exists and officers know the lease grants exclusive possession. Who can authorize a routine search by consent?",
     "questions": [
-      "True",
-      "False"
+      "The tenant or someone with common authority over the area.",
+      "The landlord based solely on ownership and possession of a key."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The tenant or someone with common authority over the area.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A landlord cannot usually consent to a police search of a tenant’s dwelling because the tenant has a reasonable expectation of privacy there. Consent must come from someone who actually has common authority or control over the space (like a co-occupant). There are narrow exceptions (e.g., property owner consent for common areas), but a landlord’s consent to search a rented apartment is not valid against the tenant’s privacy interest."
+    "explanation": "Access for repairs does not establish joint use or general authority to consent to a police search of the tenant's private space."
   },
   {
     "id": "scenario-guide-039",
     "category": "scenario",
     "title": "Scenario 39",
-    "scenario": "The California Penal Code defines a \"crime\" as:",
+    "scenario": "A manager fails to perform a mandatory inspection. Which additional fact most directly distinguishes a potential crime from a workplace policy violation?",
     "questions": [
-      "An act committed or omitted in violation of a law forbidding or commanding it, to which a punishment is annexed upon conviction.",
-      "Any immoral act.",
-      "Any harmful act, regardless of legality.",
-      "A civil wrong."
+      "A law imposes criminal punishment for that omission.",
+      "The employee handbook permits dismissal for a missed inspection.",
+      "The omission creates a foreseeable risk of a civil claim.",
+      "An inspector has previously issued a written warning."
     ],
-    "expectedAnswer": "An act committed or omitted in violation of a law forbidding or commanding it, to which a punishment is annexed upon conviction.",
+    "expectedAnswer": "A law imposes criminal punishment for that omission.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under Penal Code §15, a crime (or public offense) is precisely defined as an act or omission in violation of a law that carries a punishment (such as death, imprisonment, fine, removal from office, or disqualification). It’s not based on morality alone or simply harm—there must be a specific law and a prescribed punishment. Civil wrongs (torts) are separate from crimes."
+    "explanation": "Under Penal Code §15 a punishable violation can be an omission. The legal duty and prescribed criminal consequence matter."
   },
   {
     "id": "scenario-guide-040",
     "category": "scenario",
     "title": "Scenario 40",
-    "scenario": "The three primary sources of law in our legal system are:",
+    "scenario": "A city ordinance bars specified conduct. An appellate ruling narrows its reach under a constitutional guarantee. Which sequence identifies the guarantee, ordinance and ruling, respectively?",
     "questions": [
-      "Constitutional law, statutory law, and case law.",
-      "Criminal law, civil law, and common sense.",
-      "Federal law, state law, and local gossip.",
-      "The Penal Code, Vehicle Code, and Municipal Code."
+      "Constitutional law, statutory law, case law.",
+      "Statutory law, administrative law, constitutional law.",
+      "Constitutional law, case law, statutory law.",
+      "Case law, statutory law, constitutional law."
     ],
-    "expectedAnswer": "Constitutional law, statutory law, and case law.",
+    "expectedAnswer": "Constitutional law, statutory law, case law.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Laws originate from constitutions (federal and state), statutes passed by legislatures, and case law (court decisions interpreting laws). Together, these form the basis of legal rules. (Criminal vs civil are types of law, not sources; and while laws exist at federal, state, and local levels, the sources refer to how law is created. Option D lists types of codes but not the fundamental sources.)"
+    "explanation": "The constitution supplies the protection, the legislative body enacts the rule and the court interprets its limits."
   },
   {
     "id": "scenario-guide-041",
     "category": "scenario",
     "title": "Scenario 41",
-    "scenario": "An officer observes a normally law-abiding vendor slightly after hours on a city street, technically violating a city ordinance. Instead of issuing a citation, the officer gives a warning and allows the vendor to pack up. This decision reflects:",
+    "scenario": "An emergency evacuation delays a vendor's closing by four minutes. The ordinance permits a warning, and the officer considers its purpose of preventing late-night disturbances. Which principle guides the decision to warn?",
     "questions": [
-      "The spirit of the law, by focusing on the intent and fairness rather than strictly enforcing the letter.",
-      "Entrapment, by tricking the vendor.",
-      "Neglect of duty, since the officer didn’t cite a clear violation.",
-      "Civil law at work instead of criminal law."
+      "Applying the spirit of the law through lawful discretion.",
+      "Treating a brief violation as proof the ordinance is invalid.",
+      "Applying a binding exception created by local custom.",
+      "Requiring the same penalty whenever the wording is satisfied."
     ],
-    "expectedAnswer": "The spirit of the law, by focusing on the intent and fairness rather than strictly enforcing the letter.",
+    "expectedAnswer": "Applying the spirit of the law through lawful discretion.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The officer is applying the spirit of the law—recognizing the minor, harmless nature of the violation and the law’s intent—rather than rigidly enforcing the letter of the law. This approach emphasizes fairness and discretion. There’s no entrapment or neglect here (officers have discretion), and this scenario is still about criminal enforcement (an ordinance) albeit handled informally, not a civil matter."
+    "explanation": "The officer weighs the rule's purpose and the circumstances within the available enforcement options. Discretion remains bounded by law."
   },
   {
     "id": "scenario-guide-042",
     "category": "scenario",
     "title": "Scenario 42",
-    "scenario": "Which of the following is a civil matter, not a criminal one?",
+    "scenario": "A business owner brings four complaints to the station. Which one most clearly presents a civil dispute on the stated facts?",
     "questions": [
-      "A store sues a supplier for breach of contract over a late delivery.",
-      "A suspect commits vandalism by spray-painting graffiti on a wall.",
-      "A driver commits hit-and-run on a highway.",
-      "A person shoplifts groceries from a supermarket."
+      "A good-faith supplier missed a promised delivery deadline.",
+      "A buyer knowingly used a forged check to obtain equipment.",
+      "A former employee deliberately smashed a display case.",
+      "A courier took entrusted receipts for personal use."
     ],
-    "expectedAnswer": "A store sues a supplier for breach of contract over a late delivery.",
+    "expectedAnswer": "A good-faith supplier missed a promised delivery deadline.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A breach of contract lawsuit is a civil case (one private party seeking a remedy from another, typically money, for a wrong that is not defined as a crime). Vandalism, hit-and-run, and theft (shoplifting) are all violations of criminal laws, prosecuted by the state and punishable by fines, imprisonment, or other criminal penalties."
+    "explanation": "A late delivery alone supports a contract claim. The other accounts describe facts suggesting a criminal taking, fraud or damage."
   },
   {
     "id": "scenario-guide-043",
     "category": "scenario",
     "title": "Scenario 43",
-    "scenario": "Burglary requires the intent to commit theft or a felony inside at the moment of entry. This intent element makes burglary a:",
+    "scenario": "A customer lawfully enters a store, then decides to steal a watch after seeing an unattended display. Why is the timing important to a burglary theory based on that entry?",
     "questions": [
-      "Specific intent crime.",
-      "General intent crime.",
-      "Strict liability crime.",
-      "Misdemeanor only."
+      "Burglary requires the specific intent to commit theft or a felony when entering.",
+      "The intent can first arise at any point before the customer leaves.",
+      "An entry open to the public cannot involve a specific-intent offense.",
+      "A completed theft retroactively establishes the required entry intent."
     ],
-    "expectedAnswer": "Specific intent crime.",
+    "expectedAnswer": "Burglary requires the specific intent to commit theft or a felony when entering.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Burglary is a specific intent crime because it requires not just the intent to perform the act (entering a structure) but also a specific further intent (to commit theft or a felony inside). General intent crimes involve only the intent to do the act itself, and strict liability crimes require no intent at all. Burglary is typically a felony, not inherently a misdemeanor."
+    "explanation": "The later decision can support theft without proving the required intent existed at entry. Penal Code §459 focuses on the moment of entry."
   },
   {
     "id": "scenario-guide-044",
     "category": "scenario",
     "title": "Scenario 44",
-    "scenario": "Which of the following must be proven to charge someone with an attempted crime?",
+    "scenario": "A person intending to steal a locked bicycle buys cutters, travels to the rack and begins cutting the lock before being interrupted. Which fact most clearly passes the preparation stage?",
     "questions": [
-      "The person had a specific intent to commit the underlying crime and took a direct step toward its commission.",
-      "The person discussed the plan but never took any action.",
-      "The person completed the crime successfully.",
-      "The person committed a different crime while trying."
+      "Starting to cut the lock with intent to steal.",
+      "Buying cutters after choosing a bicycle to steal.",
+      "Learning when the owner normally leaves the bicycle.",
+      "Telling a friend about the plan before leaving home."
     ],
-    "expectedAnswer": "The person had a specific intent to commit the underlying crime and took a direct step toward its commission.",
+    "expectedAnswer": "Starting to cut the lock with intent to steal.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Attempt requires a specific intent to commit the target offense, plus an overt act that goes beyond mere preparation, coming close to accomplishing the crime, but ultimately falling short or being interrupted. Simply planning or talking, without an act, is not enough. Completing the crime would be the crime itself, not attempt. Doing another crime is irrelevant to the charge of attempt for the intended crime."
+    "explanation": "Penal Code §21a requires specific intent and a direct but ineffective act. Beginning to defeat the lock puts the plan into operation."
   },
   {
     "id": "scenario-guide-045",
     "category": "scenario",
     "title": "Scenario 45",
-    "scenario": "A daycare worker leaves a toddler alone in a bathtub “just for a minute” while she steps out to text on her phone. The child nearly drowns. The worker didn’t intend any harm, but her extreme carelessness can be characterized as:",
+    "scenario": "A caregiver leaves a toddler unattended in a filled tub for several minutes despite explicit safety warnings. The child nearly drowns. Which finding most strongly distinguishes criminal negligence from an ordinary lapse?",
     "questions": [
-      "Criminal negligence.",
-      "Specific intent to cause harm.",
-      "An unavoidable accident.",
-      "Civil negligence only, not criminal."
+      "A gross lapse creating an obvious risk of serious harm.",
+      "A breach of any written facility rule during a paid shift.",
+      "An injury requiring a medical evaluation after the incident.",
+      "A failure to predict precisely how long a rescue would take."
     ],
-    "expectedAnswer": "Criminal negligence.",
+    "expectedAnswer": "A gross lapse creating an obvious risk of serious harm.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Criminal negligence refers to a reckless disregard for human life or safety, a gross deviation from reasonable care. In this scenario, the daycare worker’s behavior is so careless that it could be deemed criminal negligence. There’s no specific intent to harm (so not intentional), and it goes beyond a simple accident or civil negligence because of the obvious serious risk involved."
+    "explanation": "The seriousness and obviousness of the risk, together with the extreme departure from ordinary care, distinguish criminal negligence."
   },
   {
     "id": "scenario-guide-046",
     "category": "scenario",
     "title": "Scenario 46",
-    "scenario": "John drives the getaway car for a robbery but does not enter the store. Under California law, John can be charged as:",
+    "scenario": "Knowing a robbery is planned, Jordan agrees beforehand to drive the getaway car and waits outside to help the robbers escape. Which classification best fits Jordan?",
     "questions": [
-      "A principal in the crime, because he aided and abetted the commission of the robbery.",
-      "Only an accessory after the fact, since he didn’t go inside.",
-      "Not liable for the robbery at all, because he personally took nothing.",
-      "An accomplice only, which is a lesser role than a principal."
+      "A principal who intentionally aided commission of the robbery.",
+      "An accessory whose involvement began only after the robbery ended.",
+      "A witness whose liability depends on entering the store.",
+      "A conspirator who cannot also be a principal."
     ],
-    "expectedAnswer": "A principal in the crime, because he aided and abetted the commission of the robbery.",
+    "expectedAnswer": "A principal who intentionally aided commission of the robbery.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Anyone who directly commits a crime or aids, abets, advises, or encourages its commission is a principal. Driving the getaway car is aiding in the commission of the robbery, so John is a principal to the robbery. (An accessory after the fact is someone who helps a felon avoid capture after the crime; John’s involvement was during the crime.)"
+    "explanation": "Under Penal Code §31, knowledge, intent to facilitate and actual assistance support aiding and abetting. Entry into the store is unnecessary."
   },
   {
     "id": "scenario-guide-047",
     "category": "scenario",
     "title": "Scenario 47",
-    "scenario": "Sara’s friend commits a felony burglary and later, Sara hides him in her attic to help him avoid the police, knowing he’s wanted. What crime can Sara be charged with?",
+    "scenario": "Days after a completed felony burglary, Sara learns her friend committed it. Without prior involvement, she hides the friend specifically to prevent arrest. What is the strongest theory?",
     "questions": [
-      "Accessory (after the fact) to the burglary.",
-      "Burglary, as a principal.",
-      "No crime, because she didn’t participate in the burglary itself.",
-      "Conspiracy to commit burglary."
+      "Accessory after the fact to a felony.",
+      "Principal by aiding the original unlawful entry.",
+      "Conspiracy based solely on the later concealment.",
+      "Receiving stolen property by sheltering the burglar."
     ],
-    "expectedAnswer": "Accessory (after the fact) to the burglary.",
+    "expectedAnswer": "Accessory after the fact to a felony.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "By knowingly helping her friend avoid arrest after he committed a felony, Sara becomes an accessory after the fact to that felony. An accessory is someone who aids a felon to escape arrest or trial, with knowledge of the crime, after it’s been committed. She isn’t a principal in the burglary (she wasn’t involved during its commission) and this isn’t a conspiracy because the crime was already done when she assisted."
+    "explanation": "Penal Code §32 covers knowing assistance after a felony to help a principal avoid justice. Nothing connects Sara to the original entry."
   },
   {
     "id": "scenario-guide-048",
     "category": "scenario",
     "title": "Scenario 48",
-    "scenario": "Which person is legally incapable of committing a crime under California law?",
+    "scenario": "A report concerns a 13-year-old accused of taking merchandise. Apart from any juvenile court jurisdiction question, what must the investigator address under Penal Code §26?",
     "questions": [
-      "A 10-year-old child who does not understand that their act was wrong.",
-      "A 17-year-old who committed a felony.",
-      "An adult who was intoxicated.",
-      "A person who attempted a crime but failed."
+      "Clear proof the child knew the conduct was wrong at the time.",
+      "Proof the child understood the maximum statutory punishment.",
+      "Proof a parent had previously identified that exact offense.",
+      "Proof the store posted a warning at every exit."
     ],
-    "expectedAnswer": "A 10-year-old child who does not understand that their act was wrong.",
+    "expectedAnswer": "Clear proof the child knew the conduct was wrong at the time.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "California law (Penal Code §26) lists certain individuals who cannot be held criminally liable, such as children under 14 in the absence of clear proof that they knew the wrongfulness of their act. A 10-year-old who doesn’t understand right from wrong cannot form the necessary intent. By contrast, minors 14 and over can generally be delinquent (though handled in juvenile court), voluntary intoxication doesn’t excuse criminal acts outright, and merely failing at a crime still constitutes attempt, which is a crime in itself."
+    "explanation": "For children under fourteen, capacity requires clear proof of knowledge of wrongfulness when acting. Understanding the legal label or penalty is a different issue."
   },
   {
     "id": "scenario-guide-049",
     "category": "scenario",
     "title": "Scenario 49",
-    "scenario": "True or False: Simply running away or hiding from an officer to avoid detention is a misdemeanor, but using or threatening force against an officer elevates the offense to a felony.",
+    "scenario": "A pedestrian declines a voluntary interview and walks away. Minutes later, after a specific witness identification, the pedestrian knowingly runs from a lawful detention order and delays officers. Which conduct supports a potential §148(a)(1) violation?",
     "questions": [
-      "True",
-      "False"
+      "The willful delay once officers were lawfully performing the detention.",
+      "The earlier refusal, because the later identification validates both orders."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The willful delay once officers were lawfully performing the detention.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under California law, non-violent resistance or obstruction (e.g., just running or refusing to comply) is typically a misdemeanor (Penal Code §148(a)(1)). However, if a suspect uses force or threat against an officer performing duties, it becomes a more serious felony offense (e.g., Penal Code §69)."
+    "explanation": "The officer must be lawfully performing a duty when the obstruction occurs. Later information cannot retroactively compel cooperation during a voluntary encounter."
   },
   {
     "id": "scenario-guide-050",
     "category": "scenario",
     "title": "Scenario 50",
-    "scenario": "A gang member tells a store clerk who witnessed a robbery, \"If you go to the police or testify, you'll regret it. We know where you live.\" The clerk, fearing harm, does not report what he saw. What crime has the gang member committed?",
+    "scenario": "A clerk is scheduled to testify. Someone deliberately threatens to break the clerk's arm unless the clerk stays home. The clerk testifies anyway. Which offense most directly addresses the threat?",
     "questions": [
-      "Intimidating or dissuading a witness (felony).",
-      "No crime, since no physical harm occurred.",
-      "Disturbing the peace.",
-      "Contempt of court."
+      "Attempting to dissuade a witness by threat of force.",
+      "Retaliating for testimony already given in court.",
+      "Making a false report about a pending proceeding.",
+      "Violating a protective order through prohibited contact."
     ],
-    "expectedAnswer": "Intimidating or dissuading a witness (felony).",
+    "expectedAnswer": "Attempting to dissuade a witness by threat of force.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Threatening a witness or victim to prevent them from reporting a crime or testifying is the crime of witness intimidation (Penal Code §136.1 in California). It’s a serious felony. Physical harm need not occur; the threat and intent to dissuade are enough. (Disturbing the peace and contempt are unrelated to this scenario.)"
+    "explanation": "Penal Code §136.1 reaches attempts to prevent testimony. The threat targets future participation, and the clerk's decision to appear does not erase the attempt."
   },
   {
     "id": "scenario-guide-051",
     "category": "scenario",
     "title": "Scenario 51",
-    "scenario": "After a suspect is convicted of assault, the suspect’s brother approaches the victim and says, \"You’ll pay for testifying against my brother.\" The victim feels afraid of being harmed for having testified. What crime has the brother likely committed?",
+    "scenario": "After trial, a defendant's brother tells the victim, “I'm going to break your jaw because you testified.” No further proceeding is pending. Which offense best captures his stated purpose?",
     "questions": [
-      "Threatening retaliation against a witness or victim.",
-      "Simple assault.",
-      "No crime, he’s just expressing anger.",
-      "Resisting an officer."
+      "Threatening retaliation for testimony already given.",
+      "Dissuading a witness from attending an upcoming hearing.",
+      "Obstructing an officer carrying out a court order.",
+      "Concealing evidence to prevent a felony arrest."
     ],
-    "expectedAnswer": "Threatening retaliation against a witness or victim.",
+    "expectedAnswer": "Threatening retaliation for testimony already given.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Making threats of violence or harm against someone for their role as a witness or victim (for testifying, aiding prosecution, etc.) is itself a crime (Penal Code §140 in California). This is distinct from the initial assault case—it’s retaliatory and meant to punish or intimidate the person for their testimony, and it’s a felony."
+    "explanation": "Penal Code §140(a) addresses threats of unlawful injury because of past cooperation. The speaker expressly ties the threat to completed testimony."
   },
   {
     "id": "scenario-guide-052",
     "category": "scenario",
     "title": "Scenario 52",
-    "scenario": "A man is under a court-issued domestic violence restraining order that prohibits him from contacting his ex-wife. He calls her and shows up at her house in violation of the order. What crime, if any, can he be charged with?",
+    "scenario": "A served, unexpired domestic violence order forbids all direct contact. The protected former spouse asks the restrained person to call about a bill. Knowing the terms, the restrained person calls. Which conclusion is best?",
     "questions": [
-      "Violating a court order (misdemeanor).",
-      "No crime, it’s a civil matter.",
-      "Stalking, automatically.",
-      "Contempt of court (felony)."
+      "The intentional call can violate the order despite the invitation.",
+      "The invitation temporarily suspends the no-contact provision.",
+      "A violation requires an additional threat during the call.",
+      "The order reaches in-person contact but excludes financial discussions."
     ],
-    "expectedAnswer": "Violating a court order (misdemeanor).",
+    "expectedAnswer": "The intentional call can violate the order despite the invitation.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Willful disobedience of a lawful court order – such as a restraining order – is a misdemeanor (Penal Code §166(a)(4)). The man can be arrested and charged for violating the order. This act is a criminal offense, not just a civil issue, even though restraining orders arise from the court’s authority. (It could also be contempt, but as used here, it’s charged as a misdemeanor under PC 166.)"
+    "explanation": "The court controls its order. Knowledge and intentional contact contrary to its terms matter under Penal Code §273.6, even when the protected party requested contact."
   },
   {
     "id": "scenario-guide-053",
     "category": "scenario",
     "title": "Scenario 53",
-    "scenario": "During a struggle with a peace officer, a suspect manages to grab the officer’s TASER and pull it from the officer’s duty belt. What crime has the suspect committed by doing this?",
+    "scenario": "During a lawful arrest a person deliberately resists and pulls a baton from the officer's belt. The officer recovers it before anyone is struck. What additional offense most specifically fits?",
     "questions": [
-      "Removing or attempting to remove a weapon (other than a firearm) from an officer, which is a felony.",
-      "Resisting a peace officer, misdemeanor.",
-      "No additional crime if he doesn’t actually use the Taser.",
-      "Assault with a deadly weapon."
+      "Taking an officer's nonfirearm weapon while resisting.",
+      "Attempting to take an officer's firearm during a struggle.",
+      "Using a weapon to inflict injury on an officer.",
+      "Receiving stolen property after another person took it."
     ],
-    "expectedAnswer": "Removing or attempting to remove a weapon (other than a firearm) from an officer, which is a felony.",
+    "expectedAnswer": "Taking an officer's nonfirearm weapon while resisting.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Taking or attempting to take any weapon from an officer (even a less-lethal weapon like a TASER or baton) is a felony offense (for example, Penal Code §148(b) covers removing any weapon other than a firearm from an officer). This is distinct from the basic resisting charge and is considered more serious. It doesn’t matter that the suspect hadn’t used it yet; the act of disarming the officer is the crime."
+    "explanation": "Penal Code §148(b) addresses taking a weapon other than a firearm during resistance. Actual removal occurred, even though possession was brief."
   },
   {
     "id": "scenario-guide-054",
     "category": "scenario",
     "title": "Scenario 54",
-    "scenario": "A man is being taken into custody by two officers when a friend of his intervenes. The friend shoves the officers and pulls the man away, helping him escape. What crime has the friend committed?",
+    "scenario": "A friend sees an arrestee in lawful custody, shoves aside the escort and pulls the arrestee toward a waiting car. A second officer stops them. Which offense specifically covers the friend's unsuccessful intervention?",
     "questions": [
-      "Rescue of a prisoner (lynching), which is a felony.",
-      "Assault, but not a separate crime regarding the custody.",
-      "Obstruction of justice, misdemeanor.",
-      "No crime if he thought the arrest was unfair."
+      "Attempted rescue of a prisoner from lawful custody.",
+      "Escape from custody by the friend as the principal prisoner.",
+      "Concealment of a fugitive after a completed escape.",
+      "Unlawful assembly based solely on the number of people present."
     ],
-    "expectedAnswer": "Rescue of a prisoner (lynching), which is a felony.",
+    "expectedAnswer": "Attempted rescue of a prisoner from lawful custody.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "By forcefully removing someone from the lawful custody of officers, the friend committed the crime of “lynching” or prisoner rescue (Penal Code §405a in California defines lynching as taking someone from the custody of an officer by rioting, but even aside from the riot definition, forcibly rescuing an arrestee is a felony). It’s a serious offense to interfere with an arrest in this manner. (His belief about fairness is irrelevant to the legality of the act.)"
+    "explanation": "Penal Code §4550 covers rescue and attempted rescue from an officer. The prisoner need not reach the car or remain free."
   },
   {
     "id": "scenario-guide-055",
     "category": "scenario",
     "title": "Scenario 55",
-    "scenario": "An officer lawfully detains a suspect. The suspect gives a false name and date of birth to the officer to avoid being identified (and to hide the fact he has a warrant). The officer later learns his true identity. What can the suspect be charged with for providing the false information?",
+    "scenario": "During a lawful detention, a person gives a fictitious name and birth date to conceal an outstanding warrant. The officer discovers the deception within minutes. Which offense best fits?",
     "questions": [
-      "Providing false identification to a peace officer (misdemeanor).",
-      "Perjury.",
-      "No specific crime, as giving a false name is just a lie.",
-      "Forgery."
+      "False identification to a peace officer during detention.",
+      "False reporting of a crime that never occurred.",
+      "Perjury based on an unsworn roadside response.",
+      "Impersonating a public officer by using a false name."
     ],
-    "expectedAnswer": "Providing false identification to a peace officer (misdemeanor).",
+    "expectedAnswer": "False identification to a peace officer during detention.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "It’s a misdemeanor in California (Penal Code §148.9) to falsely identify oneself to a peace officer to evade proper identification or the court process. In this case, the suspect intentionally lied about his identity during a lawful detention, which fits that crime. (Perjury involves lying under oath, which isn’t the case here.)"
+    "explanation": "Penal Code §148.9 covers deliberate misidentification to evade proper identification during lawful detention or arrest. Quick detection does not undo it."
   },
   {
     "id": "scenario-guide-056",
     "category": "scenario",
     "title": "Scenario 56",
-    "scenario": "Upset about a flight delay, a man calls the airport police from a payphone and falsely reports, \"There's a bomb on one of the planes,\" as a prank. What is the appropriate charge for this false report?",
+    "scenario": "A passenger knowingly tells airport police that an explosive has been hidden aboard a specific flight. The passenger invented the report to delay departure. Which statute most directly addresses this conduct?",
     "questions": [
-      "Falsely reporting a destructive device (bomb threat), which is a felony.",
-      "No crime, since it was a prank call that didn’t involve an actual bomb.",
-      "Disturbing the peace.",
-      "Terrorism."
+      "The special prohibition on knowingly false bomb reports.",
+      "The prohibition on threatening a witness to prevent testimony.",
+      "The prohibition on falsely identifying oneself during detention.",
+      "The prohibition on giving false evidence under oath."
     ],
-    "expectedAnswer": "Falsely reporting a destructive device (bomb threat), which is a felony.",
+    "expectedAnswer": "The special prohibition on knowingly false bomb reports.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Falsely reporting a bomb or explosive (Penal Code §148.1 in California) is a serious offense – a felony – because of the potential for public panic and waste of emergency resources. Even though it was a “prank,” it’s treated as a crime. (It’s not literally terrorism unless other elements are present, but it is a felony false report.)"
+    "explanation": "Penal Code §148.1(a) focuses on a knowingly false report to specified recipients about a placed or hidden explosive. The motive to delay travel does not excuse it."
   },
   {
     "id": "scenario-guide-057",
     "category": "scenario",
     "title": "Scenario 57",
-    "scenario": "A group of 20 protesters begins blocking traffic and overturning trash cans. They have no permit and their actions are becoming rowdy and violent. What crime can officers declare and arrest them for?",
+    "scenario": "During a peaceful march, four participants agree to break nearby windows and gather with rocks to carry out that plan. Other marchers move away. What supports treating the smaller group as an unlawful assembly?",
     "questions": [
-      "Unlawful assembly – assembling to disturb the peace or commit an unlawful act.",
-      "Legitimate protest – no crime, since they have First Amendment rights.",
-      "Riot – automatically, any protest is a riot.",
-      "Failure to disperse."
+      "The participants gathered for a shared unlawful purpose.",
+      "The larger march proceeded without a permit on file.",
+      "The marchers expressed a common objection to police policy.",
+      "Nearby pedestrians complained that chanting disrupted business."
     ],
-    "expectedAnswer": "Unlawful assembly – assembling to disturb the peace or commit an unlawful act.",
+    "expectedAnswer": "The participants gathered for a shared unlawful purpose.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "When two or more people assemble together to do an unlawful act or a lawful act in a violent or boisterous manner, it constitutes an unlawful assembly (Penal Code §407). In this scenario, the group’s destructive and tumultuous behavior qualifies. The First Amendment doesn’t protect violent or lawless conduct. (Failure to disperse would apply after police order the crowd to break up and individuals refuse, which could be a follow-up charge.)"
+    "explanation": "Penal Code §407 reaches people assembling to commit an unlawful act. Identify the participants and evidence of their purpose rather than attributing it to the entire march."
   },
   {
     "id": "scenario-guide-058",
     "category": "scenario",
     "title": "Scenario 58",
-    "scenario": "After declaring an unlawful assembly and ordering the crowd to disperse, most people leave, but a few individuals remain and refuse to go. Those individuals can be arrested for:",
+    "scenario": "Police lawfully order a violent assembly to disperse. A participant hears the repeated directions, sees an open exit, has time to leave and deliberately remains. Which fact best supports a §409 allegation?",
     "questions": [
-      "Failing to disperse, a misdemeanor.",
-      "Trespassing.",
-      "Loitering.",
-      "Nothing, if they personally weren’t violent."
+      "Knowing failure to leave after a lawful warning and reasonable opportunity.",
+      "Presence near the gathering before the first warning was issued.",
+      "Disagreement with the officer's explanation while walking to the exit.",
+      "Delay caused by a blocked exit after trying to comply."
     ],
-    "expectedAnswer": "Failing to disperse, a misdemeanor.",
+    "expectedAnswer": "Knowing failure to leave after a lawful warning and reasonable opportunity.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Once law enforcement declares an unlawful assembly and gives a clear dispersal order, anyone who willfully remains can be arrested for failure to disperse (e.g., Penal Code §§409 or 416). It’s a misdemeanor offense to refuse a lawful order to leave the area of an unlawful assembly or riot. It doesn’t matter if those individuals themselves were not violent; their refusal to obey the dispersal order is the crime."
+    "explanation": "Document the warning, the person's ability to hear it and a usable route and time to leave. Those facts distinguish refusal from inability."
   },
   {
     "id": "scenario-guide-059",
     "category": "scenario",
     "title": "Scenario 59",
-    "scenario": "A high school student emails a death threat to the school principal demanding an A grade. The principal is a public official performing official duties. What crime does the student’s act constitute?",
+    "scenario": "An adult directly tells a principal, “Cancel my suspension or I'll assault you after school.” The circumstances reasonably suggest the threat can be carried out. What connects the conduct to Penal Code §71?",
     "questions": [
-      "Threatening a public officer (or school official) to influence performance of duties, a felony.",
-      "No crime, because it’s just a prank on a teacher.",
-      "Extortion.",
-      "Disturbing the peace."
+      "A threat of injury aimed at changing an official act.",
+      "A complaint about school discipline delivered on school grounds.",
+      "A demand that actually succeeds in changing an official decision.",
+      "An offensive remark made to another student about the principal."
     ],
-    "expectedAnswer": "Threatening a public officer (or school official) to influence performance of duties, a felony.",
+    "expectedAnswer": "A threat of injury aimed at changing an official act.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Threatening a public officer (which includes public employees like a school principal or teacher) with harm to influence them in their official capacity is a crime (Penal Code §71 in California). It’s a felony offense. The student’s email is not viewed as a harmless prank; it’s taken seriously as a criminal threat against an official. (Extortion would involve a demand for property or something of value under threat, which is not exactly the case here.)"
+    "explanation": "The threatened harm is directed at the employee to influence performance of a duty. The principal need not give in."
   },
   {
     "id": "scenario-guide-060",
     "category": "scenario",
     "title": "Scenario 60",
-    "scenario": "True or False: Probable cause to search means there is a fair probability that evidence of a crime or contraband will be found in the place to be searched.",
+    "scenario": "Video shows a thief lock stolen cameras in unit 14 ten minutes ago. Officers have no name for the thief. Which assessment best addresses probable cause to search?",
     "questions": [
-      "True",
-      "False"
+      "The recent video links evidence to a particular place despite the unknown identity.",
+      "A search warrant requires probable cause to arrest a named renter first."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The recent video links evidence to a particular place despite the unknown identity.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Probable cause to search exists when the known facts would lead a reasonable person to strongly suspect that the items sought are connected to criminal activity and are presently at the location to be searched. It’s more than a hunch – it’s a fair probability based on specific facts."
+    "explanation": "Probable cause to search asks whether evidence is fairly likely to be at the specified location. Arrest identity is a separate issue."
   },
   {
     "id": "scenario-guide-061",
     "category": "scenario",
     "title": "Scenario 61",
-    "scenario": "True or False: To obtain physical evidence from inside a suspect’s body (such as a blood sample), officers generally need a search warrant or valid consent, unless exigent circumstances justify an immediate, warrantless extraction.",
+    "scenario": "A cooperative, conscious DUI arrestee declines a blood draw. No emergency interferes with a timely warrant request. Which course best addresses the bodily intrusion?",
     "questions": [
-      "True",
-      "False"
+      "Seek a warrant before directing a nonconsensual evidentiary blood draw.",
+      "Rely on the custodial arrest as authority to draw blood incident to arrest."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Seek a warrant before directing a nonconsensual evidentiary blood draw.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Intrusive searches into a person’s body (for blood, DNA, etc.) are highly protected. Typically, police must secure a search warrant or have the suspect’s consent to perform such procedures. Only in emergency conditions — for instance, when waiting for a warrant would mean losing the evidence (like alcohol dissipating in blood, under certain circumstances) — can they proceed without a warrant."
+    "explanation": "A blood draw is an intrusive search. The arrest alone does not justify it, and normal alcohol dissipation does not establish an emergency in every case."
   },
   {
     "id": "scenario-guide-062",
     "category": "scenario",
     "title": "Scenario 62",
-    "scenario": "A suspect is about to swallow a small packet of drugs as officers move in to arrest him. To save the evidence (and possibly the suspect’s life), an officer grabs the suspect’s throat briefly to prevent him from swallowing it. Is this permissible?",
+    "scenario": "During a lawful arrest, a suspect raises a suspected drug packet toward the mouth. An officer briefly restrains the wrist, the packet drops and the suspect reports having swallowed another packet. What is the best response?",
     "questions": [
-      "Yes. Officers may use reasonable (non-deadly) force to prevent a suspect from destroying evidence by swallowing, especially for safety reasons.",
-      "No. Any force to obtain evidence inside a suspect’s body is prohibited without a court order.",
-      "Yes, but only if the suspect explicitly consented to the seizure of the evidence.",
-      "No. The officers should have waited for the suspect to finish and then pumped his stomach at the hospital."
+      "Secure the dropped evidence, reassess restraint and summon urgent medical aid.",
+      "Maintain evidence-focused restraint until the suspect identifies the substance.",
+      "Treat probable cause as authority for an immediate forced internal search.",
+      "Complete field identification of the dropped packet before requesting care."
     ],
-    "expectedAnswer": "Yes. Officers may use reasonable (non-deadly) force to prevent a suspect from destroying evidence by swallowing, especially for safety reasons.",
+    "expectedAnswer": "Secure the dropped evidence, reassess restraint and summon urgent medical aid.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Officers are allowed to use reasonable force to prevent the destruction of evidence. Stopping a suspect from swallowing contraband (using care not to seriously harm the suspect) is generally permissible. The key is that the force must be proportionate and not likely to cause severe injury (e.g., not using deadly force simply to recover evidence)."
+    "explanation": "Brief reasonable intervention may protect life and evidence. Possible ingestion requires prompt medical attention. Evidence preservation does not justify choking or dangerous extraction."
   },
   {
     "id": "scenario-guide-063",
     "category": "scenario",
     "title": "Scenario 63",
-    "scenario": "After a DUI crash, the driver is unconscious. Officers have no time to seek a warrant due to the driver’s medical condition potentially dissipating blood alcohol evidence. Hospital staff draw the driver’s blood at the officer’s request. Is this blood draw admissible?",
+    "scenario": "A suspected impaired driver is unconscious after a serious crash. Rescue demands occupy the available officers, a breath test is impossible and emergency surgery will preclude a timely draw. What best supports a medically reasonable blood draw without a warrant?",
     "questions": [
-      "Yes, because exigent circumstances (rapidly dissipating alcohol in the bloodstream and an emergency medical situation) can justify a warrantless blood draw.",
-      "No, because an unconscious person cannot consent and a warrant was not obtained.",
-      "Yes, because hospitals can always draw blood for police upon request.",
-      "No, because chemical tests require explicit consent from the suspect."
+      "Specific emergency demands make obtaining a warrant in time impracticable.",
+      "Unconsciousness itself supplies affirmative consent to police testing.",
+      "The collision automatically substitutes for judicial authorization.",
+      "Every suspected alcohol offense creates the same exigency."
     ],
-    "expectedAnswer": "Yes, because exigent circumstances (rapidly dissipating alcohol in the bloodstream and an emergency medical situation) can justify a warrantless blood draw.",
+    "expectedAnswer": "Specific emergency demands make obtaining a warrant in time impracticable.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "While the Supreme Court generally requires warrants for blood draws in DUI cases, there is an exigent circumstances exception. In a case where the suspect is unconscious and evidence is dissipating, and time is critical due to medical treatment, a warrantless blood draw can be deemed reasonable. Absent such exigency, a warrant would normally be needed if the suspect cannot consent."
+    "explanation": "Assess the practical delay, medical demands and risk of losing evidence together. Document why a timely warrant was impracticable under the actual conditions."
   },
   {
     "id": "scenario-guide-064",
     "category": "scenario",
     "title": "Scenario 64",
-    "scenario": "True or False: Requiring a suspect to provide fingerprint or handwriting samples does not violate the suspect’s Fifth Amendment right against self-incrimination.",
+    "scenario": "After a lawful booking, an investigator obtains fingerprints and a court-authorized handwriting sample using neutral dictated words. Which distinction controls the self-incrimination question?",
     "questions": [
-      "True",
-      "False"
+      "Both samples display physical characteristics rather than compelled factual admissions.",
+      "The handwriting sample becomes testimonial merely because the suspect uses words."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Both samples display physical characteristics rather than compelled factual admissions.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Fingerprints, handwriting exemplars, voice samples, and other physical identifying characteristics are not considered testimonial evidence. Therefore, compelling a suspect to provide them does not infringe on the Fifth Amendment (though proper legal process should be followed). These are physical evidence, and suspects generally cannot refuse on self-incrimination grounds."
+    "explanation": "The Fifth Amendment protects against compelled testimonial communication. A neutral exemplar displays writing characteristics without requiring an account of the crime."
   },
   {
     "id": "scenario-guide-065",
     "category": "scenario",
     "title": "Scenario 65",
-    "scenario": "Why must an officer remain neutral and avoid suggestive conduct during a witness identification procedure?",
+    "scenario": "After selecting a photo, a witness says, “I think that's him.” Before recording confidence, an officer says, “You picked our suspect.” What is the principal evidentiary problem?",
     "questions": [
-      "To ensure the identification is fair and reliable, protecting the suspect’s due process rights.",
-      "To increase the chance the witness picks the suspect.",
-      "Because the officer might become a witness later.",
-      "So that the officer cannot be accused of any wrongdoing at all."
+      "Feedback may inflate the witness's later confidence.",
+      "The witness must now repeat the selection before a second officer.",
+      "The remark converts a photographic display into a custodial lineup.",
+      "The selection becomes an admission requiring Miranda warnings."
     ],
-    "expectedAnswer": "To ensure the identification is fair and reliable, protecting the suspect’s due process rights.",
+    "expectedAnswer": "Feedback may inflate the witness's later confidence.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Officers must conduct line-ups, show-ups, and photo arrays in a neutral manner to avoid inadvertently influencing the witness. If an officer prompts or suggests who the suspect is, it can taint the identification and violate due process. A fair, unbiased procedure helps ensure any identification is based solely on the witness’s memory and is admissible in court."
+    "explanation": "Record confidence in the witness's own words immediately and avoid confirming feedback. Later certainty may reflect the officer's comment."
   },
   {
     "id": "scenario-guide-066",
     "category": "scenario",
     "title": "Scenario 66",
-    "scenario": "After a robbery, officers detain a suspect nearby and bring the eyewitness victim to view him within minutes of the crime. To avoid being suggestive during this field show-up, officers should:",
+    "scenario": "Minutes after a robbery, officers arrange a field identification near the scene. The witness asks whether the detained person is the robber. Which response best reduces suggestion?",
     "questions": [
-      "Refrain from making any comments indicating they believe this is the perpetrator and tell the witness that the person may or may not be the culprit.",
-      "Handcuff the suspect in front of the witness to ensure the witness feels safe in identifying him.",
-      "Say to the witness, \"We caught the guy who did it, we just need you to confirm.\"",
-      "Show the witness a single photo of the suspect first for confirmation."
+      "“The person may or may not be involved. You do not have to make an identification.”",
+      "“The clothing matches your description. Tell me whether the face matches too.”",
+      "“We need a decision before we can release this person.”",
+      "“Another witness was fairly certain. Give us your independent opinion.”"
     ],
-    "expectedAnswer": "Refrain from making any comments indicating they believe this is the perpetrator and tell the witness that the person may or may not be the culprit.",
+    "expectedAnswer": "“The person may or may not be involved. You do not have to make an identification.”",
     "keyPoints": [],
     "tags": [],
-    "explanation": "In a field show-up, officers should carefully avoid influencing the witness. They should simply present the detained person and use a neutral admonition like \"this may or may not be the person.\" They should not suggest that they believe the suspect is guilty. Handcuffing might be necessary for safety but should be minimized in witness view if possible, and showing only a single photo or making confirming statements are inherently suggestive and should be avoided."
+    "explanation": "A neutral admonition removes pressure to choose. Describing corroboration or another witness's opinion can influence identification."
   },
   {
     "id": "scenario-guide-067",
     "category": "scenario",
     "title": "Scenario 67",
-    "scenario": "Which of the following is a proper way to conduct a photographic lineup (photo spread)?",
+    "scenario": "A witness described a distinctive cheek scar. In a proposed six-photo lineup only the suspect has a visible scar. What revision best protects reliability?",
     "questions": [
-      "Use a minimum of six photographs, including the suspect and five fillers who generally match the suspect’s description.",
-      "Show the witness only the suspect’s photo to see if they recognize the suspect.",
-      "Tell the witness which photo is the suspect after the witness makes an identification.",
-      "Use photos where the suspect stands out significantly from the others to ensure identification."
+      "Use comparable fillers and blind or blinded administration.",
+      "Retain the photos but place the suspect in the middle of the sequence.",
+      "Have the lead investigator explain why only one photo shows the scar.",
+      "Show the suspect first and reserve the other photos for uncertainty."
     ],
-    "expectedAnswer": "Use a minimum of six photographs, including the suspect and five fillers who generally match the suspect’s description.",
+    "expectedAnswer": "Use comparable fillers and blind or blinded administration.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A fair photo lineup involves multiple photos (at least six in California standard practice) of similar-looking individuals, one of whom is the suspect. This prevents the suspect from unduly standing out. The witness should view them without suggestion. Showing only the suspect’s photo or making the suspect obvious would be impermissibly suggestive and would undermine the procedure’s validity."
+    "explanation": "Fillers should fit the prior description without making the suspect stand out. Neutral administration limits cues that can steer the witness."
   },
   {
     "id": "scenario-guide-068",
     "category": "scenario",
     "title": "Scenario 68",
-    "scenario": "True or False: Once a suspect has been formally charged (indicted or arraigned) for a crime, they are entitled to have an attorney present during any physical lineup conducted for that crime.",
+    "scenario": "A defendant has been indicted for robbery. Detectives plan a live lineup and a separate display of photographs to a witness. Absent waiver, where does the Sixth Amendment lineup right to counsel apply?",
     "questions": [
-      "True",
-      "False"
+      "At the post-indictment live lineup for that robbery.",
+      "At both procedures because each occurs after indictment."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "At the post-indictment live lineup for that robbery.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "After the initiation of formal judicial proceedings (charging), the Sixth Amendment right to counsel attaches to critical stages, including an in-person lineup identification. At that point, the suspect’s attorney must be allowed to attend the lineup to ensure fairness. Prior to formal charges, there is no such right to counsel at a lineup, but due process still requires the lineup to be non-suggestive."
+    "explanation": "The accused participates personally in the live lineup, a critical stage. A witness's examination of photographs does not carry the same right."
   },
   {
     "id": "scenario-guide-069",
     "category": "scenario",
     "title": "Scenario 69",
-    "scenario": "Officer West asks a driver for consent to search his car. The driver says, \"Okay, but not the trunk.\" Officer West searches the passenger compartment and then, despite the limitation, opens the trunk and finds illegal firearms. In court, the driver's attorney moves to suppress the guns. What is the likely result?",
+    "scenario": "West receives permission to search the cabin but hears, “Stay out of the trunk.” With no separate grounds, West uses a release inside the cabin to open the trunk and finds stolen rifles. What is the strongest suppression argument?",
     "questions": [
-      "The firearms will be suppressed because the officer exceeded the scope of the consent.",
-      "The firearms will be admitted because consent to search a car includes the trunk.",
-      "The firearms will be admitted since finding weapons overrides any consent issue.",
-      "The firearms will be suppressed only if the driver explicitly objected again at the moment of trunk opening."
+      "The express limit excluded the trunk regardless of the release location.",
+      "Consent became invalid when the driver limited the search area.",
+      "Use of a factory release transforms the inspection into an inventory.",
+      "The driver's presence required a renewed warning before each compartment."
     ],
-    "expectedAnswer": "The firearms will be suppressed because the officer exceeded the scope of the consent.",
+    "expectedAnswer": "The express limit excluded the trunk regardless of the release location.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "When a person consents to a search but clearly limits its scope (here, excluding the trunk), officers must respect that limitation. By searching the trunk anyway, Officer West exceeded the scope of the consent, making that part of the search unlawful. Therefore, the firearms found in the trunk would likely be suppressed as evidence."
+    "explanation": "The driver's words define the permitted area. The ability to open a compartment from a permitted location does not broaden consent."
   },
   {
     "id": "scenario-guide-001",
     "category": "scenario",
     "title": "Scenario 1",
-    "scenario": "Officer Lopez stops a car for a traffic violation. After handling the citation, Lopez asks the driver if he is carrying any drugs. The driver replies, \"Go ahead and check,\" and opens the trunk, revealing illegal narcotics. No force or commands were used by Lopez. What type of contact is this, and was the search legal?",
+    "scenario": "Lopez returns a driver's documents and says the driver is free to leave. As Lopez steps away, the driver agrees to a request to check the trunk for a stolen suitcase. What supports opening the trunk?",
     "questions": [
-      "It was a traffic detention, and the search was legal because the driver freely consented.",
-      "It was a detention, and the search was illegal because there was no warrant or probable cause.",
-      "It was a consensual encounter, so the officer needed no grounds and the search was lawful.",
-      "It was an arrest, and the search was automatically legal as a search incident to arrest."
+      "Voluntary permission during a new consensual encounter.",
+      "Residual detention authority from the completed traffic stop.",
+      "Probable cause supplied by the driver's agreement.",
+      "An inventory justified by the earlier traffic violation."
     ],
-    "expectedAnswer": "It was a traffic detention, and the search was legal because the driver freely consented.",
+    "expectedAnswer": "Voluntary permission during a new consensual encounter.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The driver was still lawfully detained for the traffic stop, but he voluntarily consented to the search. Consent is a recognized exception to the warrant requirement, so the search of the trunk was legal."
+    "explanation": "The traffic mission ended. The driver could leave and freely authorized a limited search. Consent supplies authority within its scope without extending the stop."
   },
   {
     "id": "scenario-guide-070",
     "category": "scenario",
     "title": "Scenario 70",
-    "scenario": "Officer Young stops a man on the street matching a suspect’s description. Without arresting or handcuffing him, Young asks, \"Do you have anything illegal on you?\" The man admits to carrying drugs and is then arrested. The defense argues the statement should be excluded because no Miranda warning was given. What factor is most important in determining if Miranda was required at that moment?",
+    "scenario": "Young briefly detains an adult on a public sidewalk and asks where a stolen phone is. The person answers before arrest. The question was investigative. What remaining issue controls whether warnings were needed?",
     "questions": [
-      "Whether the man was \"in custody\" (significantly deprived of freedom) at the time of questioning.",
-      "The seriousness of the crime being investigated.",
-      "The fact that incriminating questions were asked at all.",
-      "The time of day the stop occurred."
+      "Whether the restraint already resembled formal arrest when Young asked.",
+      "Whether the officer later developed enough grounds to arrest.",
+      "Whether the person knew the phone had been reported stolen.",
+      "Whether the answer was recorded on a body camera."
     ],
-    "expectedAnswer": "Whether the man was \"in custody\" (significantly deprived of freedom) at the time of questioning.",
+    "expectedAnswer": "Whether the restraint already resembled formal arrest when Young asked.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Miranda warnings are required for custodial interrogation. The key issue is whether the stop had evolved into a custodial situation (a formal arrest or its functional equivalent) when the question was asked. If Officer Young’s stop was an investigative detention (not full custody), Miranda is not yet required. If it had become effectively an arrest, then it would be. The determining factor is the degree of restraint on the man’s freedom, not the crime’s severity or time of day."
+    "explanation": "Miranda custody is assessed objectively at the time of questioning. A person can be detained for Fourth Amendment purposes without being in Miranda custody."
   },
   {
     "id": "scenario-guide-071",
     "category": "scenario",
     "title": "Scenario 71",
-    "scenario": "A landlord, without telling the tenant, enters the tenant’s apartment and finds illegal drugs in a closet. He calls the police and hands them the drugs. The tenant argues this was an illegal search. How will the law treat this situation?",
+    "scenario": "A landlord acting entirely for personal reasons opens a tenant's closet and hands police a stolen camera. Police neither suggested nor participated in the search. Which conclusion best addresses the tenant's Fourth Amendment claim?",
     "questions": [
-      "The drugs are admissible because the Fourth Amendment doesn’t apply to searches done by private citizens acting on their own.",
-      "The drugs are inadmissible because the tenant did not consent to the landlord’s search.",
-      "The drugs are inadmissible since the landlord is an agent of the police by turning evidence over.",
-      "The drugs are admissible only if the landlord had a search warrant."
+      "The independent private search generally does not trigger the Fourth Amendment.",
+      "The landlord's ownership also authorizes a police search of the entire unit.",
+      "Police acceptance of the camera retroactively makes the landlord their agent.",
+      "A possible breach of the lease automatically excludes the camera."
     ],
-    "expectedAnswer": "The drugs are admissible because the Fourth Amendment doesn’t apply to searches done by private citizens acting on their own.",
+    "expectedAnswer": "The independent private search generally does not trigger the Fourth Amendment.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Fourth Amendment restricts government (state) actions, not purely private individuals. In this scenario, the landlord’s search was a private action, not at the direction of law enforcement. Therefore, although the landlord may have violated the lease or privacy expectations, it wasn’t a constitutional search, and the evidence he turned over can be used by police. (If the landlord had been acting at police request, it might be different, but here he wasn’t an agent of the police initially.)"
+    "explanation": "Government participation is the key issue. Independent private misconduct may have other consequences without authorizing a new police intrusion."
   },
   {
     "id": "scenario-guide-072",
     "category": "scenario",
     "title": "Scenario 72",
-    "scenario": "True or False: If officers obtain evidence as a result of an unlawful search or seizure, not only is that evidence likely inadmissible, but any additional evidence derived from it may also be excluded as \"fruit of the poisonous tree.\"",
+    "scenario": "An unlawful search reveals a locker number. Officers rely solely on that discovery to find stolen watches in the locker. What issue extends beyond the first search?",
     "questions": [
-      "True",
-      "False"
+      "The watches may be suppressible as evidence derived from the violation.",
+      "Moving the investigation to another location automatically breaks the causal chain."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The watches may be suppressible as evidence derived from the violation.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under the exclusionary rule and its “fruit of the poisonous tree” doctrine, illegally obtained evidence is generally inadmissible, and so is other evidence discovered solely because of the original illegality. For example, if an unlawful search yields a key that leads to another stash of evidence, that later evidence can be suppressed as well, unless an exception applies."
+    "explanation": "The second discovery flowed directly from the first. A genuinely independent source, attenuation or another exception would require additional facts."
   },
   {
     "id": "scenario-guide-073",
     "category": "scenario",
     "title": "Scenario 73",
-    "scenario": "True or False: In California, a person on parole generally has waived Fourth Amendment rights to search, allowing peace officers to search the parolee’s residence, vehicle, or person at any time without a warrant or further cause.",
+    "scenario": "An officer confirms active California parole status before conducting a reasonable compliance search of the parolee's own backpack. There is no harassment or separate crime tip. Which rule applies?",
     "questions": [
-      "True",
-      "False"
+      "Known parole search authority can support this search without individualized suspicion.",
+      "The officer needs fresh reasonable suspicion for every personal container."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Known parole search authority can support this search without individualized suspicion.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Parolees are typically subject to search conditions as a condition of release, meaning they must agree to be searched by law enforcement at any time. This significantly reduces their expectation of privacy, so officers can search a parolee without a warrant, probable cause, or suspicion (though not for harassment). Probationers often have similar conditions, depending on the terms."
+    "explanation": "Parole search authority limits privacy expectations but has boundaries. It does not authorize arbitrary, harassing or unreasonable conduct."
   },
   {
     "id": "scenario-guide-074",
     "category": "scenario",
     "title": "Scenario 74",
-    "scenario": "A suspect’s car is lawfully impounded after the suspect’s arrest. Per department policy, an officer conducts an inventory of the vehicle’s contents before towing. During the inventory, the officer finds a bag of stolen credit cards in the trunk. Are these cards admissible as evidence?",
+    "scenario": "A vehicle blocking a blind curve is lawfully impounded when the driver is arrested. Following standard inventory procedures, an officer lists trunk contents and recognizes credit cards named in a theft bulletin. What supports using that discovery?",
     "questions": [
-      "Yes. Evidence found during a good-faith inventory of an impounded vehicle is admissible, since the search is for safekeeping of property, not investigation.",
-      "No. The officer needed a warrant to search the trunk.",
-      "Yes, but only if the driver consented to the inventory search.",
-      "No. An inventory search is not allowed to open closed containers like a trunk."
+      "A good-faith inventory conducted within standardized limits.",
+      "The driver's arrest alone authorized an evidentiary trunk search.",
+      "A tow request extinguished all privacy interests in the vehicle.",
+      "The cards retroactively supplied probable cause for the inventory."
     ],
-    "expectedAnswer": "Yes. Evidence found during a good-faith inventory of an impounded vehicle is admissible, since the search is for safekeeping of property, not investigation.",
+    "expectedAnswer": "A good-faith inventory conducted within standardized limits.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Inventory searches of lawfully impounded vehicles are an exception to the warrant requirement. They are intended to secure and document property, not to search for evidence. As long as the officer followed department policy, any contraband or evidence (like stolen credit cards) found in the course of that inventory is admissible. The trunk can be included if that’s part of the standard inventory procedure."
+    "explanation": "The independent reason for impound and standardized caretaking procedure matter. Evidence encountered during a legitimate inventory may be seized."
   },
   {
     "id": "scenario-guide-034",
     "category": "scenario",
     "title": "Scenario 34",
-    "scenario": "The Fourth Amendment to the U.S. Constitution primarily protects individuals against:",
+    "scenario": "A city officer opens a locked suitcase without authority. The owner is never questioned or prosecuted. Which constitutional protection most directly addresses opening the case?",
     "questions": [
-      "Unreasonable searches and seizures by the government.",
-      "Self-incrimination and coerced confessions.",
-      "Cruel and unusual punishment.",
-      "Double jeopardy in criminal trials."
+      "Fourth Amendment protection against unreasonable government searches.",
+      "Fifth Amendment protection against compelled testimony.",
+      "Sixth Amendment assistance of counsel after formal charges.",
+      "Eighth Amendment limits on excessive punishment."
     ],
-    "expectedAnswer": "Unreasonable searches and seizures by the government.",
+    "expectedAnswer": "Fourth Amendment protection against unreasonable government searches.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Fourth Amendment guards against unreasonable searches and seizures. It requires that most searches and arrests be reasonable, usually meaning conducted with a warrant or a valid exception. (Self-incrimination is protected by the Fifth Amendment; cruel and unusual punishment by the Eighth; double jeopardy by the Fifth.)"
+    "explanation": "The intrusion concerns a protected container. Neither questioning nor a prosecution is necessary for a search issue to arise."
   },
   {
     "id": "scenario-guide-075",
     "category": "scenario",
     "title": "Scenario 75",
-    "scenario": "Detective Thompson has probable cause that a suspect is selling drugs from his house. Thompson also learns the suspect will be leaving town in two days. The detective secures a search warrant for the house, but due to a clerical delay, the warrant isn’t executed for 12 days. When the team finally searches, they seize evidence. Is there an issue with this search?",
+    "scenario": "Thompson receives a California search warrant for a residence. A filing error delays the first attempt at execution until twelve days after issuance. No new warrant has issued. What should Thompson do?",
     "questions": [
-      "Yes. In California, a search warrant must be executed within 10 days of issuance; waiting 12 days made the warrant stale and the search invalid.",
-      "No. As long as probable cause still existed, the warrant was fine to execute.",
-      "Yes, but only if the suspect had already left town.",
-      "No. Warrants don’t expire in California."
+      "Seek fresh judicial authorization supported by current probable cause.",
+      "Execute because the delay resulted from a clerical error.",
+      "Count ten business days from receipt by the assigned team.",
+      "Execute now and explain the delay when returning the warrant."
     ],
-    "expectedAnswer": "Yes. In California, a search warrant must be executed within 10 days of issuance; waiting 12 days made the warrant stale and the search invalid.",
+    "expectedAnswer": "Seek fresh judicial authorization supported by current probable cause.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "California search warrants become stale after 10 days if not executed. Officers generally have 10 days from the date the warrant is issued to serve it. In this scenario, waiting 12 days violated that requirement, so the warrant had expired, making the search improper and the evidence subject to suppression."
+    "explanation": "Penal Code §1534 gives a ten-day period from issuance for execution and return. A clerical delay does not revive an unexecuted warrant after expiration."
   },
   {
     "id": "scenario-guide-076",
     "category": "scenario",
     "title": "Scenario 76",
-    "scenario": "Officers develop probable cause that illegal drugs are in a suspect’s house, but they have no warrant. One officer is left to watch the house while another quickly seeks a search warrant. While waiting, the officers prevent the suspect from re-entering the home. Is this action legal?",
+    "scenario": "A resident knows police have probable cause that easily destroyed evidence is inside. Specific facts indicate an immediate risk of destruction. Officers promptly seek a warrant and briefly require accompanied reentry. Which factor best supports the restriction?",
     "questions": [
-      "Yes. Temporarily securing the premises from the outside to prevent destruction of evidence while a warrant is obtained is legal.",
-      "No. Without a warrant, officers cannot restrict a suspect’s movement around their property.",
-      "Yes, but only if the suspect consents to staying outside.",
-      "No. The officers must not take any action until the warrant is actually in hand."
+      "The targeted, temporary restraint addresses a concrete risk while officers diligently seek a warrant.",
+      "Probable cause alone permits excluding occupants until the next shift.",
+      "A pending application gives the team authority to begin searching inside.",
+      "The resident's awareness of police interest eliminates the home's privacy protection."
     ],
-    "expectedAnswer": "Yes. Temporarily securing the premises from the outside to prevent destruction of evidence while a warrant is obtained is legal.",
+    "expectedAnswer": "The targeted, temporary restraint addresses a concrete risk while officers diligently seek a warrant.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Officers may secure a location (from outside) to preserve evidence while diligently obtaining a search warrant. They didn’t search or enter without a warrant; they only prevented potential evidence destruction. Courts allow this limited action when officers have probable cause and are in the process of getting a warrant."
+    "explanation": "A limited restraint may be reasonable when supported by probable cause, an actual preservation concern and diligent action. A general search requires separate authority."
   },
   {
     "id": "scenario-guide-077",
     "category": "scenario",
     "title": "Scenario 77",
-    "scenario": "Officers are executing a search warrant for stolen jewelry. During the search, one officer opens a small tin box and finds illegal drugs inside. Which is true regarding seizure of the drugs?",
+    "scenario": "A warrant authorizes a search for a stolen wedding ring. An officer opens a small tin that could contain it and recognizes packets as contraband based on their distinctive markings and other evidence. Which rule applies?",
     "questions": [
-      "The drugs can be seized under the Nexus rule, because they were found in plain view during a lawful search and are obviously contraband.",
-      "The drugs cannot be seized since they weren’t listed in the warrant.",
-      "The drugs can be seized only if the suspect gives consent at the scene.",
-      "The drugs must be left in place and a second warrant obtained specifically for the drugs."
+      "The lawful search exposed an item whose criminal nature was immediately apparent.",
+      "Only property individually listed on the warrant may be seized.",
+      "Discovery of unrelated evidence ends authority to continue looking for the ring.",
+      "The discovery expands the warrant to every address connected to the occupant."
     ],
-    "expectedAnswer": "The drugs can be seized under the Nexus rule, because they were found in plain view during a lawful search and are obviously contraband.",
+    "expectedAnswer": "The lawful search exposed an item whose criminal nature was immediately apparent.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "While searching within the scope of a valid warrant (places where jewelry could reasonably be), the officer can lawfully seize other items in plain view if it’s immediately apparent they are contraband or evidence of a crime. This is known as the Nexus rule – if officers are lawfully searching and come across clearly illegal items, they can take them even if not named in the warrant."
+    "explanation": "The tin could hold the ring. Lawful access and probable cause to recognize contraband allow a plain-view seizure even when the item was not listed."
   },
   {
     "id": "scenario-guide-078",
     "category": "scenario",
     "title": "Scenario 78",
-    "scenario": "An officer is lawfully inside a home speaking with a resident. The officer notices a bag of illegal drugs on the coffee table in plain sight and seizes it. Why is this seizure lawful?",
+    "scenario": "An officer is invited into a living room to take a report. On a table within reach is a stolen trophy bearing the unique name and number from a recent bulletin. What permits seizure?",
     "questions": [
-      "Because the officer had consent to be in the home and the contraband was in plain view, making its seizure legal without a warrant.",
-      "It isn’t lawful; the officer needed a warrant specifically for the drugs.",
-      "Because possession of drugs is a felony, no warrant is needed to seize evidence of a felony.",
-      "It’s not lawful unless the officer discovered the drugs during a search, rather than just seeing them."
+      "Lawful presence, lawful access and probable cause from the visible engraving.",
+      "An invitation to speak gives implied consent to search for stolen property.",
+      "The object's visibility eliminates the need for lawful access to it.",
+      "The resident must admit knowing the trophy was stolen before seizure."
     ],
-    "expectedAnswer": "Because the officer had consent to be in the home and the contraband was in plain view, making its seizure legal without a warrant.",
+    "expectedAnswer": "Lawful presence, lawful access and probable cause from the visible engraving.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The officer was legitimately present in the home (with consent, presumably) and observed contraband in plain view. Under the plain view doctrine, if the officer has lawful access to the area and it’s immediately apparent that the item is contraband or evidence, the officer can seize it without a warrant."
+    "explanation": "The identifying details were visible without moving the trophy. A plain-view seizure does not require the resident's confession or a broader consent search."
   },
   {
     "id": "scenario-guide-079",
     "category": "scenario",
     "title": "Scenario 79",
-    "scenario": "A deputy walks onto a large rural property without a warrant and finds a field of marijuana plants growing in an open, unfenced area far from the house. Is this a Fourth Amendment search?",
+    "scenario": "A deputy crosses a posted pasture well beyond the fenced domestic area of a ranch. The pasture is used only for grazing. Which distinction controls a Fourth Amendment challenge to the observation of stolen machinery there?",
     "questions": [
-      "No. There is no reasonable expectation of privacy in open fields, so the plants can be seized.",
-      "Yes. Any private property beyond the curtilage is fully protected by the Fourth Amendment.",
-      "Yes, because the deputy trespassed to find the plants.",
-      "No, because marijuana is contraband and not protected by the Constitution."
+      "The pasture is an open field outside the home's protected curtilage.",
+      "A posted boundary extends the home's protection across the entire parcel.",
+      "The owner must share the pasture with others before the open-fields rule applies.",
+      "An open field loses that status whenever farm equipment is stored there."
     ],
-    "expectedAnswer": "No. There is no reasonable expectation of privacy in open fields, so the plants can be seized.",
+    "expectedAnswer": "The pasture is an open field outside the home's protected curtilage.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The open fields doctrine holds that areas outside the immediate residential area (curtilage) do not carry a reasonable expectation of privacy, even if they are private property. The deputy’s discovery of the marijuana field did not constitute a search in the constitutional sense, so the plants may be seized and used as evidence."
+    "explanation": "Consider proximity, enclosure, domestic use and shielding. A property boundary alone does not make remote grazing land part of the home's curtilage."
   },
   {
     "id": "scenario-guide-080",
     "category": "scenario",
     "title": "Scenario 80",
-    "scenario": "Officer Jones lawfully arrests a suspect in the suspect’s living room for outstanding warrants. After handcuffing the suspect, Jones searches the suspect’s person and the area immediately around the couch where the suspect was sitting, finding a knife under a cushion. Is this search permissible?",
+    "scenario": "During a lawful custodial arrest in a living room, the still-unrestrained arrestee reaches toward a cushion beside one hand. Jones immediately checks beneath it for a weapon. Which fact best supports the scope of this search?",
     "questions": [
-      "Yes. After an arrest, an officer may search the arrestee and the area within their immediate reach for weapons or evidence.",
-      "No. Once the suspect is handcuffed, the officer cannot search any area around him.",
-      "Yes, but only if the suspect consented to the search.",
-      "No. An officer must obtain a search warrant to search the area around an arrestee."
+      "The cushion concealed a space within the arrestee's immediate control.",
+      "The arrest warrant implicitly authorized a search of the living room.",
+      "Ownership of the couch determined the search boundary.",
+      "The arrest authorized a protective sweep of containers throughout the home."
     ],
-    "expectedAnswer": "Yes. After an arrest, an officer may search the arrestee and the area within their immediate reach for weapons or evidence.",
+    "expectedAnswer": "The cushion concealed a space within the arrestee's immediate control.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "When a lawful arrest is made, the officer can conduct a search incident to that arrest. This includes a full search of the arrestee’s person and the area within their immediate control (where they might reach for a weapon or destroy evidence). In this case, looking under the couch cushion near the suspect is within that scope, so finding and seizing the knife is permissible."
+    "explanation": "A contemporaneous search incident to arrest can cover areas from which the person could obtain a weapon or destroy evidence. Actual access matters."
   },
   {
     "id": "scenario-guide-081",
     "category": "scenario",
     "title": "Scenario 81",
-    "scenario": "Police arrest a driver for driving with a suspended license, handcuffing him and securing him in the patrol car. Another officer then searches the driver’s car incident to the arrest and finds illegal drugs under the seat. Will that search incident to arrest be lawful?",
+    "scenario": "A suspended-license arrestee is cuffed in a locked patrol car. Officers have no reason to expect evidence of that offense in the vehicle. Which conclusion follows under the vehicle search-incident rule?",
     "questions": [
-      "No. Since the driver was secured and the arrest was for a suspended license (a non-evidence crime), a search of the vehicle was not justified incident to this arrest.",
-      "Yes. Any time someone is arrested from a vehicle, officers can search the entire vehicle as incident to arrest.",
-      "Yes, because finding drugs validates the search after the fact.",
-      "No, because only the arrestee’s body can be searched incident to arrest, not vehicles."
+      "Neither access nor an offense-related evidence basis supports the search.",
+      "Recent occupancy alone permits a search of the passenger compartment.",
+      "A lawful custodial arrest permits opening the trunk for license records.",
+      "Securing the driver authorizes a search before any impound decision."
     ],
-    "expectedAnswer": "No. Since the driver was secured and the arrest was for a suspended license (a non-evidence crime), a search of the vehicle was not justified incident to this arrest.",
+    "expectedAnswer": "Neither access nor an offense-related evidence basis supports the search.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Under current law (Arizona v. Gant), once an arrestee is secured and cannot access the vehicle, officers cannot search the vehicle incident to arrest unless they have reason to believe evidence related to the offense of arrest might be inside. Driving on a suspended license is not an offense that would yield evidence in the car, so the search in this scenario would be unlawful and the drugs would likely be suppressed."
+    "explanation": "Under Arizona v. Gant, assess access at search time and whether evidence of the arrest offense might reasonably be found. Neither basis is present here."
   },
   {
     "id": "scenario-guide-082",
     "category": "scenario",
     "title": "Scenario 82",
-    "scenario": "Officers respond to a 911 call of a woman screaming inside a house. They arrive, hear continued screams and sounds of a struggle from inside, and the door is locked. What can they do?",
+    "scenario": "A caller reports an assault inside a house. At the door officers hear a cry for help, a crash and then silence. No one answers. What is the most defensible immediate action?",
     "questions": [
-      "Enter immediately without a warrant under exigent circumstances to prevent harm.",
-      "Wait for a warrant since it’s a private residence.",
-      "Leave and return with a SWAT team.",
-      "Shout through the door and wait for an invitation to enter."
+      "Enter to locate and aid anyone in immediate danger, limiting the search to that need.",
+      "Remain outside until officers establish the precise crime committed.",
+      "Enter to collect evidence throughout the residence before locating the caller.",
+      "Treat the silence as proof the reported emergency has ended."
     ],
-    "expectedAnswer": "Enter immediately without a warrant under exigent circumstances to prevent harm.",
+    "expectedAnswer": "Enter to locate and aid anyone in immediate danger, limiting the search to that need.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The officers can lawfully force entry without a warrant due to exigent circumstances – specifically the emergency of someone inside possibly being in immediate danger. The immediate need to protect life or prevent serious injury justifies a warrantless entry in this scenario."
+    "explanation": "The caller's account and sounds support a reasonable belief that urgent assistance is needed. Once the emergency ends, further evidence gathering requires its own justification."
   },
   {
     "id": "scenario-guide-083",
     "category": "scenario",
     "title": "Scenario 83",
-    "scenario": "A suspect runs from police into his house and slams the door. The officers have probable cause that he just committed a felony assault and were actively chasing him. Can the officers legally enter the home without a warrant?",
+    "scenario": "Officers directly observe a violent felony assault. The armed attacker flees into a nearby occupied home during an uninterrupted chase. Which justification best supports immediate entry?",
     "questions": [
-      "Yes. Under hot pursuit of a fleeing felon, officers can follow into a home to prevent escape.",
-      "No. They must stop at the door and obtain an arrest warrant.",
-      "Yes, but only if they knock and announce first.",
-      "No, unless they see the suspect through a window."
+      "Fresh pursuit and a concrete continuing danger to occupants.",
+      "A felony suspect's home address appearing in department records.",
+      "An automatic right to enter any residence after any attempted stop.",
+      "A general interest in obtaining a statement before memories fade."
     ],
-    "expectedAnswer": "Yes. Under hot pursuit of a fleeing felon, officers can follow into a home to prevent escape.",
+    "expectedAnswer": "Fresh pursuit and a concrete continuing danger to occupants.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Hot pursuit of a fleeing felon is a well-recognized exigent circumstance. Officers who have been in immediate chase of a suspect can continue the pursuit into a private dwelling without a warrant to prevent the suspect’s escape. They should still announce themselves if feasible, but the warrantless entry is justified by the urgent circumstances."
+    "explanation": "The immediate chase and danger of an armed attacker among occupants create urgency. Flight alone is not a universal exception to the warrant requirement."
   },
   {
     "id": "scenario-guide-084",
     "category": "scenario",
     "title": "Scenario 84",
-    "scenario": "Detectives arrive at a suspect’s apartment to arrest him for drug dealing. They knock and announce, and immediately hear people inside yelling, \"Flush it, flush it!\" The detectives force entry without a warrant and find drugs being dumped in the toilet. Was this warrantless entry justified?",
+    "scenario": "Detectives with probable cause for drugs inside an apartment lawfully knock without demanding entry. They hear “Flush the bags now” followed by repeated flushing. What most strongly supports immediate entry?",
     "questions": [
-      "Yes. The officers reasonably believed evidence was being destroyed, an exigent circumstance that allowed immediate entry.",
-      "No. They should have obtained a search warrant no matter what.",
-      "No. They needed to wait until the door was answered after knocking, despite the noise.",
-      "Yes, but only because they announced themselves first."
+      "Concrete signs of imminent evidence destruction after lawful police conduct.",
+      "The possibility that drugs generally can be moved or destroyed.",
+      "The occupants' decision against opening the door promptly.",
+      "Probable cause alone whenever the suspected offense involves drugs."
     ],
-    "expectedAnswer": "Yes. The officers reasonably believed evidence was being destroyed, an exigent circumstance that allowed immediate entry.",
+    "expectedAnswer": "Concrete signs of imminent evidence destruction after lawful police conduct.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The officers had probable cause and, upon hearing the occupants trying to destroy evidence, they faced an exigent circumstance. The imminent destruction of evidence justified their immediate, warrantless entry to prevent the loss of that evidence. The prior knock-andannounce was appropriately attempted, and the exigency arose from the occupants’ actions."
+    "explanation": "Specific sounds and words indicate an immediate loss. Officers may not rely on an emergency created by violating or threatening to violate the Fourth Amendment."
   },
   {
     "id": "scenario-guide-085",
     "category": "scenario",
     "title": "Scenario 85",
-    "scenario": "Officer Perez knows that Joe is on probation with a search condition. Perez, without any new probable cause, conducts a random search of Joe’s person and vehicle and finds illegal drugs. Is this search valid?",
+    "scenario": "Perez verifies a current probation condition allowing suspicionless searches of the probationer's person and vehicles under their control. The probationer is driving a borrowed car alone. Which action fits the condition?",
     "questions": [
-      "Yes. If a person is on probation (or parole) with a valid search waiver, officers can search them or areas under their control without needing additional cause.",
-      "No. An officer still needs independent reasonable suspicion to search, even if the person is on probation with a search term.",
-      "Yes, but only if a probation officer is present.",
-      "No. A search condition only applies to the person’s home, not their vehicle."
+      "Conduct a reasonable compliance search of the vehicle under the probationer's control.",
+      "Exclude the vehicle because the registration identifies another owner.",
+      "Extend the search to the registered owner's separate residence.",
+      "Require new probable cause before relying on the verified search condition."
     ],
-    "expectedAnswer": "Yes. If a person is on probation (or parole) with a valid search waiver, officers can search them or areas under their control without needing additional cause.",
+    "expectedAnswer": "Conduct a reasonable compliance search of the vehicle under the probationer's control.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "When someone is on probation or parole with a search condition (search waiver), they have a significantly reduced expectation of privacy. Officers are generally allowed to search that individual (and areas under their control like their vehicle) at any time, without further cause, as long as the search is not conducted for harassment. Here, Officer Perez’s search would be considered lawful under the probation search terms."
+    "explanation": "The exact terms and actual control govern. Borrowed property may fall within the condition, but unrelated third-party property does not automatically follow."
   },
   {
     "id": "scenario-guide-086",
     "category": "scenario",
     "title": "Scenario 86",
-    "scenario": "Officer Kelly stops a car for speeding. Through the window, Kelly sees what appears to be a baggie of methamphetamine on the passenger seat. The driver is detained. What can Officer Kelly legally do regarding the car?",
+    "scenario": "A credible witness saw a suspect place a stolen laptop in a readily mobile car parked on a public street. Kelly confirms the car and has probable cause the laptop remains inside. What is the permissible search scope?",
     "questions": [
-      "Search the car without a warrant under the automobile exception, since there is probable cause to believe it contains contraband.",
-      "Seize the car and wait for a search warrant before looking inside.",
-      "Only search the visible area but not open any containers or compartments.",
-      "Only search if the driver consents in writing."
+      "The trunk and other spaces large enough to conceal the laptop.",
+      "Only the passenger compartment unless the driver is arrested.",
+      "Every container in the car, including a coin purse.",
+      "Only the compartment the driver could reach during the search."
     ],
-    "expectedAnswer": "Search the car without a warrant under the automobile exception, since there is probable cause to believe it contains contraband.",
+    "expectedAnswer": "The trunk and other spaces large enough to conceal the laptop.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Seeing suspected drugs in plain view gave Officer Kelly probable cause that the vehicle contains contraband. Under the automobile exception (Carroll doctrine), the officer can search the vehicle (including containers within it that might hold the contraband) immediately without a warrant, due to the mobility of the vehicle and existing probable cause."
+    "explanation": "The automobile exception permits a search based on probable cause. The size and nature of the object limit which spaces may be examined."
   },
   {
     "id": "scenario-guide-087",
     "category": "scenario",
     "title": "Scenario 87",
-    "scenario": "During a lawful traffic stop at night, Officer Allen sees the driver nervously reaching under the seat. Fearing the driver might be accessing a weapon, Allen orders him out and conducts a quick search of the passenger compartment for weapons. A loaded pistol is found under the seat. Was this search legal?",
+    "scenario": "During a lawful stop, Allen sees a driver push what appears to be a handgun under the seat. The driver is outside, unrestrained and may return to the car. What protective action is most defensible?",
     "questions": [
-      "Yes. With specific suspicion the driver might be armed and dangerous, the officer can do a cursory protective search of the vehicle for weapons.",
-      "No. The officer needed a search warrant to look under the seat of the car.",
-      "No. The officer had no right to remove the driver from the vehicle during a traffic stop.",
-      "Yes. Cars have no expectation of privacy, so officers can always search them."
+      "Check accessible passenger areas where a weapon could be hidden.",
+      "Search the trunk and all luggage for evidence of ownership.",
+      "Open small sealed envelopes to identify possible associates.",
+      "Delay any protective check until the driver actually reaches back inside."
     ],
-    "expectedAnswer": "Yes. With specific suspicion the driver might be armed and dangerous, the officer can do a cursory protective search of the vehicle for weapons.",
+    "expectedAnswer": "Check accessible passenger areas where a weapon could be hidden.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "If an officer has reasonable suspicion that a detained driver or occupant is dangerous and may access a weapon, the officer can conduct a limited search of areas in the vehicle where a weapon might be hidden (a protective vehicle sweep). Here, the driver’s furtive movement justified checking under the seat for weapons, making the discovery of the pistol lawful."
+    "explanation": "Specific danger and possible access support a limited weapons search under Michigan v. Long. The purpose and scope remain protective."
   },
   {
     "id": "scenario-guide-088",
     "category": "scenario",
     "title": "Scenario 88",
-    "scenario": "True or False: A suspect’s car is impounded for parking violations. During the standard inventory of the vehicle, an officer discovers narcotics hidden in a backpack in the trunk. This evidence is admissible in court.",
+    "scenario": "A car is lawfully impounded. A standardized inventory policy requires officers to list closed backpacks as single items. With no other search authority, how should an officer handle a zipped backpack?",
     "questions": [
-      "True",
-      "False"
+      "Record it unopened according to the inventory policy.",
+      "Open it because lawful impound independently authorizes a complete contents search."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Record it unopened according to the inventory policy.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "As long as the inventory search is conducted according to departmental policy (to catalog the vehicle’s contents for safekeeping, not as a pretext to find evidence), any contraband or evidence found during that procedure can be used in court. In this scenario, the officer’s discovery of narcotics in the trunk during a lawful inventory would be admissible."
+    "explanation": "A legitimate inventory follows standardized rules, including limits on closed containers. A policy requiring an unopened listing does not authorize examining the contents."
   },
   {
     "id": "scenario-guide-090",
     "category": "scenario",
     "title": "Scenario 90",
-    "scenario": "A homeowner invites officers inside to discuss a burglary. While inside, an officer asks, \"Do you mind if we take a look around your house for any evidence?\" The homeowner says, \"Go ahead.\" The officers search and find stolen property. Later, the homeowner claims the search was illegal. What is the likely outcome?",
+    "scenario": "A homeowner invites officers in to discuss a burglary and then expressly allows them to look in the garage for a stolen bicycle. Which inspection falls within that permission?",
     "questions": [
-      "The search was legal because the homeowner voluntarily consented to it.",
-      "The search was illegal because the officers lacked a warrant.",
-      "The search was legal only if the officers had probable cause before asking for consent.",
-      "The search was illegal because the homeowner wasn’t informed of the right to refuse consent."
+      "Looking behind a large movable screen in the garage.",
+      "Opening a locked desk drawer in the garage for receipts.",
+      "Entering a separate tenant's storage unit to check for parts.",
+      "Checking bedroom closets because the initial invitation covered the house."
     ],
-    "expectedAnswer": "The search was legal because the homeowner voluntarily consented to it.",
+    "expectedAnswer": "Looking behind a large movable screen in the garage.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "A search conducted pursuant to a person’s voluntary consent is lawful. The homeowner gave permission for the search, so no warrant or additional cause was required. Officers are not required to advise a person that they have the right to refuse consent (though consent must be freely given, not coerced)."
+    "explanation": "A reasonable understanding of the permission controls both place and object. The bicycle could fit behind the screen within the specified garage."
   },
   {
     "id": "scenario-guide-091",
     "category": "scenario",
     "title": "Scenario 91",
-    "scenario": "Officer Hall asks a homeowner for permission to search his house for evidence of a crime. The homeowner hesitates, so Hall says, \"If you don’t let us in, I’ll come back with a warrant and make things difficult for you.\" The homeowner then says, \"Fine, go ahead.\" The search yields evidence. In court, the defense challenges the consent. What is likely to happen?",
+    "scenario": "Hall has no warrant but falsely claims to possess one and orders a resident to admit the team. The resident responds, “If you have a warrant, I have no choice.” What is the central problem with relying on consent?",
     "questions": [
-      "The consent may be deemed involuntary, because it was obtained through a coercive threat of a warrant, and the evidence could be suppressed.",
-      "The consent is valid; the officer was just explaining the inevitable outcome.",
-      "The evidence is admissible because the homeowner ultimately said \"go ahead\".",
-      "The consent is irrelevant since officers could have gotten a warrant anyway."
+      "The response shows submission to claimed authority rather than a free choice.",
+      "Consent fails solely because the resident did not sign a form.",
+      "The resident had to use the word “refuse” to preserve an objection.",
+      "The officer's belief that a judge might issue a warrant cures the claim."
     ],
-    "expectedAnswer": "The consent may be deemed involuntary, because it was obtained through a coercive threat of a warrant, and the evidence could be suppressed.",
+    "expectedAnswer": "The response shows submission to claimed authority rather than a free choice.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Consent must be freely and voluntarily given. Here, the officer’s statement was coercive – threatening to “make things difficult” – which can invalidate the consent. A court would likely find that the homeowner’s consent was not truly voluntary, and thus the evidence discovered would be suppressed."
+    "explanation": "Acquiescence to a false assertion of warrant authority does not establish voluntary consent. Assess the words and circumstances of the exchange."
   },
   {
     "id": "scenario-guide-092",
     "category": "scenario",
     "title": "Scenario 92",
-    "scenario": "True or False: Only a person with a reasonable expectation of privacy in the area searched can challenge the legality of a search in court.",
+    "scenario": "Police unlawfully search a coworker's private locker and find a note implicating another employee. That employee has no access, belongings or privacy interest in the locker. Who can challenge this search on those facts?",
     "questions": [
-      "True",
-      "False"
+      "The coworker whose own protected interest was invaded.",
+      "Either employee because the note can be used against both."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The coworker whose own protected interest was invaded.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "This is the principle of “standing.” A defendant can only contest a search if it violated their own reasonable expectation of privacy. For example, one generally can’t object to the search of someone else’s property, because the intrusion did not invade their personal privacy rights."
+    "explanation": "Fourth Amendment rights are personal. Being implicated by evidence alone does not establish that the search violated the defendant's own rights."
   },
   {
     "id": "scenario-guide-093",
     "category": "scenario",
     "title": "Scenario 93",
-    "scenario": "True or False: In California, private citizens who are not police officers are not bound by the Fourth Amendment, so evidence they discover and hand over to police (without being asked to search) is generally admissible.",
+    "scenario": "A shop manager opens a returned box under store policy and finds stolen jewelry. Police had no role until the manager voluntarily handed over the jewelry. What matters most to the Fourth Amendment analysis?",
     "questions": [
-      "True",
-      "False"
+      "The manager acted independently before police became involved.",
+      "The later handoff converted the original inspection into a police search."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The manager acted independently before police became involved.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The Fourth Amendment restricts government actors, not private individuals acting on their own. If a private person finds evidence and turns it over to police without being at the direction of police, the evidence is admissible. (However, if the citizen was acting as an agent of law enforcement, Fourth Amendment rules would apply.)"
+    "explanation": "The Fourth Amendment generally regulates government conduct and private action attributable to government. Receiving an independently discovered item does not by itself establish agency."
   },
   {
     "id": "scenario-guide-094",
     "category": "scenario",
     "title": "Scenario 94",
-    "scenario": "True or False: If officers conduct an unlawful search of a home but later discover the same evidence lawfully via an independent source, the evidence may still be admissible despite the initial illegality.",
+    "scenario": "Before an unlawful entry, detectives independently decide to seek a warrant based on surveillance. The issuing judge receives only the untainted surveillance evidence. What doctrine may support the later lawful seizure?",
     "questions": [
-      "True",
-      "False"
+      "Independent source, because the actual warrant decision and basis were untainted.",
+      "Inevitable discovery, because officers could hypothetically have applied for a warrant."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "Independent source, because the actual warrant decision and basis were untainted.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "The “independent source” doctrine is an exception to the exclusionary rule. It holds that evidence initially discovered during an unlawful search can still be admitted if it is later obtained independently by legal means untainted by the original illegality. Similarly, the “inevitable discovery” doctrine allows evidence if it would have been found inevitably by lawful means. These exceptions prevent suppressing evidence that the police obtained separately from any misconduct."
+    "explanation": "An actual independent route to the evidence matters here. A speculative claim that police might have pursued another route is insufficient."
   },
   {
     "id": "scenario-guide-089",
     "category": "scenario",
     "title": "Scenario 89",
-    "scenario": "True or False: Routine booking questions (e.g., asking a suspect’s name, address, date of birth) do not require a Miranda warning because they are not aimed at eliciting incriminating evidence.",
+    "scenario": "A booking clerk routinely asks date of birth for jail records. A detective then asks which alias appears on the forged checks under investigation. Which question fits the routine booking exception?",
     "questions": [
-      "True",
-      "False"
+      "The date-of-birth question serving the intake process.",
+      "Both questions because each concerns an identifying detail."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The date-of-birth question serving the intake process.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Routine biographical questions asked during the booking process are exempt from Miranda. They are for administrative and identification purposes, not for gathering evidence of a crime. Therefore, officers can ask these basic questions without advising the suspect of the Miranda rights at that time."
+    "explanation": "Purpose and context matter. A question linking the person to forged checks seeks incriminating evidence even when asked during booking."
   },
   {
     "id": "scenario-guide-095",
     "category": "scenario",
     "title": "Scenario 95",
-    "scenario": "True or False: Probation and parole searches are intended to ensure compliance with the terms of release and do not require the officer to have separate reasonable suspicion or a warrant.",
+    "scenario": "A probation order permits warrantless searches of the person's residence only. A partner proposes searching the probationer's office across town solely under that condition. What controls?",
     "questions": [
-      "True",
-      "False"
+      "The residence-only language leaves the separate office outside the condition.",
+      "The general supervision purpose extends the condition to every workplace."
     ],
-    "expectedAnswer": "True",
+    "expectedAnswer": "The residence-only language leaves the separate office outside the condition.",
     "keyPoints": [],
     "tags": [],
-    "explanation": "Persons on probation or parole with search conditions have significantly reduced privacy rights. Officers can generally search them (and areas under their control) without warrants or additional suspicion, as long as the search is not arbitrary or harassment. These conditions are part of the individual’s agreement for remaining in the community under supervision."
+    "explanation": "Read the actual terms before acting. Compliance checks must stay within authorized limits even when suspicionless searches are permitted."
   },
   {
     "id": "scenario-pedestrian-flight",
     "category": "scenario",
     "title": "Pedestrian flight from contact",
-    "scenario": "During patrol, you attempt consensual contact with a subject matching a recent suspect description. The subject runs immediately.",
+    "scenario": "Two minutes after a robbery, one block from the store, a pedestrian matching the reported torn orange jacket and distinctive silver backpack runs when asked to talk. Which conclusion best fits these facts?",
     "questions": [
-      "Does flight alone establish probable cause?",
-      "What facts could support lawful detention?"
+      "The timing, distinctive match and flight together support an investigative stop.",
+      "Flight from a voluntary contact independently supplies probable cause to arrest.",
+      "The officer must wait for a positive identification before briefly detaining the person.",
+      "Declining an interview establishes obstruction even before any lawful order."
     ],
-    "expectedAnswer": "Flight alone does not automatically establish probable cause; totality of circumstances must support detention/arrest.",
+    "expectedAnswer": "The timing, distinctive match and flight together support an investigative stop.",
     "keyPoints": [
       "Combine matching suspect details with behavior and context.",
       "Document timeline, location, and matching descriptors."
     ],
     "tags": [],
-    "explanation": "Base legal decisions on objective facts and totality, not a single fact in isolation."
+    "explanation": "The combined facts support reasonable suspicion. Document the broadcast, time, distance, direction and observed behavior. Flight has context and does not automatically establish guilt."
   },
   {
     "id": "scenario-traffic-stop-odor",
     "category": "scenario",
     "title": "Traffic stop with odor",
-    "scenario": "You stop a vehicle for expired registration. The driver appears nervous and you smell a strong odor of marijuana from the cabin.",
+    "scenario": "During an expired-registration stop, an adult driver smells of burnt cannabis, answers slowly and struggles to follow simple directions. The officer also saw the car repeatedly drift across a lane line. What is the best next step?",
     "questions": [
-      "What is the best next legal step?",
-      "What should you articulate in your report?"
+      "Investigate possible impairment based on the driving and observed behavior together.",
+      "Treat the smell as proof the driver is impaired enough to arrest.",
+      "Search all luggage because the driver appears nervous during the stop.",
+      "End the stop after checking registration because cannabis can be lawfully possessed."
     ],
-    "expectedAnswer": "Continue detention based on articulable facts and investigate for potential vehicle code/drug violations.",
+    "expectedAnswer": "Investigate possible impairment based on the driving and observed behavior together.",
     "keyPoints": [
       "State objective observations (odor, behavior, violation).",
       "Tie each action to legal basis and officer safety."
     ],
     "tags": [],
-    "explanation": "Use clear probable cause / reasonable suspicion language tied to observed facts. Avoid assumptions."
+    "explanation": "The lane movement and difficulty responding supply specific grounds to investigate impairment. Describe each observation separately. Lawful possession and the ability to drive safely present different issues."
   },
   {
     "id": "scenario-domestic-disturbance-doorstep",
     "category": "scenario",
     "title": "Domestic disturbance at doorway",
-    "scenario": "Dispatch sends you to a domestic disturbance. At the door, one party has visible redness and says there was pushing during an argument.",
+    "scenario": "At a domestic call, one spouse has a red cheek and reports being shoved. The other has scratches and says the shove stopped an attack. A child is crying nearby. After addressing immediate danger, what should officers prioritize?",
     "questions": [
-      "What offense is most likely implicated?",
-      "What immediate investigative priorities should you handle?"
+      "Assess injuries and child safety, separate witnesses and investigate the sequence and any self-defense.",
+      "Identify the spouse with the most visible injury as the victim and arrest the other spouse.",
+      "Treat both parties as equally responsible because each reports physical contact.",
+      "Defer the investigation until one spouse agrees to request prosecution."
     ],
-    "expectedAnswer": "Investigate domestic battery-related offenses and document injuries, statements, and relationship elements.",
+    "expectedAnswer": "Assess injuries and child safety, separate witnesses and investigate the sequence and any self-defense.",
     "keyPoints": [
       "Separate parties and obtain independent statements.",
       "Photograph/document visible injuries and scene conditions."
     ],
     "tags": [],
-    "explanation": "Establish relationship, injury evidence, and primary aggressor facts before enforcement decision."
+    "explanation": "Assess domestic battery and possible injury offenses. Document the relationship, statements, injuries, history and defensive actions to identify the dominant aggressor. Injury severity alone cannot settle that question."
   }
 ]

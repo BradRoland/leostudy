@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildInviteUrl,
+  class183Departments,
+  fallbackAgencyOptions,
   extractInviteCodeFromPath,
   formatAcademyClassLabel,
   isEnrollmentClassName,
@@ -53,11 +55,19 @@ test('shows only active listed classes whose end date has not passed', () => {
   }, new Date('2026-06-22T12:00:00Z')), false)
 })
 
-test('limits new enrollment to Class 181 and Class 182', () => {
-  assert.equal(isEnrollmentClassName('Class 181'), true)
-  assert.equal(isEnrollmentClassName(' class   182 '), true)
-  assert.equal(isEnrollmentClassName('Class 180'), false)
-  assert.equal(isEnrollmentClassName('Class 183'), false)
+test('Class 181 has graduated and 183 opens at midnight in Fresno, independent of browser timezone', () => {
+  const opens = Date.parse('2027-01-04T08:00:00Z')
+  assert.equal(isEnrollmentClassName('Class 181', opens - 1), false)
+  assert.equal(isEnrollmentClassName('Class 181', opens), false)
+  assert.equal(isEnrollmentClassName(' class   182 ', opens), true)
+  assert.equal(isEnrollmentClassName('Class 180', opens), false)
+  assert.equal(isEnrollmentClassName('Class 183', opens - 1), false)
+  assert.equal(isEnrollmentClassName(' CLASS  183 ', opens), true)
+})
+
+test('Class 183 keeps historical departments including custom names without duplicates', () => {
+  const names = class183Departments(['Clovis PD ', ' New   Agency', 'new agency', '', '   '])
+  assert.deepEqual(names.sort(), [...fallbackAgencyOptions, 'Unassigned', 'New Agency'].sort())
 })
 
 test('formats Police Academy 180 classes without repeating 180', () => {

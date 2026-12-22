@@ -1,3 +1,4 @@
+import { buildSessionScenarios } from '../content/practiceSession'
 import { useConfirmation } from '../hooks/useConfirmation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -73,62 +74,9 @@ function formatTtsRefs(refs: string[]) {
   return `TTS ${refs.join(' / ')}`
 }
 
-function shuffleArray<T>(items: T[]) {
-  const copy = [...items]
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1))
-    ;[copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]]
-  }
-  return copy
-}
-
-function randomizeQuestion(question: PracticeTestQuestion): PracticeTestQuestion {
-  if (question.format === 'true_false') {
-    return question
-  }
-
-  const shuffledChoiceIndexes = shuffleArray(question.choices.map((_, index) => index))
-  return {
-    ...question,
-    choices: shuffledChoiceIndexes.map((index) => question.choices[index]),
-    correctIndex: shuffledChoiceIndexes.indexOf(question.correctIndex),
-  }
-}
-
-function randomizeSessionScenarios(scenarios: PracticeTestScenario[]) {
-  return shuffleArray(scenarios).map((scenario) => ({
-    ...scenario,
-    questions: shuffleArray(scenario.questions).map((question) => randomizeQuestion(question)),
-  }))
-}
-
 function isCompactPracticeViewport() {
   if (typeof window === 'undefined') return false
   return window.matchMedia('(max-width: 760px), (max-height: 620px)').matches
-}
-
-function buildSessionScenarios(scenarios: PracticeTestScenario[], questionTarget: number) {
-  const randomizedScenarios = randomizeSessionScenarios(scenarios)
-  const sessionScenarios: PracticeTestScenario[] = []
-  let questionsRemaining = questionTarget
-
-  for (const currentScenario of randomizedScenarios) {
-    if (questionsRemaining <= 0) break
-
-    if (currentScenario.questions.length <= questionsRemaining) {
-      sessionScenarios.push(currentScenario)
-      questionsRemaining -= currentScenario.questions.length
-      continue
-    }
-
-    sessionScenarios.push({
-      ...currentScenario,
-      questions: currentScenario.questions.slice(0, questionsRemaining),
-    })
-    questionsRemaining = 0
-  }
-
-  return sessionScenarios
 }
 
 function getLdPerformance(correct: number, total: number) {
@@ -194,6 +142,7 @@ function buildLdBreakdown(questions: PracticeTestQuestion[], answers: Record<str
 }
 
 export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, onSessionComplete, sessionXpReward }: StudyPracticeTestPageProps) {
+  const [examMode, setExamMode] = useState(true)
   const [selectedModuleId, setSelectedModuleId] = useState<PracticeTestModuleId>('tmas1')
   const [selectedQuestionCount, setSelectedQuestionCount] = useState<number>(20)
   const [sessionActive, setSessionActive] = useState(false)
@@ -229,10 +178,6 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
   const effectiveQuestionCount = useMemo(
     () => availableLengthOptions.find((count) => count === selectedQuestionCount) ?? availableLengthOptions[0] ?? 0,
     [availableLengthOptions, selectedQuestionCount],
-  )
-  const averageQuestionsPerScenario = useMemo(
-    () => (selectedModule.scenarios.length > 0 ? availableQuestionCount / selectedModule.scenarios.length : 0),
-    [availableQuestionCount, selectedModule.scenarios.length],
   )
   const activeScenarios = sessionScenarios.length > 0 ? sessionScenarios : selectedModule.scenarios
   const flattenedQuestions = useMemo(
@@ -552,8 +497,8 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                 <span style={{ width: `${progressPercent}%` }} />
               </div>
               <div className="study-practice-progress-meta">
-                <span>{currentScenario.title}</span>
-                <span>{currentScenario.ldNumbers.map((ldNumber) => `LD ${ldNumber}`).join(' • ')}</span>
+                <span>{examMode ? 'Case ' + (scenarioIndex + 1) : currentScenario.title}</span>
+                <span>{examMode ? 'Exam mode' : currentScenario.ldNumbers.map((ldNumber) => `LD ${ldNumber}`).join(' • ')}</span>
               </div>
             </div>
 
@@ -569,7 +514,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                 <div className="study-practice-session-question-block" ref={questionBlockRef}>
                   <div className="study-practice-question-head">
                     <span className="study-practice-question-count">Question {currentQuestionNumber}</span>
-                    <div className="study-practice-question-tags">
+                    {!examMode && <div className="study-practice-question-tags">
                       <span className="study-practice-question-objective">LD {currentQuestion.ldNumber}</span>
                       {currentQuestion.ttsRefs.length ? (
                         <span className="study-practice-question-objective">{formatTtsRefs(currentQuestion.ttsRefs)}</span>
@@ -578,14 +523,14 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                       {currentQuestion.format === 'true_false' ? (
                         <span className="study-practice-question-objective">True / False</span>
                       ) : null}
-                    </div>
+                    </div>}
                   </div>
                   <h2>{currentQuestion.prompt}</h2>
                   <div className="choices study-practice-choices">
                     {currentQuestion.choices.map((choice, index) => {
                       const isSelected = selectedChoice === index
-                      const isCorrect = selectedChoice !== null && index === currentQuestion.correctIndex
-                      const isIncorrectSelected = isSelected && selectedChoice !== currentQuestion.correctIndex
+                      const isCorrect = !examMode && selectedChoice !== null && index === currentQuestion.correctIndex
+                      const isIncorrectSelected = !examMode && isSelected && selectedChoice !== currentQuestion.correctIndex
                       const className = [
                         'choice',
                         isSelected ? 'choice-selected' : '',
@@ -617,6 +562,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                     <p className="muted tiny study-practice-choice-hint">{currentQuestionHint}</p>
                   ) : (
                     <div className="study-practice-feedback" ref={feedbackRef} aria-live="polite">
+                      {examMode ? <p className="muted">Answer recorded. Review it after the test.</p> : <>
                       <p className={selectedChoice === currentQuestion.correctIndex ? 'good' : 'bad'}>
                         {selectedChoice === currentQuestion.correctIndex ? 'Correct answer.' : 'Incorrect answer.'}
                       </p>
@@ -637,6 +583,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                           {isExplanationExpanded ? 'Tap to collapse' : 'Tap to expand full explanation'}
                         </span>
                       </button>
+                      </>}
                       <button className="primary study-practice-next-action" onClick={advanceQuestion} ref={nextActionRef}>
                         {nextButtonLabel}
                       </button>
@@ -777,7 +724,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
               </section>
 
               <section className="study-practice-results-panel">
-                <h3>Missed questions</h3>
+                <h3>Review your answers</h3>
                 {missedQuestions.length === 0 ? (
                   <p className="muted">No misses on this run.</p>
                 ) : (
@@ -789,12 +736,25 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                           <span>{question.ttsRefs.length ? formatTtsRefs(question.ttsRefs) : question.objective}</span>
                         </div>
                         {question.ttsRefs.length ? <small>{question.objective}</small> : null}
+                        <details><summary>Read the case</summary><p>{activeScenarios.find(s => s.questions.includes(question))?.stem}</p></details>
                         <p>{question.prompt}</p>
+                        <small>Your answer · {question.choices[answers[question.id]]}</small>
+                        <p className="good">Best answer · {question.choices[question.correctIndex]}</p>
                         <small>{question.explanation}</small>
                       </article>
                     ))}
                   </div>
                 )}
+                <details className="study-practice-review-list">
+                  <summary>Review correct answers ({correctCount})</summary>
+                  {flattenedQuestions.filter(q => answers[q.id] === q.correctIndex).map(q =>
+                    <article key={q.id} className="study-practice-review-item">
+                      <small>LD {q.ldNumber} · {formatTtsRefs(q.ttsRefs)}</small>
+                      <details><summary>Read the case</summary><p>{activeScenarios.find(s => s.questions.includes(q))?.stem}</p></details>
+                      <p>{q.prompt}</p><strong>{q.choices[q.correctIndex]}</strong><p>{q.explanation}</p>
+                    </article>
+                  )}
+                </details>
               </section>
             </div>
 
@@ -819,7 +779,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
         <article className="card study-practice-hero">
           <div className="study-practice-hero-copy">
             <h1>Practice Test</h1>
-            <p className="muted">Practice TMAS scenarios based on POST testing objectives and workbooks. Each attempt shuffles the scenarios, questions and answers.</p>
+            <p className="muted">Practice decisions across the POST learning domains. Each run uses original cases and shuffled questions for independent study.</p>
           </div>
           <div className="study-guide-stats">
             <div className="study-guide-stat-pill">
@@ -900,6 +860,15 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
               ) : null}
 
               <div className="study-practice-length-section">
+                <div className="segmented study-practice-module-switch" role="group" aria-label="Answer feedback">
+                  {[true, false].map(exam => <button key={String(exam)} type="button"
+                    className={examMode === exam ? 'seg active' : 'seg'} aria-pressed={examMode === exam}
+                    onClick={() => setExamMode(exam)}>{exam ? 'Exam mode' : 'Study mode'}</button>)}
+                </div>
+                <p className="muted tiny">{examMode ? 'Work through the cases without hints. Review your answers and learning objectives at the end.' : 'See the learning objective and get feedback after each answer.'}</p>
+              </div>
+
+              <div className="study-practice-length-section">
                 <div className="study-practice-length-copy">
                   <strong>Practice length</strong>
                   <p className="muted">Choose how many questions to answer.</p>
@@ -907,9 +876,6 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                 <div className="study-practice-length-grid">
                   {availableLengthOptions.map((count) => {
                     const isSelected = count === effectiveQuestionCount
-                    const estimatedScenarioPulls = averageQuestionsPerScenario > 0
-                      ? Math.ceil(count / averageQuestionsPerScenario)
-                      : 0
                     return (
                       <button
                         key={`practice-length-${count}`}
@@ -921,7 +887,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                         }}
                       >
                         <strong>{count}</strong>
-                        <small>~{estimatedScenarioPulls} {estimatedScenarioPulls === 1 ? 'scenario' : 'scenarios'}</small>
+                        <small>questions</small>
                       </button>
                     )
                   })}
@@ -954,12 +920,16 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
                 <ul className="study-practice-list">
                   <li>The test opens in full screen.</li>
                   <li>Practice multiple-choice and true or false questions.</li>
-                  <li>Review the explanation after each answer.</li>
+                  <li>{examMode ? 'Review your answers and reasoning after the test.' : 'Check the explanation after each answer.'}</li>
                 </ul>
               </div>
 
               <div className="study-practice-source-section">
-                <strong>Official basis</strong>
+                <strong>Study sources</strong>
+                <p className="muted tiny">
+                  <a href="https://post.ca.gov/TMAS" target="_blank" rel="noopener noreferrer">POST test outlines</a> ·{' '}
+                  <a href="https://post.ca.gov/Download-Student-Workbooks" target="_blank" rel="noopener noreferrer">Student workbooks</a>
+                </p>
                 <ul className="study-practice-list">
                   {selectedModule.officialBasis.map((item) => (
                     <li key={`official-basis-${item}`}>{item}</li>
@@ -968,7 +938,7 @@ export function StudyPracticeTestPage({ onStudyActivity, onSessionStateChange, o
               </div>
 
               <div className="study-practice-source-section">
-                <strong>Format signals</strong>
+                <strong>What to expect</strong>
                 <ul className="study-practice-list">
                   {selectedModule.formatSignals.map((item) => (
                     <li key={`format-signal-${item}`}>{item}</li>

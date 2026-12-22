@@ -58,13 +58,43 @@
 .earned-reward .reward-range b { font-size: .96rem; letter-spacing: -.014em; font-weight: 590; line-height: 1.25; }
 .earned-reward-info > span { display: block; color: var(--s-muted); font-size: .81rem; line-height: 1.45; }
 .earned-reward progress { margin: 9px 0; }
-.xp-gain-toast {
-  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 58;
-  width: min(380px, calc(100vw - 28px)); transform: translateX(-50%); margin: 0;
-  pointer-events: none; box-shadow: 0 8px 32px #060b1640;
+.xp-horizon {
+  position: fixed; inset: 0 0 auto; height: 3px; pointer-events: none; z-index: 1200;
+  background: color-mix(in srgb, var(--s-accent) 15%, transparent);
+}
+.xp-horizon > span {
+  display: block; height: 100%; transform-origin: left; border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, #797df8 0%, #ac9bff 60%, #54dfd0);
+}
+.level-moment {
+  position: fixed; inset: calc(16px + env(safe-area-inset-top)) 0 auto; margin-inline: auto;
+  pointer-events: none; display: flex; align-items: center; gap: 14px; z-index: 1201;
+  width: fit-content; max-width: calc(100vw - 32px); padding: 12px 25px 12px 14px;
+  border: 1px solid #b8bdff66; border-radius: 20px; color: #fff;
+  box-shadow: 0 16px 44px #0005, inset 0 1px #ffffff21;
+  background: radial-gradient(ellipse at left, #313961, #141a2b 75%);
+}
+.level-moment strong { font-size: 1.13rem; font-weight: 660; letter-spacing: -.025em; }
+.level-moment small { display: block; font-size: .85rem; color: #c6cffa; margin-top: 3px; }
+.level-emblem {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  background: #151936; box-shadow: 0 0 0 1px #999bff9e, 0 0 22px #9da2ff50;
+  color: #e3e6ff; font-size: 1.45rem; font-variant-numeric: tabular-nums;
+}
+.level-emblem > svg { width: 54px; height: 54px; }
+@keyframes level-arrive {
+  0%, 100% { opacity: 0; transform: translateY(-14px) scale(.96); }
+  12%, 87% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes level-medal {
+  from { transform: rotate(-15deg) scale(.68); opacity: .4; }
+  70% { transform: rotate(4deg) scale(1.09); }
+  to { transform: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .app-shell:not(.reduced-effects) .xp-gain-toast { animation: xp-toast-rise 2.75s ease forwards; }
+  .app-shell:not(.reduced-effects) .xp-horizon > span { transition: transform .7s cubic-bezier(.22,1,.36,1); }
+  .app-shell:not(.reduced-effects) .level-moment { animation: level-arrive 3.4s both; }
+  .app-shell:not(.reduced-effects) .level-emblem { animation: level-medal .62s .12s both; }
   .app-shell:not(.reduced-effects) .earned-reward.session-xp-reward-card { animation: session-xp-card-in .32s ease; }
 }
 .app-shell .next-reward {
@@ -265,6 +295,18 @@ p.detail-unlock { justify-content: start; color: var(--s-mint); }
   border: 1px solid color-mix(in srgb, var(--s-mint) 33%, transparent); border-radius: 20px;
 }
 .app-shell .studio-top button.account-read-trigger:hover { background: var(--s-hover); }
+@media (max-width: 455px) {
+  .studio-top:has(.practice-info) .leo-brand > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 355px) {
+  .studio-top .practice-info > span { display: none; }
+}
 .app-shell .account-screen .account-form label.preview-consent {
   display: flex; flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; margin-top: 2px;
   color: var(--s-muted); font-weight: 440; line-height: 1.45; font-size: .89rem; text-align: left;

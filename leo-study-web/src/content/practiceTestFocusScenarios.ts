@@ -1,5 +1,4 @@
 import { studyGuideOfficialResearchByLd } from './studyGuideOfficialResearch'
-import { strengthenScenarioDistractors } from './practiceTestChoiceTuning'
 import { polishPracticeScenarios } from './practiceTestQuestionPolish'
 import { resolvePracticeTestTtsRefs } from './practiceTestTtsRefs'
 import { appendTrueFalseFollowUps } from './practiceTestTrueFalse'
@@ -114,6 +113,59 @@ function question(
   }
 }
 
+const decisionPoints: Record<string, [string, string, string?]> = {
+  'ld152016-focus-01': ["Marcos","Does the statement in the breezeway support custody when considered with the injuries and phone?"],
+  'ld152016-focus-02': ["Tiana","What arrest authority is supported by the accounts, wound and recording at the bar?"],
+  'ld152016-focus-03': ["Nolan","After identity, notice and the order terms are confirmed, which basis for custody fits?"],
+  'ld152016-focus-04': ["Devin","How does the show-up identification together with the property affect arrest authority?"],
+  'ld152016-focus-05': ["Raul","With the homeowner’s account and signs of entry confirmed, what custody decision is supported?"],
+  'ld152016-focus-06': ["Darnell","What authority follows from the child’s disclosure and corroborating injuries?"],
+  'ld152016-focus-07': ["Kelsey","How should officers evaluate custody after confirming the damage and its estimated cost?"],
+  'ld152016-focus-08': ["Omar","What arrest basis is supported once officers tie the vehicle and driver to the injury collision?"],
+  'ld152016-focus-09': ["Jalen","What authority do officers have once they link Jalen to the reported carjacking and recovered vehicle?"],
+  'ld152016-focus-10': ["Priya","Dispatch verifies the warrant and matching identifiers. What is the source of arrest authority?"],
+  'ld152016-focus-11': ["Elias","Which custody decision is supported by the witness accounts and evidence involving the bat?"],
+  'ld152016-focus-12': ["Bree","How do the video, recovered items and laptop value affect authority to take Bree into custody?"],
+  'ld152016-focus-13': ["Andre","What arrest authority is supported once officers confirm how force was used during the escape?"],
+  'ld152016-focus-14': ["Serena","What custody decision is supported by the current order, recording and drive away?"],
+  'ld152016-focus-15': ["Luis","What arrest authority follows when the buyer’s account corroborates the observed transaction?"],
+  'ld152016-focus-16': ["Ramon","What supports custody after officers verify both the prohibition and possession?"],
+  'ld152016-focus-17': ["Theo","What authority supports custody once the officer confirms the terms and reports the prohibited contact?"],
+  'ld152016-focus-18': ["the sedan and its containers","Which theory accounts for the passenger’s admission and the matching packets?","What should the report say about the information available before opening the console?"],
+  'ld152016-focus-19': ["the motel room","What authority turns on Keon’s search terms and actual use of the room?","Which facts connect the probation condition to this particular room?"],
+  'ld152016-focus-20': ["the apartment","What authority follows from Jamie’s permission to look inside?","Which details would clarify whether Jamie’s permission covered the place searched?"],
+  'ld152016-focus-21': ["the recovered phones","What distinction matters between securing the phones and accessing their contents?","What should the report distinguish about device custody and data access?"],
+  'ld152016-focus-22': ["the area around the arrest","What justifies checking for another dangerous person after the arrest?","Which facts establish the specific safety concern and limits of the check?"],
+  'ld152016-focus-23': ["the passenger’s purse","Which doctrine can cover a passenger’s container when officers have vehicle-wide probable cause?","What must officers document about the object sought and the purse?"],
+  'ld152016-focus-24': ["the person’s outer clothing","Which authority is directed at a weapon risk during this detention?","What specific observations justify the protective check?"],
+  'ld152016-focus-25': ["the impounded vehicle","What authority depends on lawful impound and established procedures?","Which facts distinguish an inventory from an investigation for evidence?"],
+  'ld152016-focus-26': ["the items visible from the living room","How should officers analyze the items observed while providing emergency aid?","Which facts establish the lawful vantage point and apparent evidentiary value?"],
+  'ld152016-focus-27': ["the home during the emergency","What justifies entry while a child may be in danger?","What observations best document the urgency at the time of entry?"],
+  'ld152016-focus-28': ["the garage","What authorizes the search for the listed property in the garage?","What should be documented about the warrant and each area examined?"],
+  'ld152016-focus-29': ["the shared bedroom","How do the parole terms and mixed belongings affect the basis for a search?","What details help distinguish Brixton’s property from property under exclusive control?"],
+  'ld152016-focus-30': ["the bag on the floorboard","Which theory depends on the owner’s identification of the bag and the missing programmer?","Which facts matter given Maya’s inconsistent statements?"],
+  'ld152016-focus-31': ["the closed container in the van","Which authority depends on evidence believed to be in the vehicle?","Which observations support investigating the specific container?"],
+  'ld152016-focus-32': ["the backpack at the bench","How should officers evaluate authority over the separate bag during handcuffing?","Which facts bear on Selena’s actual ability to reach the bag?"],
+  'ld152016-focus-33': ["the discarded purse","How does the person’s conduct affect the continuing expectation of privacy?","Which facts explain why officers concluded the purse had been relinquished?"],
+  'ld152016-focus-34': ["the phone recovered after arrest","Does authority to seize the phone extend to the information inside it?","What should officers distinguish about preservation and inspection of data?"],
+  'ld152016-focus-35': ["the risk of a fall","What should guide the initial response while Adrian is near the roof edge?","Which observations explain how the risk changed at the edge?"],
+  'ld152016-focus-36': ["the freeway traffic","Briana pulls away on the shoulder. Which initial response accounts for passing traffic?","How should the report explain the effect of moving traffic on the decision?"],
+  'ld152016-focus-37': ["the advancing subject","Which initial response addresses both the reported bat and the victim’s safety?","Which details explain the response to Colton’s advance?"],
+  'ld152016-focus-38': ["the animal and the suspect","What should the officer prioritize when the dog approaches during the arrest?","Which observations distinguish the risk posed by the dog from the conduct of its owner?"],
+  'ld152016-focus-39': ["the fleeing suspect","Which initial response weighs flight against risks to people near the concert?","Which circumstances explain the choice made during the pursuit?"],
+  'ld152016-focus-40': ["the festival crowd","What is the immediate priority after the bottles are thrown?","What information best explains the danger to people around Sierra?"],
+  'ld152016-focus-41': ["the reported weapon","How should officers evaluate the reported threat alongside Terrence’s movement?","Which observations support the assessment of the reach toward the waistband?"],
+  'ld152016-focus-42': ["the broken glass","Which first response accounts for the shard and the store’s occupants?","What facts clarify the threat posed by the glass at the time of action?"],
+  'ld152016-focus-43': ["the pinned officer","What should guide the response when an officer’s foot is pinned?","What should be documented about movement of the vehicle and risk to the officer?"],
+  'ld152016-focus-44': ["the transport environment","Which initial response addresses both Naomi’s actions and the moving patrol vehicle?","What details explain the decision to stop and reassess?"],
+  'ld152016-focus-45': ["the sword","What should shape the first decision while Reggie is holding the sword?","What changed the assessment of danger in the cul-de-sac?"],
+  'ld152016-focus-46': ["the compliant person","What must Officer A consider when observing a partner strike a compliant person?","What facts show whether Officer A met the duty to intercede?"],
+  'ld152016-focus-47': ["Hector’s condition","How should control efforts change when Hector shows signs of distress?","Which observations explain the transition from restraint to medical assistance?"],
+  'ld152016-focus-48': ["the surrounding crowd","Which response addresses the actual participant’s conduct while protecting bystanders?","What individual actions and crowd conditions need to be documented?"],
+  'ld152016-focus-49': ["the doorway and surrounding area","What should guide the first approach while Travis is in the doorway?","What risks and alternatives were apparent before the decision at the doorway?"],
+  'ld152016-focus-50': ["the improvised weapon","How should officers respond as the threat changes inside the sally port?","What details establish the timing and nature of the immediate threat?"],
+}
+
 function scenario(
   id: string,
   title: string,
@@ -121,7 +173,29 @@ function scenario(
   ldNumbers: string[],
   questions: PracticeTestQuestion[],
 ): PracticeTestScenario {
-  return { id, title, stem, ldNumbers, questions }
+  const issue = decisionPoints[id]
+  if (!issue) return { id, title, stem, ldNumbers, questions }
+  const [person, inquiry, review] = issue
+  const prompts = id.slice(-2) <= '17' ? [
+    'An officer briefly directs ' + person + ' to stay nearby while the report is checked. How should that limited restraint be classified?',
+    inquiry,
+    'After a lawful custodial arrest of ' + person + ', what does the arrest itself authorize officers to search?',
+    questions[3].prompt,
+  ] : id.slice(-2) <= '34' ? [
+    inquiry,
+    'What limits apply when officers examine ' + person + '?',
+    'What should officers do next to preserve the legal basis for examining ' + person + '?',
+    review,
+  ] : [
+    inquiry,
+    'If force becomes necessary, which response best accounts for ' + person + '?',
+    'Once the immediate danger involving ' + person + ' has ended, what responsibility remains?',
+    review,
+  ]
+  return {
+    id, title, stem, ldNumbers,
+    questions: questions.map((q, i) => ({ ...q, prompt: prompts[i] || q.prompt })),
+  }
 }
 
 const ttsObjectiveCache = new Map<string, TtsObjectiveRef>()
@@ -201,11 +275,11 @@ const arrestFollowUpVariants: FollowUpVariant[] = [
       ...ld15MirandaRefs,
     ),
     prompt:
-      'After officers handcuff the suspect and want to ask questions designed to get incriminating answers about this offense, what should happen first?',
+      'Assume the adult is in custody. Before asking for an account of the offense, which step should the officer take?',
     choices: [
       'Give Miranda warnings and obtain a valid waiver before custodial interrogation unless a recognized exception applies',
       'Ask all offense questions first and read Miranda only if the suspect starts denying involvement',
-      'Skip Miranda because any on-scene questioning is automatically admissible',
+      'Treat questions asked before transport as part of the initial field interview',
       'Wait until booking and then question the suspect without warnings because the arrest is already complete',
     ],
     correctIndex: 0,
@@ -378,15 +452,15 @@ function buildArrestScenario(seed: ArrestFocusSeed, index: number): PracticeTest
       `${seed.id}-q1`,
       '15',
       formatTtsObjective('detention vs consensual encounter and reasonable suspicion', ...ld15DetentionRefs),
-      'At the first lawful restraint point in this scenario, what is the best legal classification of the officer contact?',
+      'Assume the officer briefly directs the person to remain nearby solely to verify identity and the reported facts. What best describes that limited restraint?',
       [
         seed.stopBasis,
         'A consensual encounter because officers may ask questions and watch the suspect without restricting movement',
-        'A de facto arrest because the known facts already establish enough certainty for immediate booking',
-        'A community-caretaking contact only because the scene still needs to be stabilized before any criminal investigation can begin',
+        'A custodial arrest at the instant the officer first develops probable cause',
+        'A voluntary witness interview because the person cooperated with the direction to remain',
       ],
       0,
-      'This question tracks the LD 15 TTS on differentiating a detention from a consensual encounter and recognizing reasonable suspicion from specific, articulable facts.',
+      "The temporary direction restricts movement without necessarily becoming an arrest. Connect that restraint to the specific facts available at the start." + ' ' + seed.stopBasis.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q2`,
@@ -403,7 +477,7 @@ function buildArrestScenario(seed: ArrestFocusSeed, index: number): PracticeTest
         'Freeze the scene and seek a warrant first because probable cause alone is not enough for immediate custody here',
       ],
       0,
-      'This is anchored to the LD 15 arrest TTS. The tested point is whether officers can connect the facts to probable cause and the correct arrest authority, not just assume custody is allowed.',
+      "Separate the factual basis for probable cause from the authority to take custody. Verify the source, timing and any required exception." + ' ' + seed.arrestAuthority.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q3`,
@@ -417,7 +491,7 @@ function buildArrestScenario(seed: ArrestFocusSeed, index: number): PracticeTest
         'Immediate review of any phone or cloud account found on the arrestee because it was carried at the time of arrest',
       ],
       0,
-      'This is the LD 16 TTS point on warrantless searches incident to arrest. The correct answer stays inside the lawful scope of the arrest doctrine instead of expanding it into places or data the doctrine does not cover.',
+      "An arrest does not create a general evidence warrant. Distinguish the person, the area actually within reach and digital contents." + ' ' + seed.searchScope.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q4`,
@@ -431,6 +505,69 @@ function buildArrestScenario(seed: ArrestFocusSeed, index: number): PracticeTest
   ])
 }
 
+const scopeErrors: Record<SearchFocusSeed['category'], string[]> = {
+  'vehicle': [
+    "Restrict the search to surfaces visible through the windows",
+    "Exclude closed containers unless the registered owner personally agrees",
+    "Include all personal belongings carried away from the vehicle before the stop",
+  ],
+  'search-condition': [
+    "Include property of every guest who knows the person subject to the term",
+    "Limit inspection to items bearing a full legal name matching the order",
+    "Treat each locked item as jointly controlled if the key is somewhere in the building",
+  ],
+  'consent': [
+    "Extend the search to areas a visitor could enter unless specifically forbidden by a court",
+    "Treat the initial permission as continuing until the search is documented in writing",
+    "Use the listed leaseholder’s permission to inspect a roommate’s exclusively controlled belongings",
+  ],
+  'digital': [
+    "Check only the last few messages to establish who uses the phone",
+    "Inspect locally saved images but leave cloud data untouched",
+    "Look through the recent call log before deciding whether to request a warrant",
+  ],
+  'protective-sweep': [
+    "Check every place large enough to conceal a weapon",
+    "Return for another sweep after everyone leaves to complete the scene inventory",
+    "Inspect containers that could hold identification for an absent suspect",
+  ],
+  'pat-search': [
+    "Remove ordinary objects from each pocket to complete an identification check",
+    "Use the weapons frisk to inspect a wallet for evidence of trespass",
+    "Include sealed papers that might explain why the person is in the area",
+  ],
+  'inventory': [
+    "Open containers according to the investigating officer’s preferred evidence routine",
+    "Limit the inventory to property that appears valuable to the vehicle owner",
+    "Follow the tow operator’s requested inspection instead of the authorized policy",
+  ],
+  'plain-view': [
+    "Open closed cases to compare their contents with items already visible",
+    "Move items in another room to reveal identifying marks under the same observation theory",
+    "Extend the search to nearby cabinets that could hold related items",
+  ],
+  'exigent': [
+    "Continue into the adjoining address as a precaution once everyone is accounted for",
+    "Read correspondence to identify the cause of the dispute during a search for injured persons",
+    "Once everyone is safe, open small containers to establish who initiated the emergency",
+  ],
+  'warrant': [
+    "Apply the premises warrant to every visitor’s person on arrival",
+    "Include an adjacent separately occupied unit under the same street number",
+    "Search for unrelated records inside envelopes too small for the listed property",
+  ],
+  'abandonment': [
+    "Apply the same abandonment theory to other belongings left inside the person’s home",
+    "Treat the owner’s abandonment as permission to access associated private accounts",
+    "Extend the search to a companion’s bag based on similarity of appearance",
+  ],
+  'search-incident': [
+    "Open the bag after transport solely because it was close to the person at first contact",
+    "Read the contents of a phone in the bag as part of identifying medication",
+    "Treat the request for medicine as general permission to search for evidence",
+  ],
+}
+
 function buildSearchScenario(seed: SearchFocusSeed): PracticeTestScenario {
   const objectiveProfile = searchObjectiveProfiles[seed.category]
   return scenario(seed.id, seed.title, seed.stem, ['15', '16'], [
@@ -441,12 +578,12 @@ function buildSearchScenario(seed: SearchFocusSeed): PracticeTestScenario {
       'What is the strongest search authority in this scenario?',
       [
         seed.authority,
-        'A limited officer-safety frisk only, because the facts do not support the broader evidentiary search being considered',
-        'Temporary detention while officers seek a warrant, because none of the present facts support immediate warrantless search authority',
-        'Search authority based on the suspect’s mere presence at the scene, even without clear control, consent, or probable-cause facts',
+        'An investigative search for evidence based on reasonable suspicion that a crime occurred',
+        'A general evidence search justified by the need to confirm or rule out the reported offense',
+        'Implied permission based on a failure to object immediately when officers arrived',
       ],
       0,
-      'This is anchored to the exact LD 16 TTS doctrine being tested. The strongest answer is the one that matches the legal search theory supported by the facts, not a generalized suspicion.',
+      "Identify the legal basis before deciding what can be inspected. The result of a search cannot supply its initial justification." + ' ' + seed.authority.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q2`,
@@ -455,12 +592,10 @@ function buildSearchScenario(seed: SearchFocusSeed): PracticeTestScenario {
       'Under that authority, what is the proper scope limitation?',
       [
         seed.scope,
-        'Search any container or room the suspect has recently accessed, even if the doctrine does not reach that area',
-        'Search the entire property for evidence of any crime once one lawful basis for entry or search exists',
-        'Delay opening containers that are otherwise within scope until the suspect gives a fresh post-search statement',
+        ...scopeErrors[seed.category],
       ],
       0,
-      'The LD 16 TTS tests not just whether officers have authority, but also whether they stay inside the correct scope of that doctrine.',
+      "Consider the specific purpose of the search, the places covered and any change in authority before expanding it." + ' ' + seed.scope.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q3`,
@@ -474,13 +609,13 @@ function buildSearchScenario(seed: SearchFocusSeed): PracticeTestScenario {
         'Rely entirely on a suspect admission or denial instead of documenting the objective facts that create the search authority',
       ],
       0,
-      'This is a TTS-based follow-up question about staying inside the doctrine actually authorizing the search. Officers have to preserve the right theory before they expand the search or seize more evidence.',
+      "A change in the facts can narrow or end the original authority. Record exactly what justified the next action." + ' ' + seed.nextStep.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q4`,
       '16',
       formatTtsObjective(objectiveProfile.challengeSummary, ...objectiveProfile.challengeRefs),
-      'If this search is challenged later, which fact pattern best protects the evidence from suppression?',
+      'Which report entry would best allow a court to evaluate the original search decision?',
       [
         seed.reportDetail,
         'Mainly the officer’s intuition that the suspect was being deceptive, even if the underlying authority facts are thin',
@@ -511,7 +646,7 @@ function buildForceScenario(seed: ForceFocusSeed): PracticeTestScenario {
         'Focus entirely on the subject and delay scene management for uninvolved people until after physical control is gained',
       ],
       0,
-      'This question is based on the LD 20 TTS deescalation points. The correct response uses self-control, scene management, communication, and tactical positioning before escalating force.',
+      "Assess current risks to the person, officers and bystanders. Time and distance can change which alternatives are feasible." + ' ' + seed.initialResponse.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q2`,
@@ -528,7 +663,7 @@ function buildForceScenario(seed: ForceFocusSeed): PracticeTestScenario {
         'Base the force choice mainly on the subject’s past history or offense type instead of the current threat, resistance, and scene conditions',
       ],
       0,
-      'This tracks the LD 20 TTS on objective reasonableness, force options, and deadly-force considerations when applicable. The correct answer matches the threat, resistance, and totality of circumstances known at the moment force is used.',
+      "Judge necessity and proportionality at the time of action, including what changed since the initial contact." + ' ' + seed.forceOption.replace(/[.]?$/, '.'),
     ),
     question(
       `${seed.id}-q3`,
@@ -542,9 +677,9 @@ function buildForceScenario(seed: ForceFocusSeed): PracticeTestScenario {
       'After the force event is over and the scene is stabilized, what immediate duty remains?',
       [
         seed.postForceDuty,
-        'Clear the scene first and handle medical care, witness identification, and evidence preservation later if time permits',
-        'Delay medical attention until transport or booking is arranged so the scene report can be finished first',
-        'Rely on body-worn video alone instead of making notifications, securing evidence, or documenting witness accounts',
+        'Complete the formal interview and written chronology before evaluating the need for medical aid',
+        'Refer care decisions to booking personnel and wait for a written injury complaint before notification',
+        'Secure the recording and delay required notifications until everyone has reviewed the footage',
       ],
       0,
       hasInterventionAngle
@@ -565,9 +700,9 @@ function buildForceScenario(seed: ForceFocusSeed): PracticeTestScenario {
         : 'Which fact matters most in showing that the force decision stayed objectively reasonable under the TTS?',
       [
         seed.reportDetail,
-        'Mainly the officer’s personal fear response, even if the objective threat cues were not specifically articulated',
-        'The fact that the suspect was eventually arrested, even without explaining the resistance and decision points leading to force',
-        'That other officers were present and generally agreed with the decision after the event, even without specific scene facts',
+        'The final booking charge and the criminal history returned to the officer after the incident',
+        'The supervisor’s view of the outcome after reviewing all recordings and later witness interviews',
+        'A summary of the initial dispatch classification and the equipment issued for that shift',
       ],
       0,
       hasInterventionAngle
@@ -590,7 +725,7 @@ const arrestSeeds: ArrestFocusSeed[] = [
   {
     id: 'ld152016-focus-02',
     title: 'Bar Patio Bottle Battery',
-    stem: 'Security at a crowded bar detains Tiana after several patrons point her out as the woman who smashed a beer bottle into another customer’s shoulder. Officers arrive to find the victim bleeding, security video rolling on a nearby monitor, and Tiana yelling that she only “swung once” after an argument.',
+    stem: 'Security at a crowded bar detains Tiana after several patrons point her out as the woman who smashed a beer bottle into another customer’s shoulder. Officers arrive to find the victim bleeding from a deep laceration, security video rolling on a nearby monitor, and Tiana yelling that she only “swung once” after an argument.',
     stopBasis: 'An investigative detention based on witness identification, security involvement, and fresh injury evidence',
     arrestAuthority: 'A warrantless arrest based on probable cause for the assault from witnesses, visible injury, video confirmation, and Tiana’s admission',
     searchScope: 'A search incident to arrest of Tiana’s person and the items immediately in her possession',
@@ -680,7 +815,7 @@ const arrestSeeds: ArrestFocusSeed[] = [
   {
     id: 'ld152016-focus-12',
     title: 'Porch Theft Suspect With Open Packages',
-    stem: 'A homeowner shows officers doorbell video of Bree stealing two packages from the porch ten minutes earlier. Officers stop Bree around the corner carrying opened boxes containing the homeowner’s medication and electronics. Bree says she “only wanted to see what was inside.”',
+    stem: 'A homeowner shows officers doorbell video of Bree taking two packages ten minutes earlier and an invoice for a $1,650 laptop inside one box. Officers stop Bree around the corner carrying opened boxes containing the homeowner’s medication and electronics. Bree says she “only wanted to see what was inside.”',
     stopBasis: 'A detention supported by the fresh video identification and Bree’s possession of the opened stolen packages',
     arrestAuthority: 'A warrantless theft-related arrest supported by the video, the recovered property, and Bree’s possession of the stolen items moments later',
     searchScope: 'A search incident to arrest of Bree and the containers immediately associated with her',
@@ -698,7 +833,7 @@ const arrestSeeds: ArrestFocusSeed[] = [
   {
     id: 'ld152016-focus-14',
     title: 'Family Court Exchange Violation',
-    stem: 'During a monitored child exchange, officers are called when Serena refuses to return the child to the legal custodian and drives away despite the written custody order shown to officers at the scene. Patrol units stop Serena minutes later with the child still in the back seat.',
+    stem: 'During a monitored child exchange, officers are called when Serena refuses to return the child to the legal custodian and drives away despite the written custody order shown to officers at the scene. A witness provides a recording of Serena acknowledging the current order and saying she is taking the child away to prevent any future visits. Patrol units stop Serena minutes later with the child in the back seat.',
     stopBasis: 'A detention supported by the active custody dispute, the displayed court order, and Serena’s recent flight with the child',
     arrestAuthority: 'A warrantless arrest supported by probable cause from the court order, witness statements, and Serena’s refusal to return the child',
     searchScope: 'A search incident to arrest of Serena and the items immediately associated with her once the child is safely removed',
@@ -725,7 +860,7 @@ const arrestSeeds: ArrestFocusSeed[] = [
   {
     id: 'ld152016-focus-17',
     title: 'Felony Probation Absconder Contact',
-    stem: 'A probation officer asks patrol to assist after seeing his absconding client, Theo, enter a motel room despite a full-search condition and a no-contact order involving another parolee staying there. When Theo steps back outside, he turns away and tries to re-enter the room after officers identify themselves.',
+    stem: 'A probation officer asks patrol to assist after seeing his absconding client, Theo, enter a motel room despite a full-search condition and a no-contact order involving another parolee staying there. The probation officer confirms the terms and reports personally seeing Theo speak to the protected person inside. When Theo steps back outside, he turns away and tries to re-enter the room after officers identify themselves.',
     stopBasis: 'A detention supported by the probation officer’s direct identification and Theo’s evasive movement back toward the motel room',
     arrestAuthority: 'A warrantless arrest supported by the probation officer’s information and the confirmed warrant or violation basis tied to Theo’s absconding status',
     searchScope: 'A search incident to arrest of Theo and items immediately associated with him after lawful custody',
@@ -737,12 +872,12 @@ const searchSeeds: SearchFocusSeed[] = [
   {
     id: 'ld152016-focus-18',
     title: 'Odor From Sedan Center Console',
-    stem: 'During a lawful traffic stop, officers smell a strong fresh marijuana odor coming from a sedan and see loose plastic bindles on the passenger seat. The driver, Casey, keeps glancing toward the center console and says there is “nothing important in there.”',
+    stem: 'During a lawful stop, officers smell cannabis. A passenger points to several clear packets on the seat and says the driver just sold him methamphetamine from a supply split between the console and trunk. The packets match his detailed description. The driver, Casey, keeps glancing toward the center console and says there is “nothing important in there.”',
     category: 'vehicle',
     authority: 'A vehicle search based on probable cause that the car contains contraband or evidence of a drug offense',
     scope: 'Search only the areas and containers in the vehicle where the suspected contraband or evidence could reasonably be found',
     nextStep: 'Clearly document the observations creating probable cause before expanding the vehicle search',
-    reportDetail: 'The odor, visible bindles, Casey’s movements toward the console, and the exact places searched inside the car',
+    reportDetail: 'The passenger’s firsthand account, the matching packets, the claimed storage locations and the actual areas searched',
   },
   {
     id: 'ld152016-focus-19',
@@ -817,7 +952,7 @@ const searchSeeds: SearchFocusSeed[] = [
   {
     id: 'ld152016-focus-26',
     title: 'Plain View Handgun in Welfare Check',
-    stem: 'Officers enter a home during a welfare check after a family member reports possible overdose concerns. While checking the living room for the named subject, officers see a short-barreled shotgun lying on a couch next to open narcotics paraphernalia in plain sight.',
+    stem: 'A family member directs officers to a person visible on the floor through an open door, unresponsive and struggling to breathe. Officers enter to provide immediate aid. While checking the living room for the named subject, officers see a short-barreled shotgun lying on a couch next to open narcotics paraphernalia in plain sight.',
     category: 'plain-view',
     authority: 'Plain-view seizure of items officers lawfully observe while inside for the welfare check',
     scope: 'Seize only items whose incriminating character is immediately apparent from the lawful vantage point unless more authority develops',
@@ -857,10 +992,10 @@ const searchSeeds: SearchFocusSeed[] = [
   {
     id: 'ld152016-focus-30',
     title: 'Backpack Left in Stolen Car',
-    stem: 'After arresting Maya for driving a recently stolen vehicle, officers see a backpack on the passenger floorboard. Maya first says it is not hers, then asks officers not to open it because “there are personal things inside.”',
+    stem: 'After arresting Maya for driving a recently stolen vehicle, officers see a backpack on the passenger floorboard. The owner identifies the bag from a photograph and reports that the vehicle’s stolen key programmer is inside. Maya first says it is not hers, then asks officers not to open it because “there are personal things inside.”',
     category: 'vehicle',
-    authority: 'Search authority tied to the vehicle exception or search incident to arrest only if the legal facts support that specific basis',
-    scope: 'Keep the backpack search within the doctrine that actually applies and do not assume a blanket right to search it for any reason',
+    authority: 'Vehicle probable cause focused on the identified bag and reported stolen device',
+    scope: 'Limit this search to compartments of the identified bag capable of holding the reported device',
     nextStep: 'Articulate whether the backpack search is based on vehicle probable cause, lawful inventory, or another specific doctrine before opening it',
     reportDetail: 'Maya’s statements about ownership, the backpack’s location in the car, and the exact legal basis relied on before the search',
   },
@@ -879,9 +1014,9 @@ const searchSeeds: SearchFocusSeed[] = [
     title: 'Backpack at Feet During Custodial Arrest',
     stem: 'Officers arrest Selena on a confirmed felony warrant while she is seated on a bus bench with a backpack leaning against her shin. As officers handcuff her, Selena twists to place one hand on the backpack and says she needs her medication from inside.',
     category: 'search-incident',
-    authority: 'A search incident to arrest of a container immediately associated with Selena and within her area of control at the time of arrest',
-    scope: 'Search the backpack only under the lawful basis that applies at the moment of custody and document why it was associated with Selena',
-    nextStep: 'Describe the backpack’s location and Selena’s movement toward it before opening it as part of the arrest process',
+    authority: 'Assess actual access at the time of search and any independent medical need before opening the separate bag',
+    scope: 'Limit any immediate safety check to the actual threat and seek separate authority for unrelated evidence',
+    nextStep: 'Secure the bag, address the medication request and verify authority before any further search',
     reportDetail: 'Where the backpack was positioned, Selena’s reach toward it, and why officers considered it immediately associated with her person',
   },
   {
@@ -1061,6 +1196,6 @@ const rawLd152016FocusScenarios: PracticeTestScenario[] = [
 
 export const ld152016FocusScenarios: PracticeTestScenario[] = appendTrueFalseFollowUps(
   polishPracticeScenarios(
-    strengthenScenarioDistractors(rawLd152016FocusScenarios),
+    rawLd152016FocusScenarios,
   ),
 )

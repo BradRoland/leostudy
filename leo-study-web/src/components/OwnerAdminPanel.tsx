@@ -279,7 +279,7 @@ export function OwnerAdminPanel({ onRefreshMemberships }: { onRefreshMemberships
           <div className="settings-grid">
             <label>
               Class number/name
-              <input value={newClass.className} onChange={(event) => setNewClass({ ...newClass, className: event.target.value })} placeholder="Class 181" />
+              <input value={newClass.className} onChange={(event) => setNewClass({ ...newClass, className: event.target.value })} placeholder="Class 183" />
             </label>
             <label>
               Start date

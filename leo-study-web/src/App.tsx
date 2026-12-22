@@ -2,7 +2,7 @@ import {
   autoDecorationKeyForLevel, getEffectiveProfileDecorationForLevel, getProfileDecoration, levelFromXp, maxLevel,
   rewardCollection, xpRequiredForLevel, type ProfileDecoration,
 } from './lib/profileDecorationData'
-import { EarnedReward, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
+import { EarnedReward, ExperienceRail, ProfilePrint, Rewards, type RewardGain } from './components/Rewards'
 import { RankFrame, RankBanner } from './components/RankArt'
 import { RankMedal } from './components/RankMedal'
 import { codeMatcher, qualifiedCodeSet } from './lib/codeSearch'
@@ -20,7 +20,7 @@ import { Customization, type NameStyle, type NameStylePreset } from './component
 import { loadLocalContentBundle, type ContentBankItem, type ScenarioBankItem, type ScenarioBankSubQuestion, type ScenarioTrainingSection } from './content'
 import { useOwner } from './hooks/useOwner'
 import { useClassWorkspace } from './hooks/useClassWorkspace'
-import { demoOrigin, isSupabaseConfigured, localDesignPreview, readOnlyPreview, supabase } from './lib/supabase'
+import { demoOrigin, isSupabaseConfigured, localDesignPreview, practicePreview, readOnlyPreview, supabase } from './lib/supabase'
 import { DuelInviteBanner } from './components/DuelInviteBanner'
 import type { MessageActions, MessagesHandle } from './components/PrivateMessages'
 import type { Contact } from './lib/privateMessages'
@@ -38,7 +38,7 @@ import {
   type ClassCreationRequestInput,
   type ClassDepartment,
 } from './lib/classApi'
-import { formatAcademyClassLabel, normalizeInviteCode } from './lib/classWorkspace'
+import { fallbackAgencyOptions, formatAcademyClassLabel, normalizeInviteCode } from './lib/classWorkspace'
 import { SupportPlans } from './components/SupportPlans'
 import { buildSupportCheckoutUrl } from './lib/stripeSupport'
 import './components/GlobalChatWidget.css'
@@ -675,19 +675,6 @@ const bugStatusLabel: Record<BugStatus, string> = {
   closed: 'Closed',
 }
 const bugStatusOrder: BugStatus[] = ['open', 'in_progress', 'resolved', 'closed']
-const fallbackAgencyOptions = [
-  'Fresno Police Department',
-  'Fresno Sheriffs Office',
-  'Madera Police Department',
-  'Madera Sheriffs Office',
-  'Los Banos Police Department',
-  'DMV',
-  'Department of Insurance',
-  'Clovis PD',
-  'Unaffiliated',
-  'Mariposa Sheriffs Office',
-] as const
-
 function sanitizeAgencyOptions(value: unknown): string[] {
   const candidates = Array.isArray(value) ? value : fallbackAgencyOptions
   const normalized = candidates
@@ -872,7 +859,6 @@ type UserLevelInput = {
   isWeeklyDepartmentLeader: boolean
 }
 
-type XpGainFeedback = RewardGain & { mode: 'bar' | 'toast' }
 
 type ScoreAchievementRewardInput = {
   mode: SessionMode | 'practice_test'
@@ -4665,11 +4651,10 @@ function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [launcher, setLauncher] = useState<'menu' | 'search' | 'start' | null>(null)
   const [libraryQuery, setLibraryQuery] = useState('')
-  const [xpGainFeedback, setXpGainFeedback] = useState<XpGainFeedback | null>(null)
+  const [levelMoment, setLevelMoment] = useState<{ user: string; from: number; level: number } | null>(null)
   const [sessionXpReward, setSessionXpReward] = useState<RewardGain | null>(null)
   const [studyPracticeSessionState, setStudyPracticeSessionState] = useState({ active: false, complete: false })
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
-  const taskbarXpBarRef = useRef<HTMLSpanElement | null>(null)
   const currentPathRef = useRef('/')
   const deployBuildIdRef = useRef<string | null>(null)
   const deployRefreshTimerRef = useRef<number | null>(null)
@@ -4678,7 +4663,6 @@ function App() {
   const deployRefreshGameActiveRef = useRef(false)
   const previousXpSnapshotRef = useRef<{ userId: string; totalXp: number; level: number; capturedAt: number } | null>(null)
   const lastXpEligibleActivityAtRef = useRef(0)
-  const xpGainTimerRef = useRef<number | null>(null)
   const awardedAchievementKeysRef = useRef<Set<string>>(new Set())
   const streakLossNoticeRef = useRef('')
 
@@ -5892,7 +5876,7 @@ function App() {
       if (appContentSource === 'supabase') {
         try {
           const supabaseContent = await loadFromSupabase()
-          applyLoadedContentToRuntime(supabaseContent.codeItems, supabaseContent.scenarios)
+          applyLoadedContentToRuntime(supabaseContent.codeItems, localDesignPreview ? loadLocalContentBundle().scenarioItems : supabaseContent.scenarios)
           setContentWarning('')
           return
         } catch (error) {
@@ -7811,7 +7795,7 @@ function App() {
     (routePath === '/study/test' && studyTestSessionOpen) ||
     (routePath === '/study/practice-test' && (studyPracticeSessionState.active || studyPracticeSessionState.complete))
   )
-  const mergeSessionXpReward = useCallback((feedback: XpGainFeedback) => {
+  const mergeSessionXpReward = useCallback((feedback: RewardGain) => {
     setSessionXpReward((previous) => ({
       id: feedback.id,
       amount: (previous?.amount || 0) + feedback.amount,
@@ -7825,6 +7809,7 @@ function App() {
 
   useEffect(() => {
     if (!currentUserId || !stateHydrated) {
+      setLevelMoment(null)
       previousXpSnapshotRef.current = null
       lastXpEligibleActivityAtRef.current = 0
       return
@@ -7839,6 +7824,7 @@ function App() {
     const previous = previousXpSnapshotRef.current
 
     if (!previous || previous.userId !== currentUserId) {
+      setLevelMoment(null)
       previousXpSnapshotRef.current = currentSnapshot
       lastXpEligibleActivityAtRef.current = 0
       return
@@ -7854,26 +7840,14 @@ function App() {
       Date.now() - lastXpEligibleActivityAt <= xpFeedbackActivityWindowMs
     if (!hasRecentXpActivity) return
 
-    const xpBarElement = taskbarXpBarRef.current
-    const xpBarVisible = Boolean(
-      xpBarElement &&
-      (() => {
-        const rect = xpBarElement.getBoundingClientRect()
-        const style = window.getComputedStyle(xpBarElement)
-        return (
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.bottom > 0 &&
-          rect.right > 0 &&
-          rect.top < window.innerHeight &&
-          rect.left < window.innerWidth &&
-          style.display !== 'none' &&
-          style.visibility !== 'hidden' &&
-          style.opacity !== '0'
-        )
-      })(),
-    )
-
+    if (leveledUp) {
+      setLevelMoment(pending => ({
+        user: currentUserId,
+        from: pending?.user === currentUserId ? pending.from : previous.level,
+        level: currentSnapshot.level,
+      }))
+    }
+    if (!xpSessionFeedbackContext) return
     const feedback = {
       id: Date.now(),
       amount: xpDelta,
@@ -7882,23 +7856,8 @@ function App() {
       currentLevelXp: currentUserLevelProfile.currentLevelXp,
       nextLevelXp: currentUserLevelProfile.nextLevelXp,
       fromLevel: previous.level,
-      mode: xpBarVisible && !leveledUp ? 'bar' as const : 'toast' as const,
     }
-    if (xpSessionFeedbackContext) {
-      if (xpGainTimerRef.current) {
-        window.clearTimeout(xpGainTimerRef.current)
-        xpGainTimerRef.current = null
-      }
-      setXpGainFeedback(null)
-      mergeSessionXpReward(feedback)
-      return
-    }
-    setXpGainFeedback(feedback)
-    if (xpGainTimerRef.current) window.clearTimeout(xpGainTimerRef.current)
-    xpGainTimerRef.current = window.setTimeout(() => {
-      setXpGainFeedback((current) => current?.id === feedback.id ? null : current)
-      xpGainTimerRef.current = null
-    }, feedback.mode === 'bar' ? 1800 : 2800)
+    mergeSessionXpReward(feedback)
   }, [
     currentUserId,
     currentUserLevelProfile.currentLevelXp,
@@ -7914,10 +7873,6 @@ function App() {
   useEffect(() => {
     if (!xpSessionFeedbackContext) setSessionXpReward(null)
   }, [xpSessionFeedbackContext])
-
-  useEffect(() => () => {
-    if (xpGainTimerRef.current) window.clearTimeout(xpGainTimerRef.current)
-  }, [])
 
   const visibleLeaderboardBoards = leaderboardsScope === 'weekly' ? weeklyLeaderboardBoards : allTimeLeaderboardBoards
   const scopedLeaderboardEntries = leaderboardsScope === 'weekly' ? weeklyLeaderboardEntries : leaderboard
@@ -8164,8 +8119,7 @@ function App() {
         }),
       }
     }, true)
-    triggerCelebration(reward.title, `+${reward.xp.toLocaleString()} XP • ${reward.detail}`)
-  }, [currentUserId, incrementUserStats, profileDetails.stats.achievementAwardLedger, triggerCelebration])
+  }, [currentUserId, incrementUserStats, profileDetails.stats.achievementAwardLedger])
 
   const awardScoreMilestoneXp = useCallback((awardKey: string, input: ScoreAchievementRewardInput) => {
     awardAchievementReward(awardKey, buildScoreAchievementReward(input))
@@ -9916,7 +9870,7 @@ function App() {
   }, [nextScenarioQuestion, scenarioTrainingSection, scenarioItems])
 
   const submitSignIn = async () => {
-    if (!supabase || authLoading || (readOnlyPreview && !sessionAccepted)) return
+    if (!supabase || authLoading || ((readOnlyPreview || practicePreview) && !sessionAccepted)) return
     const normalizedEmail = authEmail.trim().toLowerCase()
     if (!normalizedEmail) {
       setAuthError('Enter an email address.')
@@ -9926,17 +9880,27 @@ function App() {
     setAuthError('')
     setAuthSuccess('')
     window.localStorage.removeItem(pendingProfileSetupKey)
-    setProfileUsername(readPendingProfileUsername(normalizedEmail))
+    setProfileUsername(practicePreview ? '' : readPendingProfileUsername(normalizedEmail))
     setForceProfileSetup(false)
     setWelcomeProfileUser('')
     setProfile(null)
     setProfileHydrated(false)
     setStateHydrated(false)
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: normalizedEmail,
-      password: authPassword,
-    })
+    let credentials = { email: normalizedEmail, password: authPassword }
+    if (practicePreview) {
+      try {
+        const { practiceTicket } = await import('./lib/practice')
+        credentials = await practiceTicket(normalizedEmail, authPassword)
+      } catch (error) {
+        setAuthError(error instanceof Error ? error.message : 'Could not start practice.')
+        setAuthLoading(false)
+        return
+      } finally {
+        setAuthPassword('')
+      }
+    }
+    const { data, error } = await supabase.auth.signInWithPassword(credentials)
 
     if (error) {
       setAuthError(error.message)
@@ -9984,7 +9948,7 @@ function App() {
     }
 
     setAuthLoading(false)
-    navigate(takeAuthNextPath('/home'), { replace: true })
+    navigate(practicePreview ? '/games/duel' : takeAuthNextPath('/home'), { replace: true })
   }
 
   const submitAuthClassRequestDraft = async () => {
@@ -10908,6 +10872,19 @@ function App() {
   const classLookupFailed = missingPreviewClass || Boolean(currentUserId && classWorkspaceError && !activeClass)
   const showWelcomeProfile = Boolean(currentUserId && welcomeProfileUser === currentUserId && activeClass && stateHydrated && profile)
   const needsProfileSetup = !readOnlyPreview && Boolean(authReady && stateHydrated && profileHydrated && currentUserId && profile && !profile.username && forceProfileSetup)
+  const presentedLevel = useRef<typeof levelMoment>(null)
+  const showLevelMoment = levelMoment?.user === currentUserId && !deployRefreshGameActive &&
+    !duelRoomOpen && !celebration && !showMatchSetupModal && !showWelcomeProfile && !needsProfileSetup
+  useEffect(() => {
+    if (!levelMoment) return
+    if (!showLevelMoment) {
+      if (presentedLevel.current === levelMoment) setLevelMoment(null)
+      return
+    }
+    presentedLevel.current = levelMoment
+    const end = window.setTimeout(() => setLevelMoment(null), 3400)
+    return () => window.clearTimeout(end)
+  }, [levelMoment, showLevelMoment])
 
   const goToPath = useCallback(
     (path: string, options?: { tab?: AppTab; replace?: boolean }) => {
@@ -13211,7 +13188,7 @@ function App() {
     setPendingSavedClassRequest(nextRequest)
   }
 
-  if (readOnlyPreview && authReady) {
+  if ((readOnlyPreview || practicePreview) && authReady) {
     if (!currentUserId && !isSignInPage) return <Navigate to="/signin" replace />
     if (currentUserId && (isClassWorkspacePage || isAuthCallbackPage)) return <Navigate to="/home" replace />
   }
@@ -13223,12 +13200,24 @@ function App() {
       style={{ ['--global-banner-offset' as string]: `${globalBannerOffset}px` } as CSSProperties}
     >
       {confirmation}
+      {previewInfo && practicePreview && (
+        <StudioOverlay title="Local practice" className="account-read-dialog" dismiss={() => setPreviewInfo(false)}>
+          <section>
+            <h2>Play with Riley</h2>
+            <p>Riley is a simulated classmate. Open the online list, select Riley and send a private message to get a reply.</p>
+            <p>Create a public room or invite Riley for an automatic match. For a private room, send the six-digit code to Riley in a PM.</p>
+            <p>Signing out clears this practice session. Your live classes, scores and messages stay separate.</p>
+            <button className="primary" type="button" onClick={() => setPreviewInfo(false)}>Got it</button>
+          </section>
+        </StudioOverlay>
+      )}
       {previewInfo && readOnlyPreview && (
         <StudioOverlay title="Read-only preview" className="account-read-dialog" dismiss={() => setPreviewInfo(false)}>
           <section>
             <h2>Read-only preview</h2>
             <p>These are your real class, scores and profile. You can study, play against a bot and try new looks here. Refresh to discard changes.</p>
             <p>Sign-in and sign-out use Supabase Auth. The preview cannot save scores, send messages, upload files or change your account.</p>
+            <a href="http://127.0.0.1:5189/signin" target="_blank" rel="noopener noreferrer">Practice with Riley using your account ↗</a>
             <a href={demoOrigin + '/signin'} target="_blank" rel="noopener noreferrer">Try multiplayer and registration with sample data ↗</a>
             <button className="primary" type="button" onClick={() => setPreviewInfo(false)}>Got it</button>
           </section>
@@ -13333,10 +13322,10 @@ function App() {
             }}
           >
             <div className="account-title">
-              <h1>{readOnlyPreview ? 'Your account preview' : 'Welcome back'}</h1>
-              <p>{readOnlyPreview ? 'Read real data from 180.academy. Changes here won’t be saved to your profile or class.' : 'Sign in to continue studying with your class.'}</p>
+              <h1>{practicePreview ? 'Practice with Riley' : readOnlyPreview ? 'Your account preview' : 'Welcome back'}</h1>
+              <p>{practicePreview ? 'Use your 180.academy account. Only your display name is copied into practice. Riley is a local bot. Messages and games reset when you sign out.' : readOnlyPreview ? 'Read real data from 180.academy. Changes here won’t be saved to your profile or class.' : 'Sign in to continue studying with your class.'}</p>
             </div>
-            {!readOnlyPreview && <>
+            {!readOnlyPreview && !practicePreview && <>
               <GoogleButton onClick={submitGoogle} disabled={authLoading} />
               <span className="account-divider">or sign in with email</span>
             </>}
@@ -13349,16 +13338,16 @@ function App() {
               />
             </label>
             <PasswordField kind="signin" value={authPassword} onChange={setAuthPassword} />
-            {readOnlyPreview && (
+            {(readOnlyPreview || practicePreview) && (
               <label className="preview-consent">
                 <input type="checkbox" checked={sessionAccepted} onChange={event => setSessionAccepted(event.target.checked)} required />
                 <span>I understand that Supabase Auth creates a session and records my sign-in.</span>
               </label>
             )}
-            <button type="submit" className="primary" disabled={authLoading || (readOnlyPreview && !sessionAccepted)}>
-              {authLoading ? 'Signing in…' : readOnlyPreview ? 'Sign in to preview' : 'Sign in'}
+            <button type="submit" className="primary" disabled={authLoading || ((readOnlyPreview || practicePreview) && !sessionAccepted)}>
+              {authLoading ? 'Signing in…' : practicePreview ? 'Start local practice' : readOnlyPreview ? 'Sign in to preview' : 'Sign in'}
             </button>
-            {readOnlyPreview ? (
+            {readOnlyPreview || practicePreview ? (
               <a className="preview-switch" href={demoOrigin + '/signin'}>Use sample data instead</a>
             ) : <>
               <p className="muted tiny">New to LEO Study? <Link to="/signup">Create an account</Link></p>
@@ -13366,7 +13355,7 @@ function App() {
                 <button type="button" className="auth-class-request-link" onClick={() => navigate('/classes/request')}>Request to add your class</button>
               </div>
             </>}
-            {localDesignPreview && <a className="preview-switch" href="/logos?return=/signin">Compare site logos</a>}
+            {localDesignPreview && !practicePreview && <a className="preview-switch" href="/logos?return=/signin">Compare site logos</a>}
             {authError ? <p role="alert" className="bad">{authError}</p> : null}
             {authSuccess ? <p className="good">{authSuccess}</p> : null}
           </form>
@@ -13538,7 +13527,7 @@ function App() {
               <span>Step three: add departments for owner review</span>
             </div>
             <div className="settings-grid">
-              <label>Class number/name<input value={authClassRequestDraft.className} onChange={(event) => setAuthClassRequestDraft((previous) => ({ ...previous, className: event.target.value }))} placeholder="Class 181" /></label>
+              <label>Class number/name<input value={authClassRequestDraft.className} onChange={(event) => setAuthClassRequestDraft((previous) => ({ ...previous, className: event.target.value }))} placeholder="Class 183" /></label>
               <label>Start date<input type="date" value={authClassRequestDraft.startDate} onChange={(event) => setAuthClassRequestDraft((previous) => ({ ...previous, startDate: event.target.value }))} /></label>
               <label>End date<input type="date" value={authClassRequestDraft.endDate} onChange={(event) => setAuthClassRequestDraft((previous) => ({ ...previous, endDate: event.target.value }))} /></label>
             </div>
@@ -13756,6 +13745,7 @@ function App() {
               navigateToTab('library')
             }}
           >
+            {practicePreview && <button type="button" className="account-read-trigger practice-info" onClick={() => setPreviewInfo(true)} aria-haspopup="dialog" aria-label="Local practice">Local<span> practice</span></button>}
             {readOnlyPreview ? (
               <button type="button" className="account-read-trigger" onClick={() => setPreviewInfo(true)} aria-haspopup="dialog">Read-only</button>
             ) : (
@@ -13846,16 +13836,10 @@ function App() {
                       <span>{menuProgress}%</span>
                     </span>
                     <span
-                      ref={taskbarXpBarRef}
-                      className={`taskbar-xp-track ${xpGainFeedback?.mode === 'bar' ? 'is-gaining' : ''} ${xpGainFeedback && xpGainFeedback.level > xpGainFeedback.fromLevel ? 'leveled-up' : ''}`}
+                      className="taskbar-xp-track"
                       aria-label={`Level ${currentUserLevelProfile.level} progress ${menuProgress}%`}
                     >
                       <span className="taskbar-xp-fill" style={{ width: menuProgress + '%' }} />
-                      {xpGainFeedback?.mode === 'bar' ? (
-                        <span className="taskbar-xp-pop" key={`xp-pop-${xpGainFeedback.id}`}>
-                          +{xpGainFeedback.amount.toLocaleString()} XP
-                        </span>
-                      ) : null}
                     </span>
                     </div>
                     <button onClick={() => openDestination('/profile')}><StudioIcon name="settings" />Settings</button>
@@ -17356,7 +17340,7 @@ function App() {
         </StudioOverlay>
       ) : null}
 
-      {celebration ? (
+      {celebration && !deployRefreshGameActive && !duelRoomOpen ? (
         <div className="celebration-overlay" aria-live="polite">
           <div className="celebration-card">
             <h3>{celebration.title}</h3>
@@ -17370,7 +17354,9 @@ function App() {
         </div>
       ) : null}
 
-      {xpGainFeedback?.mode === 'toast' && <EarnedReward key={xpGainFeedback.id} gain={xpGainFeedback} toast />}
+      {authReady && currentUserId && stateHydrated && (
+        <ExperienceRail profile={currentUserLevelProfile} moment={showLevelMoment ? levelMoment : null} />
+      )}
 
       {showMatchSetupModal ? (
         <StudioOverlay title="Matching settings" className="profile-modal-overlay game-setup-overlay" dismiss={() => setShowMatchSetupModal(false)}>

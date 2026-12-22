@@ -7,10 +7,41 @@ export type ActiveClassSummary = {
   endDate?: string | null
 }
 
-export const enrollmentClassNames = ['Class 181', 'Class 182'] as const
+// Midnight in Fresno (Pacific Standard Time) on the first day of Class 183.
+export const class183 = {
+  name: 'Class 183',
+  academy: 'Fresno State Police Academy',
+  opensAt: Date.parse('2027-01-04T00:00:00-08:00'),
+} as const
 
-export function isEnrollmentClassName(value: string | null | undefined) {
+export const enrollmentClassNames = ['Class 182', class183.name] as const
+
+export const fallbackAgencyOptions = [
+  'Fresno Police Department',
+  'Fresno Sheriffs Office',
+  'Madera Police Department',
+  'Madera Sheriffs Office',
+  'Los Banos Police Department',
+  'DMV',
+  'Department of Insurance',
+  'Clovis PD',
+  'Unaffiliated',
+  'Mariposa Sheriffs Office',
+] as const
+
+export function class183Departments(previous: readonly string[]) {
+  const catalog = new Map<string, string>()
+  for (const name of [...previous, ...fallbackAgencyOptions, 'Unassigned']) {
+    const clean = name.trim().replace(/\s+/g, ' ')
+    const key = clean.toLowerCase()
+    if (clean && !catalog.has(key)) catalog.set(key, clean)
+  }
+  return [...catalog.values()].sort((a, b) => a.localeCompare(b))
+}
+
+export function isEnrollmentClassName(value: string | null | undefined, now = Date.now()) {
   const normalized = String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
+  if (normalized === class183.name.toLowerCase()) return now >= class183.opensAt
   return enrollmentClassNames.some((className) => className.toLowerCase() === normalized)
 }
 

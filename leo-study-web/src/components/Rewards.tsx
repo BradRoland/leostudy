@@ -61,7 +61,31 @@ export type RewardGain = Pick<Level, 'level' | 'currentLevelXp' | 'nextLevelXp' 
   fromLevel: number
 }
 
-export function EarnedReward({ gain, toast }: { gain: RewardGain; toast?: boolean }) {
+export function ExperienceRail({ profile, moment }: {
+  profile: Level
+  moment: { from: number; level: number } | null
+}) {
+  const capped = profile.level >= maxLevel
+  const percent = capped ? 100 : 100 * profile.currentLevelXp / Math.max(1, profile.nextLevelXp)
+  const label = 'Level ' + profile.level + ' · ' + nextLevelText(profile)
+  const badge = moment && rewardsEarnedBetween(moment.from, moment.level).at(-1)
+  return <>
+    <div className="xp-horizon" role="progressbar" aria-label="Experience" aria-valuetext={label}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)}>
+      <span key={profile.level} style={{ transform: 'scaleX(' + Math.min(1, Math.max(0, percent / 100)) + ')' }} />
+    </div>
+    {moment && <div key={moment.level} className="level-moment" role="status">
+      <div className="level-emblem">
+        {badge ? <RankMedal rankKey={badge.key} /> : <b>{moment.level}</b>}
+      </div>
+      <div><strong>Level {moment.level} reached</strong>
+        <small>{badge ? badge.title + ' unlocked' : nextLevelText(profile)}</small>
+      </div>
+    </div>}
+  </>
+}
+
+export function EarnedReward({ gain }: { gain: RewardGain }) {
   const { level, fromLevel } = gain
   const unlocked = rewardsEarnedBetween(fromLevel, level)
   const newest = unlocked.at(-1)
@@ -73,7 +97,7 @@ export function EarnedReward({ gain, toast }: { gain: RewardGain; toast?: boolea
   const progress = level >= maxLevel ? 100 : gain.progressPercent
 
   return (
-    <article className={'earned-reward ' + (toast ? 'xp-gain-toast' : 'session-xp-reward-card')} role="status">
+    <article className="earned-reward session-xp-reward-card" role="status">
       {newest && <RankMedal rankKey={newest.key} />}
       <div className="earned-reward-info">
         <div className="reward-range"><b>{title}</b><span>{level > fromLevel ? xp : progress + '%'}</span></div>
